@@ -1,0 +1,6 @@
+**
+!requirements-lock.txt
+!e2e_fin_distress.ipynb
+!data/
+!data/raw/
+!data/raw/**

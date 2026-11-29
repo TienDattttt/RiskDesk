@@ -1,0 +1,7 @@
+﻿file,rows,row_groups,unique_tickers,unique_items,min_year,max_year,null_values,size_mb
+processed\long\balance_sheet\HNX.parquet,525891,1,307,311,2009,2025,0,1.6252
+processed\long\balance_sheet\HSX.parquet,639959,1,386,311,2009,2025,0,2.2575
+processed\long\cash_flow\HNX.parquet,185447,1,307,196,2006,2025,0,0.8239
+processed\long\cash_flow\HSX.parquet,236502,1,386,196,2008,2025,0,1.2448
+processed\long\income_statement\HNX.parquet,129527,1,307,195,2009,2025,0,0.7519
+processed\long\income_statement\HSX.parquet,162139,1,386,195,2009,2025,0,1.0519

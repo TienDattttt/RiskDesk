@@ -1,0 +1,116 @@
+# Local dependencies. Deploy with -f compose.yaml for an externally managed database and broker.
+x-local-env: &local-env
+  ENV: ${LOCAL_APP_ENV:-development}
+  DATABASE_URL: 'mssql+pyodbc://sa:${MSSQL_SA_PASSWORD:?Run the local launcher}@mssql:1433/${LOCAL_DATABASE_NAME:-fin_distress}?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes'
+  REDIS_URL: redis://redis:6379/0
+
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Run the local launcher}
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-2048}
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          SQLCMDPASSWORD="$${MSSQL_SA_PASSWORD}" /opt/mssql-tools18/bin/sqlcmd
+          -S localhost -U sa -C -b -l 3 -t 3 -Q "SELECT 1" >/dev/null
+      interval: 5s
+      timeout: 8s
+      retries: 36
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  db-init:
+    environment: *local-env
+    command: ["sh", "-ec", "python -m app.db.bootstrap && alembic upgrade head"]
+    depends_on:
+      mssql:
+        condition: service_healthy
+
+  release-init:
+    environment: *local-env
+
+  api:
+    environment: *local-env
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    environment: *local-env
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  beat:
+    environment: *local-env
+
+  mlflow:
+    image: riskdesk-mlflow:1.0.0
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: tracking
+    profiles: [mlflow]
+    init: true
+    environment:
+      <<: *local-env
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    command:
+      - python
+      - -m
+      - app.db.tracking
+      - --host=0.0.0.0
+      - --workers=1
+      - --allowed-hosts=localhost:*,127.0.0.1:*,mlflow:*
+      - --artifacts-destination=/mlflow/artifacts
+    depends_on:
+      mssql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  research:
+    image: riskdesk-research:1.0.0
+    build:
+      context: .
+      dockerfile: research/Dockerfile
+    profiles: [research]
+    user: "${RESEARCH_UID:-10001}:${RESEARCH_GID:-10001}"
+    volumes:
+      - ./artifacts:/app/artifacts
+
+volumes:
+  mssql-data:
+  redis-data:
+  mlflow-data:

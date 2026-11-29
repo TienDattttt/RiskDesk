@@ -1,0 +1,20 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-11-28-ml-v2-pickle.md
+
+User explicitly requested complete ML fixes/retraining/.pkl, with BE excluded. Continue authorized repairs without a repeated approval gate.
+Execution inline. No Git repository; byte backup and retained ledger substitute for Git scripts.
+Pre-flight: Task1 feature contract supplies Task2 X/labels; Task2 freezes specs for Task3 evaluated/latest. Separate diagnostic threshold from primary alert policy prevents stale cutoff on latest refit. No conflicting interfaces.
+Decision: default alert=bad_t, ML conditional ranking; predeclared before v2 training. Original test already exposed; label secrecy enforced in new execution order but claims remain retrospective.
+
+Task 1: complete — first22 logic cases RED on absent functions -> GREEN; initial raw predictor, feature/label transforms, ranking adapter and nullable decisions implemented in notebook. Backup v1-reviewed matches current user file byte hash14b30ead44f08521c8bb09b59b2f8d6ee7cf3364ea295dcf37e73da0029a79a7. Its only source difference vs original handoff ZIP is the user-updated Lead review heading; preserved.
+Task 2: complete — six candidates (gap, prior, four learned families) same conditional temporal folds. Firstv2 run ml-v2-20261128T134451198099Z completed14/14 cells and isolated pickle probes; superseded by review correction below.
+Final review: independent fresh-context gpt-6.2-astra found4 Important and2 Minor. No Critical; no declined-to-judge items. Reviewer did not edit files or refit models. Findings retained in review/ml_v2_review_findings.md.
+Final fixed: canonical item names/extra explicit unit-currency contradictions — regression RED->GREEN; loaded pickles reject substitutions. Source profiles cannot cryptographically authenticate forged numerical values, limitation explicitly retained.
+Final fixed: mandatory-item-invalid years supplied partial lag — regression RED->GREEN; lag gate now scoring_eligible. Valid annual EBIT/interest remains separate label evidence.
+Final fixed: current_bad depended on current_assets — regression RED->GREEN; supported income schema creates label evidence independently. VTZ2018/19 bad states1/0 independently verified even when predictor balance missing.
+Final fixed: future annual states exported prelock — regression RED->GREEN; panel before lock limited through2022, export guard hashes7 development CSVs; full panel only after lock. No claim old test became unseen.
+Final fixed minor: history-only identities omitted — regression RED->GREEN; explicit t request retains t-1-only dossiers as insufficient_data and named stale single requests. Atomic batch handling for structural/provenance errors documented/tested.
+Final fixed minor: validation alert policy table absent — added full counts/precision/recall/F2, independent recomputation passed.
+Additional protection: public metadata defensive copy; regression RED->GREEN. Full logic suite30/30.
+Task 3: execution complete — corrected run ml-v2-20261128T135500612519Z completed14/14 code cells,0 error outputs. Fresh-process pickle.load without project imports passed for1386 evaluated and692 latest raw dossier outputs. Independent literal mapping/arithmetic reconstructed26 features and all8327 labels; scores/alerts and source/artifact hashes match. Train4546 full/644 conditional; latest fit1395 conditional throughlabel2025; latest2025 scoreable629. Winner histogram boosting conditionalCV AP.7494274; test conditionalAP.7180724, AUC.6123718. No retuning after test. Final delivery documentation/package pending.
+
+Task3: complete — final notebook suite tools/run_ml_logic_tests.py30/30PASS; tools/verify_ml_v2.pyPASS with26 independently reconstructed features/all8327 observed-label eligible rows, canonical contradictions abstain, validation/test metrics and isolated pickle checks. ml_release includes latest/evaluated .pkl with metadata/source/feature/dependency contracts and SHA256. No deferred review findings. No BE changes. Old run/artifacts/notebook/docs preserved, release ZIP contains only corrected v2 run.

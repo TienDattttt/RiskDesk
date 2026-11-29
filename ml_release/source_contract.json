@@ -1,0 +1,2214 @@
+{
+  "id": "hf:a86d37d960c74890d39299d3e400802f832cc789:reported_ebit_signed_interest:v2",
+  "dataset": "thanhnp-uel/vietnam-listed-companies-financial-statements",
+  "revision": "a86d37d960c74890d39299d3e400802f832cc789",
+  "raw_columns": [
+    "ticker",
+    "year",
+    "exchange",
+    "statement",
+    "item_code",
+    "item_name",
+    "value",
+    "source_file",
+    "source_sheet"
+  ],
+  "item_map": {
+    "total_assets": [
+      "balance_sheet",
+      "bs_tong_tai_san"
+    ],
+    "total_financing": [
+      "balance_sheet",
+      "bs_tong_cong_nguon_von"
+    ],
+    "liabilities": [
+      "balance_sheet",
+      "bs_no_phai_tra"
+    ],
+    "equity": [
+      "balance_sheet",
+      "bs_von_chu_so_huu_4d280b22"
+    ],
+    "minority_legacy": [
+      "balance_sheet",
+      "bs_loi_ich_cua_co_dong_thieu_so"
+    ],
+    "noncontrolling_interest": [
+      "balance_sheet",
+      "bs_loi_ich_co_dong_khong_kiem_soat"
+    ],
+    "current_assets": [
+      "balance_sheet",
+      "bs_tai_san_ngan_han"
+    ],
+    "current_liabilities": [
+      "balance_sheet",
+      "bs_no_ngan_han"
+    ],
+    "inventory_net": [
+      "balance_sheet",
+      "bs_hang_ton_kho_rong_746c904f"
+    ],
+    "cash": [
+      "balance_sheet",
+      "bs_tien_va_tuong_duong_tien"
+    ],
+    "revenue": [
+      "income_statement",
+      "is_doanh_so_thuan"
+    ],
+    "net_income": [
+      "income_statement",
+      "is_lai_lo_thuan_sau_thue"
+    ],
+    "profit_before_tax": [
+      "income_statement",
+      "is_lai_lo_rong_truoc_thue"
+    ],
+    "ebit": [
+      "income_statement",
+      "is_ebit"
+    ],
+    "interest_signed": [
+      "income_statement",
+      "is_trong_do_chi_phi_lai_vay"
+    ],
+    "cogs_signed": [
+      "income_statement",
+      "is_gia_von_hang_ban"
+    ],
+    "cfo": [
+      "cash_flow",
+      "cf_luu_chuyen_tien_thuan_tu_cac_hoat_dong_san_xuat_kinh_doanh"
+    ]
+  },
+  "financial_schema_markers": {
+    "bank_schema": "is_thu_nhap_lai_va_cac_khoan_thu_nhap_tuong_tu",
+    "insurance_schema": "is_doanh_thu_phi_bao_hiem",
+    "securities_schema": "is_doanh_thu_thuan_ve_hoat_dong_kinh_doanh"
+  },
+  "ebit": "income_statement/is_ebit; never replaced with PBT+interest",
+  "interest": "income_statement/is_trong_do_chi_phi_lai_vay; expense=-signed if <=0; positive unknown",
+  "unit_policy": "publisher-native amounts; currency/unit not independently verified; no rescaling across statements",
+  "accepted_exchanges": [
+    "HNX",
+    "HSX"
+  ],
+  "fiscal_year_bounds": [
+    2000,
+    2025
+  ],
+  "supported_source_files": "exchange + statement title + _Tong_Hop.xlsx; corresponding source_sheet",
+  "item_name_contract": {
+    "balance_sheet|bs_bat_dong_san_dau_tu": [
+      "Bất động sản đầu tư"
+    ],
+    "balance_sheet|bs_cac_cong_cu_tai_chinh_phai_sinh_va_cac_khoan_no_tai_chinh_khac": [
+      "Các công cụ tài chính phái sinh và các khoản nợ tài chính khác"
+    ],
+    "balance_sheet|bs_cac_cong_cu_tai_chinh_phai_sinh_va_cac_tai_san_tai_chinh_khac": [
+      "Các công cụ tài chính phái sinh và các tài sản tài chính khác"
+    ],
+    "balance_sheet|bs_cac_khoan_cam_co_ky_cuoc_va_ky_quy": [
+      "Các khoản cầm cố, ký cược và ký quỹ"
+    ],
+    "balance_sheet|bs_cac_khoan_cho_vay": [
+      "Các khoản cho vay"
+    ],
+    "balance_sheet|bs_cac_khoan_dau_tu_nam_giu_den_ngay_dao_han_htm": [
+      "Các khoản đầu tư nắm giữ đến ngày đáo hạn (HTM)"
+    ],
+    "balance_sheet|bs_cac_khoan_dau_tu_tai_chinh_dai_han": [
+      "Các khoản đầu tư tài chính dài hạn"
+    ],
+    "balance_sheet|bs_cac_khoan_no_chinh_phu_va_nhnn_viet_nam": [
+      "Các khoản nợ chính phủ và NHNN Việt Nam"
+    ],
+    "balance_sheet|bs_cac_khoan_no_khac": [
+      "Các khoản nợ khác"
+    ],
+    "balance_sheet|bs_cac_khoan_phai_thu": [
+      "Các khoản phải thu"
+    ],
+    "balance_sheet|bs_cac_khoan_phai_thu_khac": [
+      "Các khoản phải thu khác"
+    ],
+    "balance_sheet|bs_cac_khoan_phai_thu_tu_2016": [
+      "Các khoản phải thu (từ 2016)"
+    ],
+    "balance_sheet|bs_cac_khoan_phai_tra_phai_nop_khac": [
+      "Các khoản phải trả, phải nộp khác"
+    ],
+    "balance_sheet|bs_cac_khoan_phai_tra_ve_thue": [
+      "Các khoản phải trả về thuế"
+    ],
+    "balance_sheet|bs_cac_khoan_tai_chinh_san_sang_de_ban_afs": [
+      "Các khoản tài chính sẵn sàng để bán (AFS)"
+    ],
+    "balance_sheet|bs_cac_khoan_trich_nop_phuc_loi_nhan_vien": [
+      "Các khoản trích nộp phúc lợi nhân viên"
+    ],
+    "balance_sheet|bs_cac_khoan_tuong_duong_tien": [
+      "Các khoản tương đương tiền"
+    ],
+    "balance_sheet|bs_cac_tai_san_dai_han_khac": [
+      "Các tài sản dài hạn khác"
+    ],
+    "balance_sheet|bs_cac_tai_san_tai_chinh_ghi_nhan_thong_qua_lai_lo_fvtpl": [
+      "Các tài sản tài chính ghi nhận thông qua lãi/lỗ (FVTPL)"
+    ],
+    "balance_sheet|bs_cam_co_the_chap_ky_quy_va_ky_cuoc_dai_han": [
+      "Cầm cố, thế chấp, ký quỹ và ký cược dài hạn"
+    ],
+    "balance_sheet|bs_cam_co_the_chap_ky_quy_va_ky_cuoc_ngan_han": [
+      "Cầm cố, thế chấp, ký quỹ và ký cược ngắn hạn"
+    ],
+    "balance_sheet|bs_chech_lech_danh_gia_lai_tai_san": [
+      "Chêch lệch đánh giá lại tài sản"
+    ],
+    "balance_sheet|bs_chech_lech_ty_gia": [
+      "Chêch lệch tỷ giá"
+    ],
+    "balance_sheet|bs_chenh_lech_danh_gia_lai_tai_san": [
+      "Chênh lệch đánh giá lại tài sản"
+    ],
+    "balance_sheet|bs_chenh_lech_ty_gia": [
+      "Chênh lệch tỷ giá"
+    ],
+    "balance_sheet|bs_chenh_lech_ty_gia_hoi_doai": [
+      "Chênh lệch tỷ giá hối đoái"
+    ],
+    "balance_sheet|bs_chi_phi_hoa_hong_chua_phan_bo": [
+      "Chi phí hoa hồng chưa phân bổ"
+    ],
+    "balance_sheet|bs_chi_phi_phai_tra": [
+      "Chi phí phải trả"
+    ],
+    "balance_sheet|bs_chi_phi_phai_tra_dai_han": [
+      "Chi phí phải trả dài hạn"
+    ],
+    "balance_sheet|bs_chi_phi_san_xuat_kinh_doanh_do_dang": [
+      "Chi phí sản xuất, kinh doanh dở dang"
+    ],
+    "balance_sheet|bs_chi_phi_san_xuat_kinh_doanh_do_dang_dai_han": [
+      "Chi phí sản xuất, kinh doanh dở dang dài hạn"
+    ],
+    "balance_sheet|bs_chi_phi_tra_truoc_dai_han": [
+      "Chi phí trả trước dài hạn"
+    ],
+    "balance_sheet|bs_chi_phi_tra_truoc_ngan_han": [
+      "Chi phí trả trước ngắn hạn"
+    ],
+    "balance_sheet|bs_chi_phi_tra_truoc_ngan_han_khac": [
+      "Chi phí trả trước ngắn hạn khác"
+    ],
+    "balance_sheet|bs_chi_phi_xay_dung_co_ban_do_dang": [
+      "Chi phí xây dựng cơ bản dở dang"
+    ],
+    "balance_sheet|bs_chi_phi_xay_dung_co_ban_do_dang_2": [
+      "Chi phí xây dựng cơ bản dở dang [2]"
+    ],
+    "balance_sheet|bs_cho_vay_khach_hang": [
+      "Cho vay khách hàng"
+    ],
+    "balance_sheet|bs_cho_vay_khach_hang_2": [
+      "Cho vay khách hàng [2]"
+    ],
+    "balance_sheet|bs_cho_vay_va_ung_truoc_cho_khach_hang": [
+      "Cho vay và ứng trước cho khách hàng"
+    ],
+    "balance_sheet|bs_cho_vay_va_ung_truoc_cho_vay": [
+      "CHO VAY VÀ ỨNG TRƯỚC CHO VAY"
+    ],
+    "balance_sheet|bs_chung_khoan_dau_tu": [
+      "Chứng khoán đầu tư"
+    ],
+    "balance_sheet|bs_chung_khoan_dau_tu_giu_den_ngay_dao_han": [
+      "Chứng khoán đầu tư giữ đến ngày đáo hạn"
+    ],
+    "balance_sheet|bs_chung_khoan_dau_tu_san_sang_de_ban": [
+      "Chứng khoán đầu tư sẵn sàng để bán"
+    ],
+    "balance_sheet|bs_chung_khoan_kinh_doanh": [
+      "Chứng khoán kinh doanh"
+    ],
+    "balance_sheet|bs_chung_khoan_kinh_doanh_2": [
+      "Chứng khoán kinh doanh [2]"
+    ],
+    "balance_sheet|bs_co_phieu_pho_thong": [
+      "Cổ phiếu phổ thông"
+    ],
+    "balance_sheet|bs_co_phieu_quy_48ebf932": [
+      "Cổ phiếu Quỹ"
+    ],
+    "balance_sheet|bs_co_phieu_quy_5074fe10": [
+      "Cổ phiếu quỹ"
+    ],
+    "balance_sheet|bs_co_phieu_uu_dai": [
+      "Cổ phiếu ưu đãi"
+    ],
+    "balance_sheet|bs_co_phieu_uu_dai_2": [
+      "Cổ phiếu ưu đãi [2]"
+    ],
+    "balance_sheet|bs_danh_gia_bdsdt_theo_gia_tri_hop_ly": [
+      "Đánh giá BĐSĐT theo giá trị hợp lý"
+    ],
+    "balance_sheet|bs_danh_gia_tscdhh_theo_gia_tri_hop_ly": [
+      "Đánh giá TSCĐHH theo giá trị hợp lý"
+    ],
+    "balance_sheet|bs_danh_gia_tscdttc_theo_gia_tri_hop_ly": [
+      "Đánh giá TSCĐTTC theo giá trị hợp lý"
+    ],
+    "balance_sheet|bs_danh_gia_tscdvh_theo_gia_tri_hop_ly": [
+      "Đánh giá TSCĐVH theo giá trị hợp lý"
+    ],
+    "balance_sheet|bs_dau_tu_chung_khoan_dai_han": [
+      "Đầu tư chứng khoán dài hạn"
+    ],
+    "balance_sheet|bs_dau_tu_dai_han": [
+      "Đầu tư dài hạn"
+    ],
+    "balance_sheet|bs_dau_tu_dai_han_khac": [
+      "Đầu tư dài hạn khác"
+    ],
+    "balance_sheet|bs_dau_tu_nam_giu_den_ngay_dao_han": [
+      "Đầu tư nắm giữ đến ngày đáo hạn"
+    ],
+    "balance_sheet|bs_dau_tu_nam_giu_den_ngay_dao_han_2": [
+      "Đầu tư nắm giữ đến ngày đáo hạn [2]"
+    ],
+    "balance_sheet|bs_dau_tu_ngan_han": [
+      "Đầu tư ngắn hạn"
+    ],
+    "balance_sheet|bs_dau_tu_tai_chinh_ngan_han": [
+      "Đầu tư tài chính ngắn hạn"
+    ],
+    "balance_sheet|bs_dau_tu_vao_cac_cong_ty_con": [
+      "Đầu tư vào các công ty con"
+    ],
+    "balance_sheet|bs_dau_tu_vao_cong_ty_con": [
+      "Đầu tư vào công ty con"
+    ],
+    "balance_sheet|bs_dau_tu_vao_cong_ty_lien_doanh": [
+      "Đầu tư vào công ty liên doanh"
+    ],
+    "balance_sheet|bs_dau_tu_vao_cong_ty_lien_ket": [
+      "Đầu tư vào công ty liên kết"
+    ],
+    "balance_sheet|bs_dau_tu_vao_cong_ty_lien_ket_lien_doanh": [
+      "Đầu tư vào công ty liên kết, liên doanh"
+    ],
+    "balance_sheet|bs_doanh_thu_chua_thuc_hien_a4ef403e": [
+      "Doanh thu chưa thực hiện"
+    ],
+    "balance_sheet|bs_doanh_thu_chua_thuc_hien_dbf46e97": [
+      "Doanh thu chưa thực hiên"
+    ],
+    "balance_sheet|bs_doanh_thu_chua_thuc_hien_ngan_han": [
+      "Doanh thu chưa thực hiện ngắn hạn"
+    ],
+    "balance_sheet|bs_doanh_thu_hoa_hong_chua_duoc_huong": [
+      "Doanh thu hoa hồng chưa được hưởng"
+    ],
+    "balance_sheet|bs_du_phong_bao_dam_can_doi_truoc_2014": [
+      "Dự phòng bảo đảm cân đối (trước 2014)"
+    ],
+    "balance_sheet|bs_du_phong_boi_thuong_bao_hiem_goc_nhan_tai_bao_hiem": [
+      "Dự phòng bồi thường bảo hiểm gốc nhận tái bảo hiểm"
+    ],
+    "balance_sheet|bs_du_phong_boi_thuong_nhuong_tai_bao_hiem": [
+      "Dự phòng bồi thường nhượng tái bảo hiểm"
+    ],
+    "balance_sheet|bs_du_phong_boi_thuong_truoc_2014": [
+      "Dự phòng bồi thường (trước 2014)"
+    ],
+    "balance_sheet|bs_du_phong_cac_khoan_cong_no_dai_han": [
+      "Dự phòng các khoản công nợ dài hạn"
+    ],
+    "balance_sheet|bs_du_phong_cac_khoan_phai_thu_kho_doi": [
+      "Dự phòng các khoản phải thu khó đòi"
+    ],
+    "balance_sheet|bs_du_phong_cac_khoan_phai_tra_ngan_han": [
+      "Dự phòng các khoản phải trả ngắn hạn"
+    ],
+    "balance_sheet|bs_du_phong_chia_lai": [
+      "Dự phòng chia lãi"
+    ],
+    "balance_sheet|bs_du_phong_chia_lai_truoc_2014": [
+      "Dự phòng chia lãi (trước 2014)"
+    ],
+    "balance_sheet|bs_du_phong_dam_bao_can_doi": [
+      "Dự phòng đảm bảo cân đối"
+    ],
+    "balance_sheet|bs_du_phong_dao_dong_lon": [
+      "Dự phòng dao động lớn"
+    ],
+    "balance_sheet|bs_du_phong_dao_dong_lon_truoc_2014": [
+      "Dự phòng dao động lớn (trước 2014)"
+    ],
+    "balance_sheet|bs_du_phong_dau_tu_ngan_han": [
+      "Dự phòng đầu tư ngắn hạn"
+    ],
+    "balance_sheet|bs_du_phong_giam_gia_chung_khoan_dau_tu": [
+      "Dự phòng giảm giá chứng khoán đầu tư"
+    ],
+    "balance_sheet|bs_du_phong_giam_gia_chung_khoan_kinh_doanh": [
+      "Dự phòng giảm giá chứng khoán kinh doanh"
+    ],
+    "balance_sheet|bs_du_phong_giam_gia_dau_tu_dai_han": [
+      "Dự phòng giảm giá đầu tư dài hạn"
+    ],
+    "balance_sheet|bs_du_phong_giam_gia_dau_tu_tai_chinh": [
+      "Dự phòng giảm giá đầu tư tài chính"
+    ],
+    "balance_sheet|bs_du_phong_giam_gia_hang_ton_kho": [
+      "Dự phòng giảm giá hàng tồn kho"
+    ],
+    "balance_sheet|bs_du_phong_giam_gia_htk": [
+      "Dự phòng giảm giá HTK"
+    ],
+    "balance_sheet|bs_du_phong_giam_gia_tai_san_tai_chinh_dai_han": [
+      "Dự phòng giảm giá tài sản tài chính dài hạn"
+    ],
+    "balance_sheet|bs_du_phong_nghiep_vu_bao_hiem": [
+      "Dự phòng nghiệp vụ bảo hiểm"
+    ],
+    "balance_sheet|bs_du_phong_nghiep_vu_bao_hiem_truoc_2014": [
+      "Dự phòng nghiệp vụ bảo hiểm (trước 2014)"
+    ],
+    "balance_sheet|bs_du_phong_no_kho_doi": [
+      "Dự phòng nợ khó đòi"
+    ],
+    "balance_sheet|bs_du_phong_phai_thu_dai_han": [
+      "Dự phòng phải thu dài hạn"
+    ],
+    "balance_sheet|bs_du_phong_phi_bao_hiem_goc_va_nhan_tai_bao_hiem": [
+      "Dự phòng phí bảo hiểm gốc và nhận tái bảo hiểm"
+    ],
+    "balance_sheet|bs_du_phong_phi_chua_duoc_huong_truoc_2014": [
+      "Dự phòng phí chưa được hưởng (trước 2014)"
+    ],
+    "balance_sheet|bs_du_phong_phi_nhuong_tai_bao_hiem": [
+      "Dự phòng phí nhượng tái bảo hiểm"
+    ],
+    "balance_sheet|bs_du_phong_rui_ro_cho_vay_khach_hang": [
+      "Dự phòng rủi ro cho vay khách hàng"
+    ],
+    "balance_sheet|bs_du_phong_rui_ro_tin_dung": [
+      "Dự phòng rủi ro tín dụng"
+    ],
+    "balance_sheet|bs_du_phong_suy_giam_gia_tri_cac_khoan_phai_thu": [
+      "Dự phòng suy giảm giá trị các khoản phải thu"
+    ],
+    "balance_sheet|bs_du_phong_suy_giam_gia_tri_tai_san_dai_han": [
+      "Dự phòng suy giảm giá trị tài sản dài hạn"
+    ],
+    "balance_sheet|bs_du_phong_suy_giam_gia_tri_tsnh_khac": [
+      "Dự phòng suy giảm giá trị TSNH khác"
+    ],
+    "balance_sheet|bs_du_phong_toan_hoc": [
+      "Dự phòng toán học"
+    ],
+    "balance_sheet|bs_du_phong_toan_hoc_truoc_2014": [
+      "Dự phòng toán học (trước 2014)"
+    ],
+    "balance_sheet|bs_du_phong_tro_cap_mat_viec_lam": [
+      "Dự phòng trợ cấp mất việc làm"
+    ],
+    "balance_sheet|bs_du_phong_tro_cap_thoi_viec": [
+      "Dự phòng trợ cấp thôi việc"
+    ],
+    "balance_sheet|bs_gia_tri_hao_mon_luy_ke": [
+      "Giá trị hao mòn lũy kế"
+    ],
+    "balance_sheet|bs_gia_tri_hao_mon_luy_ke_2": [
+      "Giá trị hao mòn lũy kế [2]"
+    ],
+    "balance_sheet|bs_gia_tri_hao_mon_luy_ke_3": [
+      "Giá trị hao mòn lũy kế [3]"
+    ],
+    "balance_sheet|bs_gia_tri_hao_mon_luy_ke_4": [
+      "Giá trị hao mòn lũy kế [4]"
+    ],
+    "balance_sheet|bs_gia_tri_rong_bat_dong_san_dau_tu": [
+      "Giá trị ròng bất động sản đầu tư"
+    ],
+    "balance_sheet|bs_gia_tri_thuan_dau_tu_ngan_han": [
+      "Giá trị thuần đầu tư ngắn hạn"
+    ],
+    "balance_sheet|bs_gia_tri_thuan_dau_tu_tai_san_tai_chinh_ngan_han": [
+      "Giá trị thuần đầu tư tài sản tài chính ngắn hạn"
+    ],
+    "balance_sheet|bs_giao_dich_mua_ban_lai_trai_phieu": [
+      "Giao dịch mua bán lại trái phiếu"
+    ],
+    "balance_sheet|bs_giao_dich_mua_ban_lai_trai_phieu_chinh_phu_2": [
+      "Giao dịch mua bán lại trái phiếu chính phủ [2]"
+    ],
+    "balance_sheet|bs_giao_dich_mua_ban_lai_trai_phieu_chinh_phu_41c9b2ad": [
+      "Giao dịch mua bán lại trái phiếu chính phủ"
+    ],
+    "balance_sheet|bs_giao_dich_mua_ban_lai_trai_phieu_chinh_phu_dec627d7": [
+      "Giao dịch mua bán lại trái phiếu Chính phủ"
+    ],
+    "balance_sheet|bs_gop_von_dau_tu_dai_han": [
+      "Góp vốn, đầu tư dài hạn"
+    ],
+    "balance_sheet|bs_gtcl_tai_san_co_dinh_vo_hinh": [
+      "GTCL tài sản cố định vô hình"
+    ],
+    "balance_sheet|bs_gtcl_tai_san_thue_tai_chinh_c6cf6295": [
+      "GTCL Tài sản thuê tài chính"
+    ],
+    "balance_sheet|bs_gtcl_tai_san_thue_tai_chinh_dfd5b6a3": [
+      "GTCL tài sản thuê tài chính"
+    ],
+    "balance_sheet|bs_gtcl_tscd_huu_hinh": [
+      "GTCL TSCĐ hữu hình"
+    ],
+    "balance_sheet|bs_hang_ton_kho": [
+      "Hàng tồn kho"
+    ],
+    "balance_sheet|bs_hang_ton_kho_2": [
+      "Hàng tồn kho [2]"
+    ],
+    "balance_sheet|bs_hang_ton_kho_rong_746c904f": [
+      "Hàng tồn kho, ròng"
+    ],
+    "balance_sheet|bs_hang_ton_kho_rong_fd969671": [
+      "Hàng tồn kho (Ròng)"
+    ],
+    "balance_sheet|bs_investment_properties": [
+      "Investment properties"
+    ],
+    "balance_sheet|bs_khau_hao_luy_ke_bat_dong_san_dau_tu": [
+      "Khấu hao lũy kế bất động sản đầu tư"
+    ],
+    "balance_sheet|bs_khau_hao_luy_ke_tai_san_dau_tu": [
+      "Khấu hao lũy kế tài sản đầu tư"
+    ],
+    "balance_sheet|bs_khau_hao_luy_ke_tai_san_thue_tai_chinh": [
+      "Khấu hao lũy kế tài sản thuê tài chính"
+    ],
+    "balance_sheet|bs_khau_hao_luy_ke_tscd_huu_hinh": [
+      "Khấu hao lũy kế TSCĐ hữu hình"
+    ],
+    "balance_sheet|bs_khau_hao_luy_ke_tscd_vo_hinh": [
+      "Khấu hao lũy kế TSCĐ vô hình"
+    ],
+    "balance_sheet|bs_ky_quy_bao_hiem": [
+      "Ký quỹ bảo hiểm"
+    ],
+    "balance_sheet|bs_ky_quy_ky_cuoc_dai_han": [
+      "Ký quỹ, ký cược dài hạn"
+    ],
+    "balance_sheet|bs_lai_chua_phan_phoi": [
+      "Lãi chưa phân phối"
+    ],
+    "balance_sheet|bs_lnst_chua_phan_phoi_ky_nay": [
+      "LNST chưa phân phối kỳ này"
+    ],
+    "balance_sheet|bs_lnst_chua_phan_phoi_luy_ke_den_cuoi_ky_truoc": [
+      "LNST chưa phân phối lũy kế đến cuối kỳ trước"
+    ],
+    "balance_sheet|bs_loi_ich_co_dong_khong_kiem_soat": [
+      "Lợi ích cổ đông không kiểm soát"
+    ],
+    "balance_sheet|bs_loi_ich_co_dong_thieu_so": [
+      "Lợi ích cổ đông thiểu số"
+    ],
+    "balance_sheet|bs_loi_ich_co_dong_thieu_so_truoc_2015": [
+      "LỢI ÍCH CỔ ĐÔNG THIỂU SỐ (trước 2015)"
+    ],
+    "balance_sheet|bs_loi_ich_cua_co_dong_thieu_so": [
+      "Lợi ích của cổ đông thiểu số"
+    ],
+    "balance_sheet|bs_loi_ich_cua_co_dong_thieu_so_truoc_2015": [
+      "LỢI ÍCH CỦA CỔ ĐÔNG THIỂU SỐ (trước 2015)"
+    ],
+    "balance_sheet|bs_loi_nhuan_chua_phan_phoi": [
+      "Lợi nhuận chưa phân phối"
+    ],
+    "balance_sheet|bs_loi_nhuan_chua_thuc_hien": [
+      "Lợi nhuận chưa thực hiện"
+    ],
+    "balance_sheet|bs_loi_nhuan_da_phan_phoi_cho_nha_dau_trong_nam": [
+      "Lợi nhuận đã phân phối cho nhà đầu trong năm"
+    ],
+    "balance_sheet|bs_loi_nhuan_da_phan_phoi_cho_nha_dau_tu": [
+      "LỢI NHUẬN ĐÃ PHÂN PHỐI CHO NHÀ ĐẦU TƯ"
+    ],
+    "balance_sheet|bs_loi_nhuan_da_thuc_hien": [
+      "Lợi nhuận đã thực hiện"
+    ],
+    "balance_sheet|bs_loi_nhuan_sau_thue_chua_phan_phoi": [
+      "Lợi nhuận sau thuế chưa phân phối"
+    ],
+    "balance_sheet|bs_loi_the_thuong_mai": [
+      "Lợi thế thương mại"
+    ],
+    "balance_sheet|bs_loi_the_thuong_mai_truoc_2015": [
+      "Lợi thế thương mại (trước 2015)"
+    ],
+    "balance_sheet|bs_nguoi_mua_tra_tien_truoc": [
+      "Người mua trả tiền trước"
+    ],
+    "balance_sheet|bs_nguoi_mua_tra_tien_truoc_dai_han": [
+      "Người mua trả tiền trước dài hạn"
+    ],
+    "balance_sheet|bs_nguoi_mua_tra_tien_truoc_ngan_han": [
+      "Người mua trả tiền trước ngắn hạn"
+    ],
+    "balance_sheet|bs_nguon_kinh_phi_da_hinh_thanh_tscd": [
+      "Nguồn kinh phí đã hình thành TSCĐ"
+    ],
+    "balance_sheet|bs_nguon_kinh_phi_va_quy_khac": [
+      "Nguồn kinh phí và quỹ khác"
+    ],
+    "balance_sheet|bs_nguyen_gia": [
+      "Nguyên giá"
+    ],
+    "balance_sheet|bs_nguyen_gia_2": [
+      "Nguyên giá [2]"
+    ],
+    "balance_sheet|bs_nguyen_gia_3": [
+      "Nguyên giá [3]"
+    ],
+    "balance_sheet|bs_nguyen_gia_4": [
+      "Nguyên giá [4]"
+    ],
+    "balance_sheet|bs_nguyen_gia_bat_dong_san_dau_tu": [
+      "Nguyên giá bất động sản đầu tư"
+    ],
+    "balance_sheet|bs_nguyen_gia_tai_san_dau_tu": [
+      "Nguyên giá tài sản đầu tư"
+    ],
+    "balance_sheet|bs_nguyen_gia_tai_san_thue_tai_chinh": [
+      "Nguyên giá tài sản thuê tài chính"
+    ],
+    "balance_sheet|bs_nguyen_gia_tscd_huu_hinh": [
+      "Nguyên giá TSCĐ hữu hình"
+    ],
+    "balance_sheet|bs_nguyen_gia_tscd_vo_hinh": [
+      "Nguyên giá TSCĐ vô hình"
+    ],
+    "balance_sheet|bs_nhan_ky_quy_ky_cuoc_dai_han": [
+      "Nhận ký quỹ, ký cược dài hạn"
+    ],
+    "balance_sheet|bs_nhan_ky_quy_ky_cuoc_ngan_han": [
+      "Nhận ký quỹ, ký cược ngắn hạn"
+    ],
+    "balance_sheet|bs_no_dai_han": [
+      "Nợ dài hạn"
+    ],
+    "balance_sheet|bs_no_ngan_han": [
+      "Nợ ngắn hạn"
+    ],
+    "balance_sheet|bs_no_phai_tra": [
+      "NỢ PHẢI TRẢ"
+    ],
+    "balance_sheet|bs_no_phai_tra_va_von_chu_so_huu": [
+      "NỢ PHẢI TRẢ VÀ VỐN CHỦ SỞ HỮU"
+    ],
+    "balance_sheet|bs_no_thue_tai_chinh_dai_han": [
+      "Nợ thuê tài chính dài hạn"
+    ],
+    "balance_sheet|bs_no_thue_tai_chinh_ngan_han": [
+      "Nợ thuê tài chính ngắn hạn"
+    ],
+    "balance_sheet|bs_other_assets": [
+      "Other assets"
+    ],
+    "balance_sheet|bs_phai_ta_noi_bo_dai_han": [
+      "Phải tả nội bộ dài hạn"
+    ],
+    "balance_sheet|bs_phai_thu_cac_dich_vu_ctck_cung_cap": [
+      "Phải thu các dịch vụ CTCK cung cấp"
+    ],
+    "balance_sheet|bs_phai_thu_cua_khach_hang": [
+      "Phải thu của khách hàng"
+    ],
+    "balance_sheet|bs_phai_thu_dai_han": [
+      "Phải thu dài hạn"
+    ],
+    "balance_sheet|bs_phai_thu_dai_han_khac": [
+      "Phải thu dài hạn khác"
+    ],
+    "balance_sheet|bs_phai_thu_dai_han_khac_2": [
+      "Phải thu dài hạn khác [2]"
+    ],
+    "balance_sheet|bs_phai_thu_khac": [
+      "Phải thu khác"
+    ],
+    "balance_sheet|bs_phai_thu_khac_cua_khach_hang": [
+      "Phải thu khác của khách hàng"
+    ],
+    "balance_sheet|bs_phai_thu_khach_hang": [
+      "Phải thu khách hàng"
+    ],
+    "balance_sheet|bs_phai_thu_khach_hang_dai_han": [
+      "Phải thu khách hàng dài hạn"
+    ],
+    "balance_sheet|bs_phai_thu_noi_bo": [
+      "Phải thu nội bộ"
+    ],
+    "balance_sheet|bs_phai_thu_noi_bo_dai_han": [
+      "Phải thu nội bộ dài hạn"
+    ],
+    "balance_sheet|bs_phai_thu_thue_khac": [
+      "Phải thu thuế khác"
+    ],
+    "balance_sheet|bs_phai_thu_tu_hoat_dong_dau_tu_tai_chinh": [
+      "Phải thu từ hoạt động đầu tư tài chính"
+    ],
+    "balance_sheet|bs_phai_thu_ve_cho_vay_dai_han": [
+      "Phải thu về cho vay dài hạn"
+    ],
+    "balance_sheet|bs_phai_thu_ve_cho_vay_ngan_han": [
+      "Phải thu về cho vay ngắn hạn"
+    ],
+    "balance_sheet|bs_phai_thu_ve_hoat_dong_giao_dich_chung_khoan": [
+      "Phải thu về hoạt động giao dịch chứng khoán"
+    ],
+    "balance_sheet|bs_phai_thu_ve_hop_dong_bao_hiem": [
+      "Phải thu về hợp đồng Bảo hiểm"
+    ],
+    "balance_sheet|bs_phai_thu_ve_loi_giao_dich_ck": [
+      "Phải thu về lỗi giao dịch CK"
+    ],
+    "balance_sheet|bs_phai_thu_ve_xdcb": [
+      "Phải thu về XDCB"
+    ],
+    "balance_sheet|bs_phai_tra_co_tuc_goc_va_lai_trai_phieu": [
+      "Phải trả cổ tức, gốc và lãi trái phiếu"
+    ],
+    "balance_sheet|bs_phai_tra_dai_han_khac": [
+      "Phải trả dài hạn khác"
+    ],
+    "balance_sheet|bs_phai_tra_hoat_dong_giao_dich_chung_khoan": [
+      "Phải trả hoạt động giao dịch chứng khoán"
+    ],
+    "balance_sheet|bs_phai_tra_khac": [
+      "Phải trả khác"
+    ],
+    "balance_sheet|bs_phai_tra_khac_cho_nguoi_ban": [
+      "Phải trả khác cho người bán"
+    ],
+    "balance_sheet|bs_phai_tra_nguoi_ban": [
+      "Phải trả người bán"
+    ],
+    "balance_sheet|bs_phai_tra_nguoi_ban_ngan_han": [
+      "Phải trả người bán ngắn hạn"
+    ],
+    "balance_sheet|bs_phai_tra_nguoi_lao_dong": [
+      "Phải trả người lao động"
+    ],
+    "balance_sheet|bs_phai_tra_nha_cung_cap_dai_han": [
+      "Phải trả nhà cung cấp dài hạn"
+    ],
+    "balance_sheet|bs_phai_tra_noi_bo": [
+      "Phải trả nội bộ"
+    ],
+    "balance_sheet|bs_phai_tra_noi_bo_dai_han": [
+      "Phải trả nội bộ dài hạn"
+    ],
+    "balance_sheet|bs_phai_tra_noi_bo_ve_von_kinh_doanh": [
+      "Phải trả nội bộ về vốn kinh doanh"
+    ],
+    "balance_sheet|bs_phai_tra_thuong_mai": [
+      "Phải trả thương mại"
+    ],
+    "balance_sheet|bs_phai_tra_to_chuc_phat_hanh_chung_khoan": [
+      "Phải trả tổ chức phát hành chứng khoán"
+    ],
+    "balance_sheet|bs_phai_tra_ve_hop_dong_bao_hiem": [
+      "Phải trả về hợp đồng bảo hiểm"
+    ],
+    "balance_sheet|bs_phai_tra_ve_loi_giao_dich_cac_tai_san_tai_chinh": [
+      "Phải trả về lỗi giao dịch các tài sản tài chính"
+    ],
+    "balance_sheet|bs_phai_tra_ve_xay_dung_co_ban": [
+      "Phải trả về xây dựng cơ bản"
+    ],
+    "balance_sheet|bs_phat_hanh_giay_to_co_gia": [
+      "Phát hành giấy tờ có giá"
+    ],
+    "balance_sheet|bs_quy_bao_ve_nha_dau_tu": [
+      "Quỹ bảo vệ nhà đầu tư"
+    ],
+    "balance_sheet|bs_quy_binh_on_gia": [
+      "Quỹ bình ổn giá"
+    ],
+    "balance_sheet|bs_quy_cua_to_chuc_tin_dung": [
+      "Quỹ của tổ chức tín dụng"
+    ],
+    "balance_sheet|bs_quy_dau_tu_va_phat_trien": [
+      "Quỹ đầu tư và phát triển"
+    ],
+    "balance_sheet|bs_quy_du_phong_tai_chinh": [
+      "Quỹ dự phòng tài chính"
+    ],
+    "balance_sheet|bs_quy_du_tru_bat_buoc": [
+      "Quỹ dự trữ bắt buộc"
+    ],
+    "balance_sheet|bs_quy_du_tru_dieu_le": [
+      "Quỹ dự trữ điều lệ"
+    ],
+    "balance_sheet|bs_quy_ho_tro_sap_xep_doanh_nghiep": [
+      "Quỹ hỗ trợ sắp xếp doanh nghiệp"
+    ],
+    "balance_sheet|bs_quy_khac": [
+      "Quỹ khác"
+    ],
+    "balance_sheet|bs_quy_khen_thuong_phuc_loi_4d3aa0dc": [
+      "Quỹ khen thưởng phúc lợi"
+    ],
+    "balance_sheet|bs_quy_khen_thuong_phuc_loi_8e4748cb": [
+      "Quỹ khen thưởng, phúc lợi"
+    ],
+    "balance_sheet|bs_quy_khen_thuong_phuc_loi_truoc_2010_4c59fb3e": [
+      "Quỹ khen thưởng, phúc lợi (trước 2010)"
+    ],
+    "balance_sheet|bs_quy_khen_thuong_phuc_loi_truoc_2010_4d4a10ef": [
+      "Quỹ khen thưởng , phúc lợi (trước 2010)"
+    ],
+    "balance_sheet|bs_quy_khen_thuong_phuc_loi_truoc_2010_9ce1bc20": [
+      "Quỹ khen thưởng phúc lợi (trước 2010)"
+    ],
+    "balance_sheet|bs_quy_phat_trien_khoa_hoc_cong_nghe": [
+      "Quỹ phát triển khoa học công nghệ"
+    ],
+    "balance_sheet|bs_quy_phat_trien_khoa_hoc_va_cong_nghe": [
+      "Quỹ phát triển khoa học và công nghệ"
+    ],
+    "balance_sheet|bs_quyen_chon_chuyen_doi_trai_phieu": [
+      "Quyền chọn chuyển đổi trái phiếu"
+    ],
+    "balance_sheet|bs_tai_san_co_dinh": [
+      "Tài sản cố định"
+    ],
+    "balance_sheet|bs_tai_san_co_dinh_huu_hinh": [
+      "Tài sản cố định hữu hình"
+    ],
+    "balance_sheet|bs_tai_san_co_dinh_thue_tai_chinh": [
+      "Tài sản cố định thuê tài chính"
+    ],
+    "balance_sheet|bs_tai_san_co_dinh_vo_hinh": [
+      "Tài sản cố định vô hình"
+    ],
+    "balance_sheet|bs_tai_san_dai_han": [
+      "TÀI SẢN DÀI HẠN"
+    ],
+    "balance_sheet|bs_tai_san_dai_han_khac": [
+      "Tài sản dài hạn khác"
+    ],
+    "balance_sheet|bs_tai_san_dai_han_khac_2": [
+      "Tài sản dài hạn khác [2]"
+    ],
+    "balance_sheet|bs_tai_san_do_dang_dai_han": [
+      "Tài sản dở dang dài hạn"
+    ],
+    "balance_sheet|bs_tai_san_ky_quy_dai_han": [
+      "Tài sản ký quỹ dài hạn"
+    ],
+    "balance_sheet|bs_tai_san_luu_dong_khac": [
+      "Tài sản lưu động khác"
+    ],
+    "balance_sheet|bs_tai_san_luu_dong_khac_2": [
+      "Tài sản lưu động khác [2]"
+    ],
+    "balance_sheet|bs_tai_san_ngan_han": [
+      "TÀI SẢN NGẮN HẠN"
+    ],
+    "balance_sheet|bs_tai_san_ngan_han_khac": [
+      "Tài sản ngắn hạn khác"
+    ],
+    "balance_sheet|bs_tai_san_ngan_han_khac_2": [
+      "Tài sản ngắn hạn khác [2]"
+    ],
+    "balance_sheet|bs_tai_san_tai_bao_hiem": [
+      "Tài sản tái bảo hiểm"
+    ],
+    "balance_sheet|bs_tai_san_tai_chinh_dai_han": [
+      "Tài sản tài chính dài hạn"
+    ],
+    "balance_sheet|bs_tai_san_tai_chinh_ngan_han": [
+      "Tài sản tài chính ngắn hạn"
+    ],
+    "balance_sheet|bs_tai_san_thieu_cho_xu_ly": [
+      "Tài sản thiếu chờ xử lý"
+    ],
+    "balance_sheet|bs_tai_san_thue_thu_nhap_hoan_lai": [
+      "Tài sản thuế thu nhập hoãn lại"
+    ],
+    "balance_sheet|bs_tam_ung": [
+      "Tạm ứng"
+    ],
+    "balance_sheet|bs_thang_du_von_co_phan": [
+      "Thặng dư vốn cổ phần"
+    ],
+    "balance_sheet|bs_thiet_bi_vat_tu_phu_tung_thay_the": [
+      "Thiết bị, vật tư, phụ tùng thay thế"
+    ],
+    "balance_sheet|bs_thiet_bi_vat_tu_phu_tung_thay_the_dai_han": [
+      "Thiết bị, vật tư, phụ tùng thay thế dài hạn"
+    ],
+    "balance_sheet|bs_thue_gia_tri_gia_tang_duoc_khau_tru": [
+      "Thuế giá trị gia tăng được khấu trừ"
+    ],
+    "balance_sheet|bs_thue_gtgt_duoc_khau_tru": [
+      "Thuế GTGT được khấu trừ"
+    ],
+    "balance_sheet|bs_thue_thu_nhap_hoan_lai_phai_thu": [
+      "Thuế thu nhập hoãn lại phải thu"
+    ],
+    "balance_sheet|bs_thue_thu_nhap_hoan_lai_phai_tra": [
+      "Thuế thu nhập hoãn lại phải trả"
+    ],
+    "balance_sheet|bs_thue_va_cac_khoan_phai_nop_nha_nuoc": [
+      "Thuế và các khoản phải nộp nhà nước"
+    ],
+    "balance_sheet|bs_thue_va_cac_khoan_phai_thu_cua_nha_nuoc": [
+      "Thuế và các khoản phải thu của nhà nước"
+    ],
+    "balance_sheet|bs_thue_va_cac_khoan_phai_tra_nha_nuoc": [
+      "Thuế và các khoản phải trả Nhà nước"
+    ],
+    "balance_sheet|bs_thue_vat_duoc_khau_tru": [
+      "Thuế VAT được khấu trừ"
+    ],
+    "balance_sheet|bs_thue_vat_phai_thu": [
+      "Thuế VAT phải thu"
+    ],
+    "balance_sheet|bs_tien": [
+      "Tiền"
+    ],
+    "balance_sheet|bs_tien_chi_nop_quy_ho_tro_thanh_toan": [
+      "Tiền chi nộp quỹ hỗ trợ thanh toán"
+    ],
+    "balance_sheet|bs_tien_gui_cua_khach_hang": [
+      "Tiền gửi của khách hàng"
+    ],
+    "balance_sheet|bs_tien_gui_cua_khach_hang_va_cac_to_chuc_tin_dung_khac": [
+      "Tiền gửi của khách hàng và các tổ chức tín dụng khác"
+    ],
+    "balance_sheet|bs_tien_gui_cua_to_chuc_tin_dung": [
+      "Tiền gửi của tổ chức tín dụng"
+    ],
+    "balance_sheet|bs_tien_gui_tai_cac_tctd_khac_va_cho_vay_cac_tctd_khac": [
+      "Tiền gửi tại các TCTD khác và cho vay các TCTD khác"
+    ],
+    "balance_sheet|bs_tien_gui_tai_ngan_hang_nha_nuoc_viet_nam": [
+      "Tiền gửi tại Ngân hàng nhà nước Việt Nam"
+    ],
+    "balance_sheet|bs_tien_gui_va_vay_cac_to_chuc_tin_dung_khac": [
+      "Tiền gửi và vay các Tổ chức tín dụng khác"
+    ],
+    "balance_sheet|bs_tien_mat_vang_bac_da_quy": [
+      "Tiền mặt, vàng bạc, đá quý"
+    ],
+    "balance_sheet|bs_tien_va_tuong_duong_tien": [
+      "Tiền và tương đương tiền"
+    ],
+    "balance_sheet|bs_tong_cac_khoan_phai_thu": [
+      "Tổng các khoản phải thu"
+    ],
+    "balance_sheet|bs_tong_cong_nguon_von": [
+      "TỔNG CỘNG NGUỒN VỐN"
+    ],
+    "balance_sheet|bs_tong_cong_tai_san": [
+      "TỔNG CỘNG TÀI SẢN"
+    ],
+    "balance_sheet|bs_tong_no_phai_tra": [
+      "Tổng nợ phải trả"
+    ],
+    "balance_sheet|bs_tong_tai_san": [
+      "TỔNG TÀI SẢN"
+    ],
+    "balance_sheet|bs_tra_truoc_cho_nguoi_ban": [
+      "Trả trước cho người bán"
+    ],
+    "balance_sheet|bs_tra_truoc_dai_han": [
+      "Trả trước dài hạn"
+    ],
+    "balance_sheet|bs_tra_truoc_ngan_han": [
+      "Trả trước ngắn hạn"
+    ],
+    "balance_sheet|bs_tra_truoc_nguoi_ban": [
+      "Trả trước người bán"
+    ],
+    "balance_sheet|bs_tra_truoc_nguoi_ban_dai_han": [
+      "Trả trước người bán dài hạn"
+    ],
+    "balance_sheet|bs_trai_phieu_chuyen_doi": [
+      "Trái phiếu chuyển đổi"
+    ],
+    "balance_sheet|bs_trai_phieu_chuyen_doi_dai_han": [
+      "Trái phiếu chuyển đổi dài hạn"
+    ],
+    "balance_sheet|bs_trai_phieu_chuyen_doi_ngan_han": [
+      "Trái phiếu chuyển đổi ngắn hạn"
+    ],
+    "balance_sheet|bs_trai_phieu_phat_hanh_dai_han": [
+      "Trái phiếu phát hành dài hạn"
+    ],
+    "balance_sheet|bs_trai_phieu_phat_hanh_ngan_han": [
+      "Trái phiếu phát hành ngắn hạn"
+    ],
+    "balance_sheet|bs_vat_tu_van_phong_cong_cu_dung_cu": [
+      "Vật tư văn phòng, công cụ, dụng cụ"
+    ],
+    "balance_sheet|bs_vay_dai_han": [
+      "Vay dài hạn"
+    ],
+    "balance_sheet|bs_vay_ngan_han": [
+      "Vay ngắn hạn"
+    ],
+    "balance_sheet|bs_vay_no_ngan_han": [
+      "Vay nợ ngắn hạn"
+    ],
+    "balance_sheet|bs_vay_quy_ho_tro_thanh_toan": [
+      "Vay quỹ hỗ trợ thanh toán"
+    ],
+    "balance_sheet|bs_vay_tai_san_tai_chinh_dai_han": [
+      "Vay tài sản tài chính dài hạn"
+    ],
+    "balance_sheet|bs_vay_tai_san_tai_chinh_ngan_han": [
+      "Vay tài sản tài chính ngắn hạn"
+    ],
+    "balance_sheet|bs_vay_va_no_dai_han": [
+      "Vay và nợ dài hạn"
+    ],
+    "balance_sheet|bs_vay_va_no_ngan_han": [
+      "Vay và nợ ngắn hạn"
+    ],
+    "balance_sheet|bs_vay_va_no_thue_tai_chinh_ngan_han": [
+      "Vay và nợ thuê tài chính ngắn hạn"
+    ],
+    "balance_sheet|bs_vay_va_no_thue_tai_san_tai_chinh_dai_han": [
+      "Vay và nợ thuê tài sàn tài chính dài hạn"
+    ],
+    "balance_sheet|bs_von_chu_so_huu_4d280b22": [
+      "VỐN CHỦ SỞ HỮU"
+    ],
+    "balance_sheet|bs_von_chu_so_huu_6cda78ae": [
+      "Vốn chủ sở hữu"
+    ],
+    "balance_sheet|bs_von_cua_to_chuc_tin_dung": [
+      "Vốn của tổ chức tín dụng"
+    ],
+    "balance_sheet|bs_von_dau_tu_cua_chu_so_huu": [
+      "Vốn đầu tư của chủ sở hữu"
+    ],
+    "balance_sheet|bs_von_dau_tu_xdcb": [
+      "Vốn đầu tư XDCB"
+    ],
+    "balance_sheet|bs_von_dieu_le": [
+      "Vốn điều lệ"
+    ],
+    "balance_sheet|bs_von_gop": [
+      "Vốn góp"
+    ],
+    "balance_sheet|bs_von_khac": [
+      "Vốn khác"
+    ],
+    "balance_sheet|bs_von_kinh_doanh_o_cac_don_vi_truc_thuoc": [
+      "Vốn kinh doanh ở các đơn vị trực thuộc"
+    ],
+    "balance_sheet|bs_von_ngan_sach_nha_nuoc": [
+      "Vốn ngân sách nhà nước"
+    ],
+    "balance_sheet|bs_von_ngan_sach_nha_nuoc_va_quy_khac": [
+      "Vốn Ngân sách nhà nước và quỹ khác"
+    ],
+    "balance_sheet|bs_von_tai_tro_uy_thac_dau_tu_cua_chinh_phu_va_cac_to_chuc_tin_dung_khac": [
+      "Vốn tài trợ, uỷ thác đầu tư của Chính phủ và các tổ chức tín dụng khác"
+    ],
+    "balance_sheet|bs_von_va_cac_quy": [
+      "Vốn và các quỹ"
+    ],
+    "balance_sheet|bs_xay_dung_co_ban_do_dang": [
+      "Xây dựng cơ bản dở dang"
+    ],
+    "balance_sheet|bs_xay_dung_co_ban_do_dang_truoc_2015": [
+      "Xây dựng cơ bản dở dang (trước 2015)"
+    ],
+    "income_statement|is_boi_thuong_thuoc_trach_nhiem_giu_lai": [
+      "Bồi thường thuộc trách nhiệm giữ lại"
+    ],
+    "income_statement|is_cac_khoan_giam_tru": [
+      "Các khoản giảm trừ"
+    ],
+    "income_statement|is_cac_khoan_giam_tru_doanh_thu": [
+      "Các khoản giảm trừ doanh thu"
+    ],
+    "income_statement|is_cac_khoan_giam_tu_chi_phi": [
+      "Các khoản giảm từ chi phí"
+    ],
+    "income_statement|is_cac_khoan_giam_tu_khac": [
+      "Các khoản giảm từ khác"
+    ],
+    "income_statement|is_chech_lech_giam_danh_gia_lai_cac_tai_san_tai_chinh_fvtpl": [
+      "Chêch lệch giảm đánh giá lại các tài sản tài chính FVTPL"
+    ],
+    "income_statement|is_chech_lech_lai_ty_gia_hoi_doai_da_va_chua_thuc_hien": [
+      "Chêch lệch lãi tỷ giá hối đoái đã và chưa thực hiện"
+    ],
+    "income_statement|is_chech_lech_lo_ty_gia_hoi_doai_da_va_chua_thuc_hien": [
+      "Chêch lệch lỗ tỷ giá hối đoái đã và chưa thực hiện"
+    ],
+    "income_statement|is_chech_lech_tang_danh_gia_lai_cac_tai_san_tai_chinh_thong_qua_lai_lo": [
+      "Chêch lệch tăng đánh giá lại các tài sản tài chính thông qua lãi/lỗ"
+    ],
+    "income_statement|is_chi_ban_hang": [
+      "Chi bán hàng"
+    ],
+    "income_statement|is_chi_boi_thuong_bao_hiem_goc_va_chi_tra_dao_han": [
+      "Chi bồi thường bảo hiểm gốc và chi trả đáo hạn"
+    ],
+    "income_statement|is_chi_boi_thuong_nhan_tai_bao_hiem": [
+      "Chi bồi thường nhận tái bảo hiểm"
+    ],
+    "income_statement|is_chi_boi_thuong_tu_quy_dao_dong_lon": [
+      "Chi bồi thường tư quỹ dao động lớn"
+    ],
+    "income_statement|is_chi_de_phong_han_che_ton_that": [
+      "Chi đề phòng hạn chế tổn thất"
+    ],
+    "income_statement|is_chi_doi_nguoi_thu_ba": [
+      "Chi đòi người thứ ba"
+    ],
+    "income_statement|is_chi_giam_dinh_danh_gia_rui_ro_doi_duong_duoc_bao_hiem_chi_khac": [
+      "Chi giám định, đánh giá rủi ro đối đượng được bảo hiểm, chi khác"
+    ],
+    "income_statement|is_chi_hoa_hong_bao_hiem_goc": [
+      "Chi hoa hồng bảo hiểm gốc"
+    ],
+    "income_statement|is_chi_khac": [
+      "Chi khác"
+    ],
+    "income_statement|is_chi_khac_hoat_dong_bao_hiem_goc": [
+      "Chi khác hoạt động bảo hiểm gốc"
+    ],
+    "income_statement|is_chi_khac_hoat_dong_kinh_doanh_bao_hiem": [
+      "Chi khác hoạt động kinh doanh bảo hiểm"
+    ],
+    "income_statement|is_chi_khac_nhan_tai_bao_hiem_khac": [
+      "Chi khác nhận tái bảo hiểm khác"
+    ],
+    "income_statement|is_chi_nhuong_tai_bao_hiem": [
+      "Chi nhượng tái bảo hiểm"
+    ],
+    "income_statement|is_chi_phi_ban_hang": [
+      "Chi phí bán hàng"
+    ],
+    "income_statement|is_chi_phi_ban_hang_truoc_2014": [
+      "Chi phí bán hàng(trước 2014)"
+    ],
+    "income_statement|is_chi_phi_cac_dich_vu_khac": [
+      "Chi phí các dịch vụ khác"
+    ],
+    "income_statement|is_chi_phi_cua_hoat_dong_ngan_hang": [
+      "Chi phí của hoạt động ngân hàng"
+    ],
+    "income_statement|is_chi_phi_du_phong_rui_ro_tin_dung": [
+      "Chi phí dự phòng rủi ro tín dụng"
+    ],
+    "income_statement|is_chi_phi_du_phong_suy_giam_gia_tri_cac_khoan_dau_tu_tai_chinh_dai_han": [
+      "Chi phí dự phòng suy giảm giá trị các khoản đầu tư tài chính dài hạn"
+    ],
+    "income_statement|is_chi_phi_giao_dich_mua_cac_tai_san_tai_chinh_fvtpl": [
+      "Chi phí giao dịch mua các tài sản tài chính FVTPL"
+    ],
+    "income_statement|is_chi_phi_hoat_dong": [
+      "Chi phí hoạt động"
+    ],
+    "income_statement|is_chi_phi_hoat_dong_bao_lanh_dai_ly_phat_hanh_chung_khoan": [
+      "Chi phí hoạt động bảo lãnh, đại lý phát hành chứng khoán"
+    ],
+    "income_statement|is_chi_phi_hoat_dong_dau_gia_uy_thac": [
+      "Chi phí hoạt động đấu giá, ủy thác"
+    ],
+    "income_statement|is_chi_phi_hoat_dong_dich_vu": [
+      "chi phí hoạt động dịch vụ"
+    ],
+    "income_statement|is_chi_phi_hoat_dong_khac": [
+      "Chi phí hoạt động khác"
+    ],
+    "income_statement|is_chi_phi_hoat_dong_kinh_doanh": [
+      "Chi phí hoạt động kinh doanh"
+    ],
+    "income_statement|is_chi_phi_hoat_dong_tai_chinh": [
+      "Chi phí hoạt động tài chính"
+    ],
+    "income_statement|is_chi_phi_hoat_dong_tu_doanh": [
+      "Chi phí hoạt động tự doanh"
+    ],
+    "income_statement|is_chi_phi_hoat_dong_tu_van_tai_chinh": [
+      "Chi phí hoạt đông tư vấn tài chính"
+    ],
+    "income_statement|is_chi_phi_khac": [
+      "Chi phí khác"
+    ],
+    "income_statement|is_chi_phi_lai_va_cac_chi_phi_tuong_tu": [
+      "Chi phí lãi và các chi phí tương tự"
+    ],
+    "income_statement|is_chi_phi_lai_vay": [
+      "Chi phí lãi vay"
+    ],
+    "income_statement|is_chi_phi_lai_vay_lo_tu_cac_khoan_cho_vay_va_phai_thu": [
+      "Chi phí lãi vay, lỗ từ các khoản cho vay và phải thu"
+    ],
+    "income_statement|is_chi_phi_luu_ky_chung_khoan": [
+      "Chi phí lưu ký chứng khoán"
+    ],
+    "income_statement|is_chi_phi_moi_gioi_chung_khoan": [
+      "Chi phí môi giới chứng khoán"
+    ],
+    "income_statement|is_chi_phi_quan_ly_cong_ty_chung_khoan": [
+      "Chi phí quản lý công ty chứng khoán"
+    ],
+    "income_statement|is_chi_phi_quan_ly_doanh_nghiep": [
+      "Chi phí quản lý doanh nghiệp"
+    ],
+    "income_statement|is_chi_phi_quan_ly_doanh_nghiep_lien_quan_den_cac_linh_vuc_khac": [
+      "Chi phí quản lý doanh nghiệp liên quan đến các lĩnh vực khác"
+    ],
+    "income_statement|is_chi_phi_quan_ly_doanh_nghiep_lien_quan_truc_tiep_den_hoat_dong_bao_hiem": [
+      "Chi phí quản lý doanh nghiệp liên quan trực tiếp đến hoạt động bảo hiểm"
+    ],
+    "income_statement|is_chi_phi_quan_ly_lien_quan_truc_tiep_toi_hoat_dong_ngan_hang": [
+      "Chi phí quản lý liên quan trực tiếp tới hoạt động ngân hàng"
+    ],
+    "income_statement|is_chi_phi_tai_chinh": [
+      "Chi phí tài chính"
+    ],
+    "income_statement|is_chi_phi_tai_chinh_khac": [
+      "Chi phí tài chính khác"
+    ],
+    "income_statement|is_chi_phi_thue_thu_nhap_doanh_nghiep": [
+      "Chi phí thuế thu nhập doanh nghiệp"
+    ],
+    "income_statement|is_chi_phi_thue_thu_nhap_hien_hanh": [
+      "Chi phí thuế thu nhập hiện hành"
+    ],
+    "income_statement|is_chi_phi_thue_thu_nhap_hoan_lai": [
+      "Chi phí thuế thu nhập hoãn lại"
+    ],
+    "income_statement|is_chi_phi_thue_tndn_hien_hanh": [
+      "Chi phí thuế TNDN hiện hành"
+    ],
+    "income_statement|is_chi_phi_thue_tndn_hoan_lai": [
+      "Chi phí thuế TNDN hoãn lại"
+    ],
+    "income_statement|is_chi_phi_truc_tiep_kinh_doanh_hoat_dong_khac": [
+      "Chi phí trực tiếp kinh doanh hoạt động khác"
+    ],
+    "income_statement|is_chi_phi_tu_van_dau_tu_chung_khoan": [
+      "Chi phí tư vấn đầu tư chứng khoán"
+    ],
+    "income_statement|is_chi_xu_ly_hang_boi_thuong_100_pct": [
+      "Chi xử lý hàng bồi thường 100%"
+    ],
+    "income_statement|is_co_dong_cua_cong_ty_me": [
+      "Cổ đông của Công ty mẹ"
+    ],
+    "income_statement|is_co_tuc_tien_lai_phat_sinh_tu_tai_san_tai_chinh_fvtpl": [
+      "Cổ tức, tiền lãi phát sinh từ tài sản tài chính FVTPL"
+    ],
+    "income_statement|is_cp_du_phong_tstc_xu_ly_ton_that_cac_khoan_phai_thu_kho_doi_va_lo_suy_giam_tstc_va_cp_di_vay": [
+      "CP dự phòng TSTC, xử lý tổn thất các khoản phải thu khó đòi và lỗ suy giảm TSTC và CP đi vay"
+    ],
+    "income_statement|is_doanh_so": [
+      "Doanh số"
+    ],
+    "income_statement|is_doanh_so_thuan": [
+      "Doanh số thuần"
+    ],
+    "income_statement|is_doanh_thu_bao_lanh_phat_hanh_chung_khoan": [
+      "Doanh thu bảo lãnh phát hành chứng khoán"
+    ],
+    "income_statement|is_doanh_thu_dai_ly_phat_hanh_chung_khoan": [
+      "Doanh thu đại lý phát hành chứng khoán"
+    ],
+    "income_statement|is_doanh_thu_du_thu_co_tuc_lai_tien_gui_khong_co_dinh_phat_sinh_trong_ky": [
+      "Doanh thu, dự thu cổ tức, lãi tiền gửi không cố định phát sinh trong kỳ"
+    ],
+    "income_statement|is_doanh_thu_hoat_dong": [
+      "Doanh thu hoạt động"
+    ],
+    "income_statement|is_doanh_thu_hoat_dong_dau_tu_chung_khoan_gop_von": [
+      "Doanh thu hoạt động đầu tư chứng khoán, góp vốn"
+    ],
+    "income_statement|is_doanh_thu_hoat_dong_moi_gioi_chung_khoan": [
+      "Doanh thu hoạt động môi giới chứng khoán"
+    ],
+    "income_statement|is_doanh_thu_hoat_dong_tai_chinh": [
+      "Doanh thu hoạt động tài chính"
+    ],
+    "income_statement|is_doanh_thu_hoat_dong_tu_van_dau_tu_chung_khoan": [
+      "Doanh thu hoạt động tư vấn đầu tư chứng khoán"
+    ],
+    "income_statement|is_doanh_thu_hoat_dong_tu_van_tai_chinh": [
+      "Doanh thu hoạt động tư vấn tài chính"
+    ],
+    "income_statement|is_doanh_thu_hoat_dong_uy_thac_dau_gia": [
+      "Doanh thu hoạt động ủy thác, đấu giá"
+    ],
+    "income_statement|is_doanh_thu_khac": [
+      "Doanh thu khác"
+    ],
+    "income_statement|is_doanh_thu_khac_ve_dau_tu": [
+      "Doanh thu khác về đầu tư"
+    ],
+    "income_statement|is_doanh_thu_luu_ky_chung_khoan": [
+      "Doanh thu lưu ký chứng khoán"
+    ],
+    "income_statement|is_doanh_thu_phi_bao_hiem": [
+      "Doanh thu phí bảo hiểm"
+    ],
+    "income_statement|is_doanh_thu_phi_bao_hiem_thuan": [
+      "Doanh thu phí bảo hiểm thuần"
+    ],
+    "income_statement|is_doanh_thu_thuan_tu_hoat_dong_kinh_doanh_bao_hiem": [
+      "Doanh thu thuần từ hoạt động kinh doanh bảo hiểm"
+    ],
+    "income_statement|is_doanh_thu_thuan_ve_hoat_dong_kinh_doanh": [
+      "Doanh thu thuần về hoạt động kinh doanh"
+    ],
+    "income_statement|is_du_phong_dam_bao_can_doi": [
+      "Dự phòng đảm bảo cân đối"
+    ],
+    "income_statement|is_ebit": [
+      "EBIT"
+    ],
+    "income_statement|is_ebitda": [
+      "EBITDA"
+    ],
+    "income_statement|is_gia_von_hang_ban": [
+      "Giá vốn hàng bán"
+    ],
+    "income_statement|is_giam_phi": [
+      "Giảm phí"
+    ],
+    "income_statement|is_hoa_hong_nhuong_tai_bao_hiem_va_doanh_thu_hdkd_bao_hiem": [
+      "Hoa hồng nhượng tái bảo hiểm và doanh thu HĐKD bảo hiểm"
+    ],
+    "income_statement|is_hoan_phi": [
+      "Hoàn phí"
+    ],
+    "income_statement|is_ket_qua_hoat_dong": [
+      "Kết quả hoạt động"
+    ],
+    "income_statement|is_lai_ban_cac_tai_san_tai_chinh": [
+      "Lãi bán các tài sản tài chính"
+    ],
+    "income_statement|is_lai_ban_thanh_ly_cac_khoan_dau_tu_vao_cong_ty_con_lien_ket_lien_doanh": [
+      "Lãi bán, thanh lý các khoản đầu tư vào công ty con, liên kết, liên doanh"
+    ],
+    "income_statement|is_lai_co_ban_tren_co_phieu": [
+      "Lãi cơ bản trên cổ phiếu"
+    ],
+    "income_statement|is_lai_gop": [
+      "Lãi gộp"
+    ],
+    "income_statement|is_lai_lo_chech_lech_ty_gia_cua_hoat_dong_tai_nuoc_ngoai": [
+      "Lãi/lỗ chêch lệch tỷ giá của hoạt động tại nước ngoài"
+    ],
+    "income_statement|is_lai_lo_danh_gia_cong_cu_phai_sinh": [
+      "Lãi/lỗ đánh giá công cụ phái sinh"
+    ],
+    "income_statement|is_lai_lo_danh_gia_lai_tai_san_co_dinh_theo_mo_hinh_gia_tri_hop_ly": [
+      "Lãi/lỗ đánh giá lại tài sản cố định theo mô hình giá trị hợp lý"
+    ],
+    "income_statement|is_lai_lo_rong_truoc_thue": [
+      "Lãi/(lỗ) ròng trước thuế"
+    ],
+    "income_statement|is_lai_lo_thuan_sau_thue": [
+      "Lãi/(lỗ) thuần sau thuế"
+    ],
+    "income_statement|is_lai_lo_thuan_tu_hoat_dong_khac": [
+      "Lãi/(lỗ) thuần từ hoạt động khác"
+    ],
+    "income_statement|is_lai_lo_thuan_tu_hoay_dong_kinh_doanh_ngoai_hoi_va_vang": [
+      "Lãi/(lỗ) thuần từ hoạy động kinh doanh ngoại hối và vàng"
+    ],
+    "income_statement|is_lai_lo_thuan_tu_mua_ban_chung_khoan_dau_tu": [
+      "Lãi/(lỗ) thuần từ mua bán chứng khoán đầu tư"
+    ],
+    "income_statement|is_lai_lo_thuan_tu_mua_ban_chung_khoan_kinh_doanh": [
+      "Lãi/(lỗ) thuần từ mua bán chứng khoán kinh doanh"
+    ],
+    "income_statement|is_lai_lo_toan_dien_khac_duoc_chia_tu_hoat_dong_dau_tu_vao_cong_ty_con_dau_tu_lien_ket_lien_doanh": [
+      "Lãi/lỗ toàn diện khác được chia từ hoạt động đầu tư vào công ty con, đầu tư liên kết, liên doanh"
+    ],
+    "income_statement|is_lai_lo_tu_cac_khoan_dau_tu_vao_cong_ty_con_cong_ty_lien_ket_lien_doanh_chua_chia": [
+      "Lãi/lỗ từ các khoản đầu tư vào công ty con, công ty liên kết, liên doanh chưa chia"
+    ],
+    "income_statement|is_lai_lo_tu_cong_ty_lien_doanh": [
+      "Lãi/(lỗ) từ công ty liên doanh"
+    ],
+    "income_statement|is_lai_lo_tu_cong_ty_lien_doanh_lien_ket": [
+      "Lãi/lỗ từ công ty liên doanh, liên kết"
+    ],
+    "income_statement|is_lai_lo_tu_cong_ty_lien_doanh_lien_ket_tu_2015": [
+      "Lãi/lỗ từ công ty liên doanh, liên kết (từ 2015)"
+    ],
+    "income_statement|is_lai_lo_tu_cong_ty_lien_doanh_truoc_2015": [
+      "Lãi/lỗ từ công ty liên doanh (trước 2015)"
+    ],
+    "income_statement|is_lai_lo_tu_cong_ty_lien_doanh_tu_nam_2015": [
+      "Lãi/(lỗ) từ công ty liên doanh (từ năm 2015)"
+    ],
+    "income_statement|is_lai_lo_tu_danh_gia_lai_cac_cong_cu_tai_chinh_phai_sinh": [
+      "Lãi/lỗ từ đánh giá lại các công cụ tài chính phái sinh"
+    ],
+    "income_statement|is_lai_lo_tu_danh_gia_lai_cac_khoan_dau_tu_giu_den_ngay_dao_han": [
+      "Lãi/lỗ từ đánh giá lại các khoản đầu tư giữ đến ngày đáo hạn"
+    ],
+    "income_statement|is_lai_lo_tu_danh_gia_lai_cac_tai_san_tai_chinh_san_sang_de_ban": [
+      "Lãi/lỗ từ đánh giá lại các tài sản tài chính sẵn sàng để bán"
+    ],
+    "income_statement|is_lai_lo_tu_hoat_dong_kinh_doanh": [
+      "Lãi/(lỗ) từ hoạt động kinh doanh"
+    ],
+    "income_statement|is_lai_thuan_tu_hoat_dong_bao_hiem_phi_nhan_tho": [
+      "Lãi thuần từ hoạt động bảo hiểm phi nhân thọ"
+    ],
+    "income_statement|is_lai_thuan_tu_hoat_dong_dich_vu": [
+      "Lãi thuần từ hoạt động dịch vụ"
+    ],
+    "income_statement|is_lai_tren_co_phieu_pha_loang": [
+      "Lãi trên cổ phiếu pha loãng"
+    ],
+    "income_statement|is_lai_tu_cac_cong_cu_phat_sinh_phong_ngua_rui_ro": [
+      "Lãi từ các công cụ phát sinh phòng ngừa rủi ro"
+    ],
+    "income_statement|is_lai_tu_cac_khoan_cho_vay_va_phai_thu": [
+      "Lãi từ các khoản cho vay và phải thu"
+    ],
+    "income_statement|is_lai_tu_cac_khoan_dau_tu_nam_giu_den_ngay_dao_han_htm": [
+      "Lãi từ các khoản đầu tư nắm giữ đến ngày đáo hạn (HTM)"
+    ],
+    "income_statement|is_lai_tu_cac_tai_san_tai_chinh_ghi_nhan_thong_qua_lai_lo_fvtpl": [
+      "Lãi từ các tài sản tài chính ghi nhận thông qua lãi/lỗ ( FVTPL)"
+    ],
+    "income_statement|is_lai_tu_cac_tai_san_tai_chinh_san_sang_de_ban_afs": [
+      "Lãi từ các tài sản tài chính sẵn sàng để bán (AFS)"
+    ],
+    "income_statement|is_ln_thuan_tu_hoat_dong_kinh_doanh_truoc_cf_du_phong_rui_ro_tin_dung": [
+      "LN thuần từ hoạt động kinh doanh trước CF dự phòng rủi ro tín dụng"
+    ],
+    "income_statement|is_lnst_trich_cac_quy_du_tru_dieu_le_quy_du_phong_tai_chinh_va_rr_nghe_nghiep_theo_quy_dinh_dieu_le_cong_ty": [
+      "LNST trích các Quỹ dự trữ điều lệ, Quỹ dự phòng tài chính và RR nghề nghiệp theo quy định điều lệ Công ty"
+    ],
+    "income_statement|is_lo_ban_cac_tai_san_tai_chinh": [
+      "Lỗ bán các tài sản tài chính"
+    ],
+    "income_statement|is_lo_ban_thanh_ly_cac_khoan_dau_tu_vao_cong_ty_con_lien_ket_lien_doanh": [
+      "Lỗ bán, thanh lý các khoản đầu tư vào công ty con, liên kết, liên doanh"
+    ],
+    "income_statement|is_lo_cac_khoan_dau_tu_nam_giu_den_ngay_dao_han_htm": [
+      "Lỗ các khoản đầu tư nắm giữ đến ngày đáo hạn (HTM)"
+    ],
+    "income_statement|is_lo_cac_tai_san_tai_chinh_ghi_nhan_thong_qua_lai_lo_fvtpl": [
+      "Lỗ các tài sản tài chính ghi nhận thông qua lãi lỗ (FVTPL)"
+    ],
+    "income_statement|is_lo_thuan_tu_hoat_dong_bao_hiem_nhan_tho": [
+      "Lỗ thuần từ hoạt động bảo hiểm nhân thọ"
+    ],
+    "income_statement|is_lo_tu_cac_tai_san_tai_chinh_phai_sinh_phong_ngua_rui_ro": [
+      "Lỗ từ các tài sản tài chính phái sinh phòng ngừa rủi ro"
+    ],
+    "income_statement|is_lo_va_ghi_nhan_chech_lech_danh_gia_theo_gia_tri_hop_ly_tai_san_tai_chinh_san_sang_de_ban_afs": [
+      "Lỗ và ghi nhận chêch lệch đánh giá theo giá trị hợp lý tài sản tài chính sẵn sàng để bán (AFS)"
+    ],
+    "income_statement|is_loi_ich_co_dong_thieu_so": [
+      "Lợi ích cổ đông thiểu số"
+    ],
+    "income_statement|is_loi_ich_cua_co_dong_thieu_so": [
+      "Lợi ích của cổ đông thiểu số"
+    ],
+    "income_statement|is_loi_nhuan_chua_thuc_hien": [
+      "Lợi nhuận chưa thực hiện"
+    ],
+    "income_statement|is_loi_nhuan_cua_co_dong_cua_cong_ty_me": [
+      "Lợi nhuận của Cổ đông của Công ty mẹ"
+    ],
+    "income_statement|is_loi_nhuan_da_thuc_hien": [
+      "Lợi nhuận đã thực hiện"
+    ],
+    "income_statement|is_loi_nhuan_gop": [
+      "Lợi nhuận gộp"
+    ],
+    "income_statement|is_loi_nhuan_gop_hoat_dong_kinh_doanh_bao_hiem": [
+      "Lợi nhuận gộp hoạt động kinh doanh bảo hiểm"
+    ],
+    "income_statement|is_loi_nhuan_hoat_dong_khac": [
+      "Lợi nhuận hoạt động khác"
+    ],
+    "income_statement|is_loi_nhuan_hoat_dong_tai_chinh": [
+      "Lợi nhuận hoạt động tài chính"
+    ],
+    "income_statement|is_loi_nhuan_ke_toan_sau_thue": [
+      "Lợi nhuận kế toán sau thuế"
+    ],
+    "income_statement|is_loi_nhuan_sau_thue": [
+      "Lợi nhuận sau thuế"
+    ],
+    "income_statement|is_loi_nhuan_sau_thue_cua_chu_so_huu_tap_doan": [
+      "Lợi nhuận sau thuế của chủ sở hữu, tập đoàn"
+    ],
+    "income_statement|is_loi_nhuan_sau_thue_phan_bo_cho_chu_so_huu": [
+      "Lợi nhuận sau thuế phân bổ cho chủ sở hữu"
+    ],
+    "income_statement|is_loi_nhuan_sau_thue_thu_nhap_doanh_nghiep": [
+      "Lợi nhuận sau thuế thu nhập doanh nghiệp"
+    ],
+    "income_statement|is_loi_nhuan_thuan_hoat_dong_kinh_doanh_bao_hiem": [
+      "Lợi nhuận thuần hoạt động kinh doanh bảo hiểm"
+    ],
+    "income_statement|is_loi_nhuan_thuan_hoat_dong_ngan_hang": [
+      "Lợi nhuận thuần hoạt động ngân hàng"
+    ],
+    "income_statement|is_loi_nhuan_thuan_tu_cac_hoat_dong_khac": [
+      "Lợi nhuận thuần từ các hoạt động khác"
+    ],
+    "income_statement|is_phan_loi_nhuan_tu_dau_tu_vao_cong_ty_lien_ket_lien_doanh": [
+      "Phần lợi nhuận từ đầu tư vào công ty liên kết, liên doanh"
+    ],
+    "income_statement|is_phi_nhuong_tai_bao_hiem": [
+      "Phí nhượng tại bảo hiểm"
+    ],
+    "income_statement|is_tang_do_du_phong_phi_chua_duoc_huong_va_du_phong_toan_hoc_truoc_2014": [
+      "Tăng do dự phòng phí chưa được hưởng và dự phòng toán học (trước 2014)"
+    ],
+    "income_statement|is_tang_giam_du_phong_boi_thuong": [
+      "Tăng/giảm dự phòng bồi thường"
+    ],
+    "income_statement|is_tang_giam_du_phong_boi_thuong_bao_hiem_goc_va_nhan_tai_bao_hiem": [
+      "Tăng/giảm dự phòng bồi thường bảo hiểm gốc và nhận tái bảo hiểm"
+    ],
+    "income_statement|is_tang_giam_du_phong_boi_thuong_nhuong_tai_bao_hiem": [
+      "Tăng/giảm dự phòng bồi thường nhượng tái bảo hiểm"
+    ],
+    "income_statement|is_tang_giam_du_phong_phi_bao_hiem": [
+      "Tăng/giảm dự phòng phí bảo hiểm"
+    ],
+    "income_statement|is_tang_giam_du_phong_toan_hoc": [
+      "Tăng/giảm dự phòng toán học"
+    ],
+    "income_statement|is_thu_boi_thuong_nhuong_tai_bao_hiem_truoc_2014": [
+      "Thu bồi thường nhượng tái bảo hiểm (Trước 2014)"
+    ],
+    "income_statement|is_thu_boi_thuong_nhuong_tai_bao_hiem_truoc_2014_2": [
+      "Thu bồi thường nhượng tái bảo hiểm (Trước 2014) [2]"
+    ],
+    "income_statement|is_thu_cho_thue_su_dung_tai_san": [
+      "Thu cho thuê sử dụng tài sản"
+    ],
+    "income_statement|is_thu_doi_nguoi_thu_ba": [
+      "Thu đòi người thứ ba"
+    ],
+    "income_statement|is_thu_hoa_hong_nhuong_tai_bao_hiem": [
+      "Thu hoa hồng nhượng tái bảo hiểm"
+    ],
+    "income_statement|is_thu_hoat_dong_khac": [
+      "Thu họat động khác"
+    ],
+    "income_statement|is_thu_khac_nhan_tai_bao_hiem": [
+      "Thu khác nhận tái bảo hiểm"
+    ],
+    "income_statement|is_thu_khac_nhuong_tai_bao_hiem": [
+      "Thu khác nhượng tái bảo hiểm"
+    ],
+    "income_statement|is_thu_nhap_hoat_dong_khac": [
+      "Thu nhập hoạt động khác"
+    ],
+    "income_statement|is_thu_nhap_khac": [
+      "Thu nhập khác"
+    ],
+    "income_statement|is_thu_nhap_khac_hoat_dong_kinh_doanh_bao_hiem": [
+      "Thu nhập khác hoạt động kinh doanh bảo hiểm"
+    ],
+    "income_statement|is_thu_nhap_khac_rong_858b3829": [
+      "Thu nhập khác ròng"
+    ],
+    "income_statement|is_thu_nhap_khac_rong_e446ace8": [
+      "Thu nhập khác, ròng"
+    ],
+    "income_statement|is_thu_nhap_lai_thuan": [
+      "Thu nhập lãi thuần"
+    ],
+    "income_statement|is_thu_nhap_lai_va_cac_khoan_thu_nhap_tuong_tu": [
+      "Thu nhập lãi và các khoản thu nhập tương tự"
+    ],
+    "income_statement|is_thu_nhap_lo_toan_dien_khac_sau_thue_tndn": [
+      "Thu nhập (lỗ) toàn diện khác sau thuế TNDN"
+    ],
+    "income_statement|is_thu_nhap_pha_loang_tren_co_phieu": [
+      "Thu nhập pha loãng trên cổ phiếu"
+    ],
+    "income_statement|is_thu_nhap_tai_chinh": [
+      "Thu nhập tài chính"
+    ],
+    "income_statement|is_thu_nhap_thuan_tren_co_phieu_pho_thong": [
+      "Thu nhập thuần trên cổ phiếu phổ thông"
+    ],
+    "income_statement|is_thu_nhap_thuan_tu_hoat_dong_khac": [
+      "Thu nhập thuần từ hoạt động khác"
+    ],
+    "income_statement|is_thu_nhap_thuan_tu_hoat_dong_ngan_hang": [
+      "Thu nhập thuần từ hoạt động ngân hàng"
+    ],
+    "income_statement|is_thu_nhap_toan_dien_phan_bo_cho_chu_so_huu": [
+      "Thu nhập toàn diện phân bổ cho chủ sở hữu"
+    ],
+    "income_statement|is_thu_nhap_toan_dien_phan_bo_cho_co_dong_khong_kiem_soat": [
+      "Thu nhập toàn diện phân bổ cho cổ đông không kiểm soát"
+    ],
+    "income_statement|is_thu_nhap_tu_gop_von_mua_co_phan": [
+      "Thu nhập từ góp vốn, mua cổ phần"
+    ],
+    "income_statement|is_thu_nhap_tu_hoat_dong_dich_vu": [
+      "Thu nhập từ hoạt động dịch vụ"
+    ],
+    "income_statement|is_thu_nhap_tu_hoat_dong_khac": [
+      "Thu nhập từ hoạt động khác"
+    ],
+    "income_statement|is_thu_nhap_tu_hoat_dong_ngan_hang": [
+      "Thu nhập từ hoạt động ngân hàng"
+    ],
+    "income_statement|is_thu_phi_bao_hiem": [
+      "Thu phí bảo hiểm"
+    ],
+    "income_statement|is_thu_phi_nhan_tai_bao_hiem": [
+      "Thu phí nhận tái bảo hiểm"
+    ],
+    "income_statement|is_thu_xu_ly_hang_boi_thuong_100_pct": [
+      "Thu xử lý hàng bồi thường 100%"
+    ],
+    "income_statement|is_thue_thu_nhap_doanh_nghiep_hien_thoi": [
+      "Thuế thu nhập doanh nghiệp – hiện thời"
+    ],
+    "income_statement|is_thue_thu_nhap_doanh_nghiep_hoan_lai": [
+      "Thuế thu nhập doanh nghiệp – hoãn lại"
+    ],
+    "income_statement|is_tong_chi_boi_thuong_bao_hiem": [
+      "Tổng chi bồi thường bảo hiểm"
+    ],
+    "income_statement|is_tong_chi_truc_tiep_hoat_dong_kinh_doanh_bao_hiem": [
+      "Tổng chi trực tiếp hoạt động kinh doanh bảo hiểm"
+    ],
+    "income_statement|is_tong_loi_nhuan_ke_toan_truoc_thue": [
+      "Tổng lợi nhuận kế toán trước thuế"
+    ],
+    "income_statement|is_tong_loi_nhuan_truoc_thue": [
+      "Tổng lợi nhuận trước thuế"
+    ],
+    "income_statement|is_tong_phi_nhuong_tai_bao_hiem": [
+      "Tổng phí nhượng tái bảo hiểm"
+    ],
+    "income_statement|is_tong_thu_nhap_hoat_dong": [
+      "Tổng thu nhập hoạt động"
+    ],
+    "income_statement|is_trich_du_phong_dao_dong_lon": [
+      "Trích dự phòng dao động lớn"
+    ],
+    "income_statement|is_trong_do_chi_phi_lai_vay": [
+      "Trong đó: Chi phí lãi vay"
+    ],
+    "cash_flow|cf_anh_huong_cua_chenh_lech_ty_gia": [
+      "Ảnh hưởng của chênh lệch tỷ giá"
+    ],
+    "cash_flow|cf_anh_huong_cua_thay_doi_ty_gia_hoi_doai_quy_doi_ngoai_te": [
+      "Ảnh hưởng của thay đổi tỷ giá hối đoái quy đổi ngoại tệ"
+    ],
+    "cash_flow|cf_anh_huong_cua_thay_doi_ty_gia_hoi_doan_quy_doi_ngoai_te": [
+      "Ảnh hưởng của thay đổi tỷ giá hối đoán quy đổi ngoại tệ"
+    ],
+    "cash_flow|cf_cac_khoan_dieu_chinh_khac": [
+      "Các khoản điều chỉnh khác"
+    ],
+    "cash_flow|cf_cac_khoan_du_phong": [
+      "Các khoản dự phòng"
+    ],
+    "cash_flow|cf_cac_khoan_tuong_duong_tien": [
+      "Các khoản tương đương tiền"
+    ],
+    "cash_flow|cf_chi_phi_du_phong": [
+      "Chi phí dự phòng"
+    ],
+    "cash_flow|cf_chi_phi_du_phong_suy_giam_gia_tri_cac_khoan_dau_tu_tai_chinh_dai_han": [
+      "Chi phí dự phòng suy giảm giá trị các khoản đầu tư tài chính dài hạn"
+    ],
+    "cash_flow|cf_chi_phi_lai_va_cac_khoan_tuong_duong": [
+      "Chi phí lãi và các khoản tương đương"
+    ],
+    "cash_flow|cf_chi_phi_lai_vay": [
+      "Chi phí lãi vay"
+    ],
+    "cash_flow|cf_chi_phi_lai_vay_da_tra": [
+      "Chi phí lãi vay đã trả"
+    ],
+    "cash_flow|cf_chi_phi_phai_tra_chi_phi_tra_truoc": [
+      "Chi phí phải trả, chi phí trả trước"
+    ],
+    "cash_flow|cf_chi_tra_cho_viec_mua_lai_tra_lai_co_phieu": [
+      "Chi trả cho việc mua lại, trả lại cổ phiếu"
+    ],
+    "cash_flow|cf_chi_tu_cac_quy_cua_tctd": [
+      "Chi từ các quỹ của TCTD"
+    ],
+    "cash_flow|cf_co_tuc_da_tra": [
+      "Cổ tức đã trả"
+    ],
+    "cash_flow|cf_co_tuc_loi_nhuan_da_tra_cho_chu_so_hu": [
+      "Cổ tức, lợi nhuận đã trả cho chủ sở hữ"
+    ],
+    "cash_flow|cf_co_tuc_loi_nhuan_da_tra_cho_chu_so_huu": [
+      "Cổ tức, lợi nhuận đã trả cho chủ sở hữu"
+    ],
+    "cash_flow|cf_co_tuc_va_tien_lai_nhan_duoc": [
+      "Cổ tức và tiền lãi nhận được"
+    ],
+    "cash_flow|cf_dau_tu_vao_cac_doanh_nghiep_khac": [
+      "Đầu tư vào các doanh nghiệp khác"
+    ],
+    "cash_flow|cf_dieu_chinh_cho_cac_khoan": [
+      "Điều chỉnh cho các khoản"
+    ],
+    "cash_flow|cf_du_thu_tien_lai": [
+      "Dự thu tiền lãi"
+    ],
+    "cash_flow|cf_giam_cac_doanh_thu_phi_tien_te": [
+      "Giảm các doanh thu phi tiền tệ"
+    ],
+    "cash_flow|cf_hoan_nhap_chi_phi_du_phong": [
+      "Hoàn nhập chi phí dự phòng"
+    ],
+    "cash_flow|cf_hoan_nhap_suy_giam_gia_tri_cua_cac_tai_san_tai_chinh_san_sang_de_ban": [
+      "Hoàn nhập suy giảm giá trị của các tài sản tài chính sẵn sàng để bán"
+    ],
+    "cash_flow|cf_khau_hao_tai_san_co_dinh": [
+      "Khấu hao tài sản cố định"
+    ],
+    "cash_flow|cf_khau_hao_tscd": [
+      "Khấu hao TSCĐ"
+    ],
+    "cash_flow|cf_lai_danh_gia_gia_tri_cac_cong_cu_tai_chinh_phai_sinh_cho_muc_dich_phong_ngua": [
+      "Lãi đánh giá giá trị các công cụ tài chính phái sinh cho mục đích phòng ngừa"
+    ],
+    "cash_flow|cf_lai_danh_gia_gia_tri_cac_cong_no_tai_chinh_thong_qua_ket_qua_kinh_doanh": [
+      "Lãi đánh giá giá trị các công nợ tài chính thông qua kết quả kinh doanh"
+    ],
+    "cash_flow|cf_lai_danh_gia_gia_tri_tai_san_tai_chinh_ghi_nhan_thong_qua_lai_lo_fvtpl": [
+      "Lãi đánh giá giá trị tài sản tài chính ghi nhận thông qua lãi/lỗ FVTPL"
+    ],
+    "cash_flow|cf_lai_khac": [
+      "Lãi khác"
+    ],
+    "cash_flow|cf_lai_lo_chech_lech_ty_gia_hoi_doai": [
+      "Lãi/lỗ chêch lệch tỷ giá hối đoái"
+    ],
+    "cash_flow|cf_lai_lo_chech_lech_ty_gia_hoi_doai_chua_thuc_hien": [
+      "Lãi, lỗ chêch lệch tỷ giá hối đoái chưa thực hiện"
+    ],
+    "cash_flow|cf_lai_lo_chenh_lech_ty_gia_chua_thuc_hien": [
+      "Lãi/(lỗ) chênh lệch tỷ giá chưa thực hiện"
+    ],
+    "cash_flow|cf_lai_lo_hoat_dong_dau_tu": [
+      "Lãi, lỗ hoạt động đầu tư"
+    ],
+    "cash_flow|cf_lai_lo_truoc_nhung_thay_doi_von_luu_dong": [
+      "Lãi/lỗ trước những thay đổi vốn lưu động"
+    ],
+    "cash_flow|cf_lai_lo_tu_hoat_dong_dau_tu_8dbe71f2": [
+      "Lãi/lỗ từ hoạt động đầu tư"
+    ],
+    "cash_flow|cf_lai_lo_tu_hoat_dong_dau_tu_985e6cdf": [
+      "Lãi/(lỗ) từ hoạt động đầu tư"
+    ],
+    "cash_flow|cf_lai_lo_tu_thanh_ly_tai_san_co_dinh": [
+      "Lãi/(lỗ) từ thanh lý tài sản cố định"
+    ],
+    "cash_flow|cf_lai_truoc_thue": [
+      "Lãi trước thuế"
+    ],
+    "cash_flow|cf_lai_tu_thanh_ly_cac_khoan_cho_vay_va_phai_thu": [
+      "Lãi từ thanh lý các khoản cho vay và phải thu"
+    ],
+    "cash_flow|cf_lai_tu_thanh_ly_cac_khoan_dau_tu_vao_cong_ty_con_va_cong_ty_lien_doanh_lien_ket": [
+      "Lãi từ thanh lý các khoản đầu tư vào công ty con và công ty liên doanh, liên kết"
+    ],
+    "cash_flow|cf_lai_tu_thanh_ly_cac_tai_san_tai_chinh_san_sang_de_ban_khi_phan_loai_lai": [
+      "Lãi từ thanh lý các tài sản tài chính sẵn sàng để bán khi phân loại lại"
+    ],
+    "cash_flow|cf_lai_tu_thanh_ly_tai_san_co_dinh_bdsdt": [
+      "Lãi từ thanh lý tài sản cố định, BĐSĐT"
+    ],
+    "cash_flow|cf_lai_ve_ghi_nhan_chech_lech_danh_gia_theo_gia_tri_hop_ly_tai_san_tai_chinh_san_sang_de_ban_afs_khi_phan_loai_lai": [
+      "Lãi về ghi nhận chêch lệch đánh giá theo giá trị hợp lý tài sản tài chính sẵn sàng để bán AFS khi phân loại lại"
+    ],
+    "cash_flow|cf_lo_danh_gia_gia_cac_cong_cu_tai_chinh_phat_sinh_cho_muc_dich_phong_ngua_rui_ro": [
+      "Lỗ đánh giá giá các công cụ tài chính phát sinh cho mục đích phòng ngừa rủi ro"
+    ],
+    "cash_flow|cf_lo_danh_gia_gia_tri_cac_cong_cu_tai_chinh_phai_sinh": [
+      "Lỗ đánh giá giá trị các công cụ tài chính phái sinh"
+    ],
+    "cash_flow|cf_lo_danh_gia_gia_tri_cac_cong_no_tai_chinh_ghi_nhan_thong_qua_kqkd": [
+      "Lỗ đánh giá giá trị các công nợ tài chính ghi nhận thông qua KQKD"
+    ],
+    "cash_flow|cf_lo_danh_gia_gia_tri_cac_tai_san_tai_chinh_ghi_nhan_thong_qua_lai_lo_fvtpl": [
+      "Lỗ đánh giá giá trị các tài sản tài chính ghi nhận thông qua lãi/lỗ FVTPL"
+    ],
+    "cash_flow|cf_lo_khac": [
+      "Lỗ khác"
+    ],
+    "cash_flow|cf_lo_suy_giam_gia_tri_cac_khoan_cho_vay": [
+      "Lỗ suy giảm giá trị các khoản cho vay"
+    ],
+    "cash_flow|cf_lo_suy_giam_gia_tri_cac_khoan_dau_tu_nam_giu_den_ngay_dao_han": [
+      "Lỗ suy giảm giá trị các khoản đầu tư nắm giữ đến ngày đáo hạn"
+    ],
+    "cash_flow|cf_lo_tu_thanh_ly_cac_khoan_dau_tu_vao_cong_ty_con_va_cong_ty_lien_doanh_lien_ket": [
+      "Lỗ từ thanh lý các khoản đầu tư vào công ty con và công ty liên doanh, liên kết"
+    ],
+    "cash_flow|cf_lo_tu_thanh_ly_cac_tai_san_tai_chinh_san_sang_de_ban": [
+      "Lỗ từ thanh lý các tài sản tài chính sẵn sàng để bán"
+    ],
+    "cash_flow|cf_lo_tu_thanh_ly_tscd": [
+      "Lỗ từ thanh lý TSCĐ"
+    ],
+    "cash_flow|cf_lo_ve_ghi_nhan_chech_lech_danh_gia_theo_gia_tri_hop_ly_tai_san_tai_chinh_san_sang_de_ban_afs_khi_phan_loai_lai": [
+      "Lỗ về ghi nhận chêch lệch đánh giá theo giá trị hợp lý tài sản tài chính sẵn sàng để bán AFS khi phân loại lại"
+    ],
+    "cash_flow|cf_loi_nhuan_truoc_thue": [
+      "Lợi nhuận trước thuế"
+    ],
+    "cash_flow|cf_loi_nhuan_tu_hoat_dong_kinh_doanh_truoc_thay_doi_von_luu_dong": [
+      "Lợi nhuận từ hoạt động kinh doanh trước thay đổi vốn lưu động"
+    ],
+    "cash_flow|cf_luu_chuyen_thuan_tu_hoat_dong_kinh_doanh_chung_khoan": [
+      "Lưu chuyển thuần từ hoạt động kinh doanh chứng khoán"
+    ],
+    "cash_flow|cf_luu_chuyen_thuan_tu_hoat_dong_tai_chinh": [
+      "Lưu chuyển thuần từ hoạt động tài chính"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_te_rong_tu_hoat_dong_dau_tu": [
+      "Lưu chuyển tiền tệ ròng từ hoạt động đầu tư"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_te_tu_hoat_dong_tai_chinh": [
+      "Lưu chuyển tiền tệ từ hoạt động tài chính"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_thuan_trong_ky": [
+      "Lưu chuyển tiền thuần trong kỳ"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_thuan_tu_cac_hoat_dong_san_xuat_kinh_doanh": [
+      "Lưu chuyển tiền thuần từ các hoạt động sản xuất kinh doanh"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_thuan_tu_hoat_dong_dau_tu": [
+      "Lưu chuyển tiền thuần từ hoạt động đầu tư"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_thuan_tu_hoat_dong_kinh_doanh": [
+      "Lưu chuyển tiền thuần từ hoạt động kinh doanh"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_thuan_tu_hoat_dong_kinh_doanh_truoc_thue_thu_nhap_dn": [
+      "Lưu chuyển tiền thuần từ hoạt động kinh doanh trước thuế thu nhập DN"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_thuan_tu_hoat_dong_tai_chinh": [
+      "Lưu chuyển tiền thuần từ hoạt động tài chính"
+    ],
+    "cash_flow|cf_luu_chuyen_tien_tu_hoat_dong_tai_chinh": [
+      "Lưu chuyển tiền từ hoạt động tài chính"
+    ],
+    "cash_flow|cf_luu_chuyen_tu_hoat_dong_dau_tu": [
+      "Lưu chuyển từ hoạt động đầu tư"
+    ],
+    "cash_flow|cf_mua_sam_bat_dong_san_dau_tu": [
+      "Mua sắm Bất động sản đầu tư"
+    ],
+    "cash_flow|cf_phai_thu_hoat_dong_bh_goc": [
+      "Phải thu hoạt động BH gốc"
+    ],
+    "cash_flow|cf_phai_thu_hoat_dong_khac": [
+      "Phải thu hoạt động khác"
+    ],
+    "cash_flow|cf_phai_thu_hoat_dong_nhan_tai_bh": [
+      "Phải thu hoạt động nhận tái BH"
+    ],
+    "cash_flow|cf_phai_thu_hoat_dong_nhuong_tai_bh": [
+      "Phải thu hoạt động nhượng tái BH"
+    ],
+    "cash_flow|cf_phai_thu_tra_don_vi_noi_bo": [
+      "Phải thu/trả đơn vị nội bộ"
+    ],
+    "cash_flow|cf_phai_tra_cbcnv": [
+      "Phải trả CBCNV"
+    ],
+    "cash_flow|cf_phai_tra_hoat_dong_bh_goc": [
+      "Phải trả hoạt động BH gốc"
+    ],
+    "cash_flow|cf_phai_tra_hoat_dong_khac": [
+      "Phải trả hoạt động khác"
+    ],
+    "cash_flow|cf_phai_tra_hoat_dong_nhan_tai_bh": [
+      "Phải trả hoạt động nhận tái BH"
+    ],
+    "cash_flow|cf_phai_tra_hoat_dong_nhuong_tai_bh": [
+      "Phải trả hoạt động nhượng tái BH"
+    ],
+    "cash_flow|cf_phan_bo_loi_the_thuong_mai": [
+      "Phân bổ lợi thế thương mại"
+    ],
+    "cash_flow|cf_suy_giam_gia_tri_cua_cac_tai_san_co_dinh_bdsdt": [
+      "Suy giảm giá trị của các tài sản cố định, BĐSĐT"
+    ],
+    "cash_flow|cf_suy_giam_gia_tri_cua_cac_tai_san_tai_chinh_san_sang_de_ban": [
+      "Suy giảm giá trị của các tài sản tài chính sẵn sàng để bán"
+    ],
+    "cash_flow|cf_tang_cac_chi_phi_tien_te": [
+      "Tăng các chi phí tiền tệ"
+    ],
+    "cash_flow|cf_tang_giam_cac_cong_cu_tai_chinh_phai_sinh_va_cac_khoan_no_tai_chinh_khac": [
+      "Tăng/(Giảm) các công cụ tài chính phái sinh và các khoản nợ tài chính khác"
+    ],
+    "cash_flow|cf_tang_giam_cac_cong_cu_tai_chinh_phai_sinh_va_cac_tai_san_tai_chinh_khac": [
+      "(Tăng)/Giảm các công cụ tài chính phái sinh và các tài sản tài chính khác"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_cho_vay": [
+      "Tăng/giảm các khoản cho vay"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_cho_vay_khach_hang": [
+      "(Tăng)/Giảm các khoản cho vay khách hàng"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_dau_tu_giu_den_ngay_dao_han": [
+      "Tăng/giảm các khoản đầu tư giữ đến ngày đáo hạn"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_no_chinh_phu_va_nhnn": [
+      "Tăng/(Giảm) các khoản nợ chính phủ và NHNN"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_phai_thu_1b1069ea": [
+      "(Tăng)/giảm các khoản phải thu"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_phai_thu_ban_cac_tai_san_tai_chinh": [
+      "Tăng/giảm các khoản phải thu bán các tài sản tài chính"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_phai_thu_cac_dich_vu_ctck_cung_cap": [
+      "(-) Tăng, (+) giảm các khoản phải thu các dịch vụ CTCK cung cấp"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_phai_thu_fad0fb2a": [
+      "Tăng/giảm các khoản phải thu"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_phai_thu_khac": [
+      "(-) Tăng, (+) giảm các khoản phải thu khác"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_phai_thu_ve_loi_giao_dich_cac_tstc": [
+      "(-) Tăng, (+) giảm các khoản phải thu về lỗi giao dịch các TSTC"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_phai_tra": [
+      "Tăng/(giảm) các khoản phải trả"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_phai_tra_khong_ke_lai_vay_phai_tra_thue_thu_nhap_phai_nop": [
+      "Tăng/giảm các khoản phải trả (không kể lãi vay phải trả, thuế thu nhập phải nộp)"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_tien_gui_va_cho_vay_cac_to_chuc_tin_dung_khac": [
+      "(Tăng)/Giảm các khoản tiền gửi và cho vay các tổ chức tín dụng khác"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_tien_gui_va_vay_cac_tctd_khac": [
+      "Tăng/(Giảm) các khoản tiền gửi và vay các TCTD khác"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_trich_nop_phuc_loi_nhan_vien": [
+      "(+) Tăng, (-) giảm các khoản trích nộp phúc lợi nhân viên"
+    ],
+    "cash_flow|cf_tang_giam_cac_khoan_ve_kinh_doanh_chung_khoan": [
+      "(Tăng)/giảm các khoản về kinh doanh chứng khoán"
+    ],
+    "cash_flow|cf_tang_giam_cac_tai_san_khac": [
+      "Tăng/giảm các tài sản khác"
+    ],
+    "cash_flow|cf_tang_giam_chi_phi_phai_tra_khong_bao_gom_chi_phi_lai_vay": [
+      "(-) Tăng, (+) giảm chi phí phải trả (không bao gồm chi phí lãi vay)"
+    ],
+    "cash_flow|cf_tang_giam_chi_phi_tra_truoc_309ca2e9": [
+      "( Tăng)/giảm chi phí trả trước"
+    ],
+    "cash_flow|cf_tang_giam_chi_phi_tra_truoc_6113ca0c": [
+      "Tăng/giảm chi phí trả trước"
+    ],
+    "cash_flow|cf_tang_giam_chung_khoan_kinh_doanh_176eddb6": [
+      "(Tăng)/giảm chứng khoán kinh doanh"
+    ],
+    "cash_flow|cf_tang_giam_chung_khoan_kinh_doanh_3fcc8e00": [
+      "Tăng/giảm chứng khoán kinh doanh"
+    ],
+    "cash_flow|cf_tang_giam_hang_ton_kho_55b57620": [
+      "(Tăng)/giảm hàng tồn kho"
+    ],
+    "cash_flow|cf_tang_giam_hang_ton_kho_9e0ad385": [
+      "Tăng/giảm hàng tồn kho"
+    ],
+    "cash_flow|cf_tang_giam_khac_ve_cong_no_hoat_dong": [
+      "Tăng/(Giảm) khác về công nợ hoạt động"
+    ],
+    "cash_flow|cf_tang_giam_khac_ve_tai_san_hoat_dong": [
+      "(Tăng)/Giảm khác về tài sản hoạt động"
+    ],
+    "cash_flow|cf_tang_giam_lai_phi_phai_thu": [
+      "(Tăng)/Giảm lãi, phí phải thu"
+    ],
+    "cash_flow|cf_tang_giam_lai_phi_phai_tra": [
+      "Tăng/(Giảm) lãi, phí phải trả"
+    ],
+    "cash_flow|cf_tang_giam_nguon_du_phong_de_bu_dap_ton_that_cac_khoan": [
+      "Tăng/(Giảm) nguồn dự phòng để bù đắp tổn thất các khoản"
+    ],
+    "cash_flow|cf_tang_giam_phai_thu_ban_cac_tai_san_tai_chinh_ghi_nhan_thong_qua_lai_lo_fvtpl": [
+      "(-) Tăng, (+) giảm phải thu bán các tài sản tài chính ghi nhận thông qua lãi/lỗ FVTPL"
+    ],
+    "cash_flow|cf_tang_giam_phai_thu_va_du_thu_co_tuc_tien_lai_cac_tai_san_tai_chinh": [
+      "(-) Tăng, (+) giảm phải thu và dự thu cổ tức, tiền lãi các tài sản tài chính"
+    ],
+    "cash_flow|cf_tang_giam_phai_tra_cho_nguoi_ban": [
+      "(+) Tăng, (-) giảm phải trả cho người bán"
+    ],
+    "cash_flow|cf_tang_giam_phai_tra_khac": [
+      "(+) Tăng, (-) giảm phải trả khác"
+    ],
+    "cash_flow|cf_tang_giam_phai_tra_nguoi_lao_dong": [
+      "(+) Tăng, (-) giảm phải trả người lao động"
+    ],
+    "cash_flow|cf_tang_giam_phai_tra_to_chuc_phat_hanh_chung_khoan": [
+      "(+) Tăng, (-) giảm phải trả Tổ chức phát hành chứng khoán"
+    ],
+    "cash_flow|cf_tang_giam_phai_tra_ve_loi_giao_dich_cac_tai_san_tai_chinh": [
+      "(+) Tăng, (-) giảm phải trả về lỗi giao dịch các tài sản tài chính"
+    ],
+    "cash_flow|cf_tang_giam_phat_hanh_giay_to_co_gia": [
+      "Tăng/(Giảm) phát hành giấy tờ có giá"
+    ],
+    "cash_flow|cf_tang_giam_tai_san_tai_chinh_ghi_nhan_thong_qua_lai_lo": [
+      "Tăng/giảm tài sản tài chính ghi nhận thông qua lãi lỗ"
+    ],
+    "cash_flow|cf_tang_giam_tai_san_tai_chinh_san_sang_de_ban_afs": [
+      "Tăng/giảm tài sản tài chính sẵn sàng để bán AFS"
+    ],
+    "cash_flow|cf_tang_giam_thue_tndn_ctck_da_nop": [
+      "(+) Tăng, (-) giảm thuế TNDN CTCK đã nộp"
+    ],
+    "cash_flow|cf_tang_giam_thue_va_cac_khoan_phai_nop_nha_nuoc": [
+      "(+) Tăng, (-) giảm thuế và các khoản phải nộp Nhà nước"
+    ],
+    "cash_flow|cf_tang_giam_tien_gui_cua_khach_hang": [
+      "Tăng/(Giảm) tiền gửi của khách hàng"
+    ],
+    "cash_flow|cf_tang_giam_trai_phieu_chuyen_doi_cau_phan_no": [
+      "Tăng/giảm Trái phiếu chuyển đổi - Cấu phần nợ"
+    ],
+    "cash_flow|cf_tang_giam_trai_phieu_phat_hanh": [
+      "Tăng/giảm Trái phiếu phát hành"
+    ],
+    "cash_flow|cf_tang_giam_vay_quy_ho_tro_thanh_toan": [
+      "Tăng/giảm vay Quỹ hỗ trợ Thanh toán"
+    ],
+    "cash_flow|cf_tang_giam_vay_tai_san_tai_chinh": [
+      "Tăng/giảm vay tài sản tài chính"
+    ],
+    "cash_flow|cf_tang_giam_vay_va_no_thue_tai_san_tai_chinh": [
+      "Tăng/giảm vay và nợ thuê tài sản tài chính"
+    ],
+    "cash_flow|cf_tang_giam_von_tai_tro_uy_thac_dau_tu_cua_chinh_phu_va_cac_tctd_khac": [
+      "Tăng/(Giảm) vốn tài trợ, uỷ thác đầu tư của chính phủ và các TCTD khác"
+    ],
+    "cash_flow|cf_thanh_toan_cho_nhan_vien_va_nha_cung_cap": [
+      "Thanh toán cho nhân viên và nhà cung cấp"
+    ],
+    "cash_flow|cf_thay_doi_tai_san_va_no_phai_tra_hoat_dong": [
+      "Thay đổi tài sản và nợ phải trả hoạt động"
+    ],
+    "cash_flow|cf_thu_duoc_tu_no_kho_doi": [
+      "Thu được từ nợ khó đòi"
+    ],
+    "cash_flow|cf_thu_lai_va_co_tuc": [
+      "Thu lãi và cổ tức"
+    ],
+    "cash_flow|cf_thu_nhap_khac": [
+      "Thu nhập khác"
+    ],
+    "cash_flow|cf_thu_nhap_lai_va_cac_khoan_tuong_duong": [
+      "Thu nhập lãi và các khoản tương đương"
+    ],
+    "cash_flow|cf_thu_nhap_tu_hoat_dong_dich_vu_nhan_duoc": [
+      "Thu nhập từ hoạt động dịch vụ nhận được"
+    ],
+    "cash_flow|cf_thu_nhap_tu_hoat_dong_kinh_doanh_chung_khoan": [
+      "Thu nhập từ hoạt động kinh doanh chứng khoán"
+    ],
+    "cash_flow|cf_thue_thu_nhap_doanh_nghiep_da_nop": [
+      "Thuế thu nhập doanh nghiệp đã nộp"
+    ],
+    "cash_flow|cf_thue_thu_nhap_doanh_nghiep_da_tra": [
+      "Thuế thu nhập doanh nghiệp đã trả"
+    ],
+    "cash_flow|cf_tien_chi_cho_vay_mua_cac_cong_cu_no_cua_don_vi_khac": [
+      "Tiền chi cho vay, mua các công cụ nợ của đơn vị khác"
+    ],
+    "cash_flow|cf_tien_chi_dau_tu_gop_von_vao_don_vi_khac": [
+      "Tiền chi đầu tư góp vốn vào đơn vị khác"
+    ],
+    "cash_flow|cf_tien_chi_de_mua_sam_xay_dung_tscd_va_cac_tai_san_dai_han_khac": [
+      "Tiền chi để mua sắm, xây dựng TSCĐ và các tài sản dài hạn khác"
+    ],
+    "cash_flow|cf_tien_chi_khac_cho_hoat_dong_kinh_doanh": [
+      "Tiền chi khác cho hoạt động kinh doanh"
+    ],
+    "cash_flow|cf_tien_chi_khac_tu_cac_hoat_dong_kinh_doanh": [
+      "Tiền chi khác từ các hoạt động kinh doanh"
+    ],
+    "cash_flow|cf_tien_chi_khac_tu_hoat_dong_kinh_doanh": [
+      "Tiền chi khác từ hoạt động kinh doanh"
+    ],
+    "cash_flow|cf_tien_chi_mua_sam_xay_dung_tscd_va_cac_tai_san_dai_han_khac": [
+      "Tiền chi mua sắm, xây dựng TSCĐ và các tài sản dài hạn khác"
+    ],
+    "cash_flow|cf_tien_chi_nop_thue_thu_nhap_doanh_nghiep": [
+      "Tiền chi nộp thuế thu nhập doanh nghiệp"
+    ],
+    "cash_flow|cf_tien_chi_ra_do_ban_thanh_ly_bat_dong_san_dau_tu": [
+      "Tiền chi ra do bán, thanh lý bất động sản đầu tư"
+    ],
+    "cash_flow|cf_tien_chi_ra_mua_co_phieu_quy": [
+      "Tiền chi ra mua cổ phiếu quỹ"
+    ],
+    "cash_flow|cf_tien_chi_thanh_toan_giay_to_co_gia_dai_han_du_dieu_kien_tinh_vao_von_tu_co_va_cac_khoan_von_vay_dai_han_khac": [
+      "Tiền chi thanh toán giấy tờ có giá dài hạn đủ điều kiện tính vào vốn tự có và các khoản vốn vay dài hạn khác"
+    ],
+    "cash_flow|cf_tien_chi_tra_goc_no_vay_khac": [
+      "Tiền chi trả gốc nợ vay khác"
+    ],
+    "cash_flow|cf_tien_chi_tra_goc_vay_quy_ho_tro_thanh_toan": [
+      "Tiền chi trả gốc vay Quỹ Hỗ Trợ thanh toán"
+    ],
+    "cash_flow|cf_tien_chi_tra_no_goc_vay": [
+      "Tiền chi trả nợ gốc vay"
+    ],
+    "cash_flow|cf_tien_chi_tra_no_goc_vay_tai_san_tai_chinh": [
+      "Tiền chi trả nợ gốc vay tài sản tài chính"
+    ],
+    "cash_flow|cf_tien_chi_tra_no_thue_tai_chinh": [
+      "Tiền chi trả nợ thuê tài chính"
+    ],
+    "cash_flow|cf_tien_chi_tra_von_gop_cho_cac_chu_so_huu_mua_lai_co_phieu_cua_doanh_nghiep_da_phat_hanh": [
+      "Tiền chi trả vốn góp cho các chủ sở hữu, mua lại cổ phiếu của doanh nghiệp đã phát hành"
+    ],
+    "cash_flow|cf_tien_chi_tu_thanh_ly_nhuong_ban_tscd": [
+      "Tiền chi từ thanh lý, nhượng bán TSCĐ"
+    ],
+    "cash_flow|cf_tien_cho_vay_hoac_mua_cong_cu_no": [
+      "Tiền cho vay hoặc mua công cụ nợ"
+    ],
+    "cash_flow|cf_tien_gui_tai_nhnn": [
+      "Tiền gửi tại NHNN"
+    ],
+    "cash_flow|cf_tien_lai_da_nhan": [
+      "Tiền lãi đã nhận"
+    ],
+    "cash_flow|cf_tien_lai_vay_da_tra": [
+      "Tiền lãi vay đã trả"
+    ],
+    "cash_flow|cf_tien_mat_tien_gui_ngan_hang_dau_ky": [
+      "Tiền mặt, tiền gửi ngân hàng đầu kỳ"
+    ],
+    "cash_flow|cf_tien_mua_tai_san_co_dinh_va_cac_tai_san_dai_han_khac": [
+      "Tiền mua tài sản cố định và các tài sản dài hạn khác"
+    ],
+    "cash_flow|cf_tien_thanh_toan_von_goc_di_thue_tai_chinh": [
+      "Tiền thanh toán vốn gốc đi thuê tài chính"
+    ],
+    "cash_flow|cf_tien_thu_cac_khoan_no_da_duoc_xu_ly_xoa_bu_dap_bang_nguon_rui_ro": [
+      "Tiền thu các khoản nợ đã được xử lý, xóa, bù đắp bằng nguồn rủi ro"
+    ],
+    "cash_flow|cf_tien_thu_duoc_cac_khoan_di_vay": [
+      "Tiền thu được các khoản đi vay"
+    ],
+    "cash_flow|cf_tien_thu_duoc_do_ban_co_phieu_quy": [
+      "Tiền thu được do bán cổ phiếu quỹ"
+    ],
+    "cash_flow|cf_tien_thu_duoc_tu_thanh_ly_tai_san_co_dinh": [
+      "Tiền thu được từ thanh lý tài sản cố định"
+    ],
+    "cash_flow|cf_tien_thu_hoi_cho_vay_ban_lai_cac_cong_cu_no_cua_don_vi_khac": [
+      "Tiền thu hồi cho vay, bán lại các công cụ nợ của đơn vị khác"
+    ],
+    "cash_flow|cf_tien_thu_hoi_dau_tu_gop_von_vao_don_vi_khac": [
+      "Tiền thu hồi đầu tư góp vốn vào đơn vị khác"
+    ],
+    "cash_flow|cf_tien_thu_hoi_dau_tu_vao_don_vi_khac": [
+      "Tiền thu hồi đầu tư vào đơn vị khác"
+    ],
+    "cash_flow|cf_tien_thu_khac_tu_cac_hoat_dong_kinh_doanh": [
+      "Tiền thu khác từ các hoạt động kinh doanh"
+    ],
+    "cash_flow|cf_tien_thu_khac_tu_hoat_dong_kinh_doanh": [
+      "Tiền thu khác từ hoạt động kinh doanh"
+    ],
+    "cash_flow|cf_tien_thu_lai_cho_vay_co_tuc_va_loi_nhuan_duoc_chia": [
+      "Tiền thu lãi cho vay, cổ tức và lợi nhuận được chia"
+    ],
+    "cash_flow|cf_tien_thu_phat_hanh_co_phieu_nhan_von_gop_cua_chu_so_huu": [
+      "Tiền thu phát hành cổ phiếu, nhận vốn góp của chủ sở hữu"
+    ],
+    "cash_flow|cf_tien_thu_tu_ban_thanh_ly_bat_dong_san_dau_tu": [
+      "Tiền thu từ bán, thanh lý bất động sản đầu tư"
+    ],
+    "cash_flow|cf_tien_thu_tu_cho_vay_hoac_thu_tu_phat_hanh_cong_cu_no": [
+      "Tiền thu từ cho vay hoặc thu từ phát hành công cụ nợ"
+    ],
+    "cash_flow|cf_tien_thu_tu_phat_hanh_co_phieu_nhan_von_gop_cua_chu_so_huu": [
+      "Tiền thu từ phát hành cổ phiếu, nhận vốn góp của chủ sở hữu"
+    ],
+    "cash_flow|cf_tien_thu_tu_phat_hanh_co_phieu_va_von_gop": [
+      "Tiền thu từ phát hành cổ phiếu và vốn góp"
+    ],
+    "cash_flow|cf_tien_thu_tu_phat_hanh_giay_to_co_gia_dai_han_du_dieu_kien_tinh_vao_von_tu_co_va_cac_khoan_von_vay_dai_han_khac": [
+      "Tiền thu từ phát hành giấy tờ có giá dài hạn đủ điều kiện tính vào vốn tự có và các khoản vốn vay dài hạn khác"
+    ],
+    "cash_flow|cf_tien_thu_tu_thanh_ly_nhuong_ban_tscd_va_cac_tai_san_dai_han_khac": [
+      "Tiền thu từ thanh lý, nhượng bán TSCĐ và các tài sản dài hạn khác"
+    ],
+    "cash_flow|cf_tien_thu_tu_viec_ban_cac_khoan_dau_tu_vao_cac_doanh_nghiep_khac": [
+      "Tiền thu từ việc bán các khoản đầu tư vào các doanh nghiệp khác"
+    ],
+    "cash_flow|cf_tien_tra_cac_khoan_di_vay": [
+      "Tiển trả các khoản đi vay"
+    ],
+    "cash_flow|cf_tien_va_cac_khoan_tuong_duong_tien_dau_ky": [
+      "Tiền và các khoản tương đương tiền đầu kỳ"
+    ],
+    "cash_flow|cf_tien_va_cac_khoang_tuong_duong_tien_cuoi_ky": [
+      "Tiền và các khoảng tương đương tiền cuối kỳ"
+    ],
+    "cash_flow|cf_tien_va_tuong_duong_tien_cuoi_ky": [
+      "Tiền và tương đương tiền cuối kỳ"
+    ],
+    "cash_flow|cf_tien_va_tuong_duong_tien_dau_ky": [
+      "Tiền và tương đương tiền đầu kỳ"
+    ],
+    "cash_flow|cf_tien_vay_khac": [
+      "Tiền vay khác"
+    ],
+    "cash_flow|cf_tien_vay_ngan_han_dai_han_duoc_nhan": [
+      "Tiền vay ngắn hạn, dài hạn được nhận"
+    ],
+    "cash_flow|cf_tien_vay_ngan_han_dai_han_nhan_duoc": [
+      "Tiền vay ngắn hạn, dài hạn nhận được"
+    ],
+    "cash_flow|cf_tien_vay_quy_ho_tro_thanh_toan": [
+      "Tiền vay Quỹ Hỗ Trợ thanh toán"
+    ]
+  },
+  "extra_columns_policy": "reject; no undeclared currency/unit fields",
+  "batch_rejection": "atomic for structural/provenance conflicts; per-dossier abstention for missing financial evidence",
+  "external_source_policy": "reject until item semantics, sign, unit and reporting basis reconciled"
+}

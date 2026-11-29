@@ -1,0 +1,80 @@
+{
+  "dataset_schema_version": "1.0",
+  "storage_format": "parquet",
+  "compression": "zstd",
+  "canonical_columns": [
+    "ticker",
+    "year",
+    "exchange",
+    "statement",
+    "item_code",
+    "item_name",
+    "value",
+    "source_file",
+    "source_sheet"
+  ],
+  "total_rows": 1879465,
+  "total_files": 6,
+  "files": [
+    {
+      "exchange": "HNX",
+      "statement": "balance_sheet",
+      "output_file": "processed\\long\\balance_sheet\\HNX.parquet",
+      "retained_long_rows": 525891,
+      "unique_tickers": 307,
+      "min_year": 2009,
+      "max_year": 2025,
+      "output_size_mb": 1.625
+    },
+    {
+      "exchange": "HNX",
+      "statement": "cash_flow",
+      "output_file": "processed\\long\\cash_flow\\HNX.parquet",
+      "retained_long_rows": 185447,
+      "unique_tickers": 307,
+      "min_year": 2006,
+      "max_year": 2025,
+      "output_size_mb": 0.824
+    },
+    {
+      "exchange": "HNX",
+      "statement": "income_statement",
+      "output_file": "processed\\long\\income_statement\\HNX.parquet",
+      "retained_long_rows": 129527,
+      "unique_tickers": 307,
+      "min_year": 2009,
+      "max_year": 2025,
+      "output_size_mb": 0.752
+    },
+    {
+      "exchange": "HSX",
+      "statement": "balance_sheet",
+      "output_file": "processed\\long\\balance_sheet\\HSX.parquet",
+      "retained_long_rows": 639959,
+      "unique_tickers": 386,
+      "min_year": 2009,
+      "max_year": 2025,
+      "output_size_mb": 2.257
+    },
+    {
+      "exchange": "HSX",
+      "statement": "cash_flow",
+      "output_file": "processed\\long\\cash_flow\\HSX.parquet",
+      "retained_long_rows": 236502,
+      "unique_tickers": 386,
+      "min_year": 2008,
+      "max_year": 2025,
+      "output_size_mb": 1.245
+    },
+    {
+      "exchange": "HSX",
+      "statement": "income_statement",
+      "output_file": "processed\\long\\income_statement\\HSX.parquet",
+      "retained_long_rows": 162139,
+      "unique_tickers": 386,
+      "min_year": 2009,
+      "max_year": 2025,
+      "output_size_mb": 1.052
+    }
+  ]
+}

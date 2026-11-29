@@ -1,0 +1,29 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from app.modules.screening.schemas import FilterRequest
+from app.modules.watchlist.schemas import UtcTimestamp
+
+
+ReportType = Literal["company", "watchlist", "screening"]
+
+
+class ScreeningReportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    filters: FilterRequest
+
+
+class ReportCreated(BaseModel):
+    report_id: int
+    download_url: str
+
+
+class ReportSummary(ReportCreated):
+    report_type: str
+    company_id: int | None
+    generated_by: int
+    model_version: str
+    model_versions: list[str]
+    created_at: UtcTimestamp

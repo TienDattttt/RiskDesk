@@ -1,0 +1,18 @@
+{
+  "run_id": "ml-v2-20261128T135500612519Z",
+  "notebook": "e2e_fin_distress.ipynb",
+  "latest": "financial_distress_model.pkl",
+  "evaluated": "financial_distress_evaluated.pkl",
+  "latest_fit_label_year_max": 2025,
+  "evaluated_fit_label_year_max": 2019,
+  "public_entrypoint": "model.predict(raw_long, source_contract=id, feature_year=t)",
+  "alert_policy": "accounting_bad_t",
+  "ranking": "hist_gradient_boosting; conditional on valid current_bad=1",
+  "source_contract_id": "hf:a86d37d960c74890d39299d3e400802f832cc789:reported_ebit_signed_interest:v2",
+  "calibrated": false,
+  "previously_seen_retrospective_test": true,
+  "latest_prospective_evaluation": false,
+  "python": "3.11.9",
+  "requirements": "../requirements-lock.txt",
+  "readme": "../ML_V2_README.md"
+}

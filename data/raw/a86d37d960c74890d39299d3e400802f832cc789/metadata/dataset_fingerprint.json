@@ -1,0 +1,33 @@
+{
+  "algorithm": "sha256",
+  "dataset_fingerprint": "0ad1a6971dae58ec21202aa272d96400216aea080c566c76bf844b01457dfc90",
+  "file_count": 6,
+  "total_rows": 1879465,
+  "total_size_bytes": 8131741,
+  "files": [
+    {
+      "file": "processed\\long\\balance_sheet\\HNX.parquet",
+      "sha256": "fbf6c8a2d97b134f942383950ff3598fb778a65fd146b963dfe61d76d83906f7"
+    },
+    {
+      "file": "processed\\long\\balance_sheet\\HSX.parquet",
+      "sha256": "993f7ff6678e078e53c295310157dabc9a36d44f503ddd27f85d6180dea24bae"
+    },
+    {
+      "file": "processed\\long\\cash_flow\\HNX.parquet",
+      "sha256": "044f8140a717bd71cd0e721747eda3a6cbf952860c9276ef559680f429e3cca6"
+    },
+    {
+      "file": "processed\\long\\cash_flow\\HSX.parquet",
+      "sha256": "8aa3a9997eae1bd5078dce5387033ef283b80cebb7e0635d0b47005edd217a5a"
+    },
+    {
+      "file": "processed\\long\\income_statement\\HNX.parquet",
+      "sha256": "5fbb62aac5150fb1b8d63d1384adf1f46fd1eca215ad5fa4748399096aba7341"
+    },
+    {
+      "file": "processed\\long\\income_statement\\HSX.parquet",
+      "sha256": "32b5681bacccd42f046100cca835c046a7ad56bc4b73fb8ad444a81d20f15011"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+name: riskdesk
+
+x-backend: &backend
+  image: riskdesk-backend:1.0.0
+  pull_policy: never
+  init: true
+
+x-runtime-env: &runtime-env
+  ENV: ${APP_ENV:-production}
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL or run the local launcher}
+  REDIS_URL: ${REDIS_URL:?Set REDIS_URL or run the local launcher}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET or run the local launcher}
+  CORS_ORIGINS: '${CORS_ORIGINS:-[]}'
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  REPORTS_RETENTION_DAYS: ${REPORTS_RETENTION_DAYS:-30}
+  MODEL_PATH: /app/release/runtime/financial_distress_model.joblib
+  MODEL_ARTIFACTS_DIR: /model-artifacts
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+
+services:
+  db-init:
+    <<: *backend
+    environment:
+      <<: *runtime-env
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:-${DATABASE_URL}}
+    command: ["alembic", "upgrade", "head"]
+
+  release-init:
+    <<: *backend
+    environment: *runtime-env
+    command: ["python", "-m", "app.db.install_release", "--root", "/app"]
+    volumes:
+      - model-artifacts:/model-artifacts
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  api:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    environment: *runtime-env
+    volumes:
+      - model-artifacts:/model-artifacts:ro
+      - reports-data:/app/storage/reports
+    depends_on:
+      release-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=8).close()"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    <<: *backend
+    environment: *runtime-env
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "--concurrency=2"]
+    volumes:
+      - model-artifacts:/model-artifacts:ro
+      - reports-data:/app/storage/reports
+    depends_on:
+      release-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery_app inspect --timeout 5 --destination celery@$$HOSTNAME ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+    restart: unless-stopped
+
+  beat:
+    <<: *backend
+    environment: *runtime-env
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "beat", "--schedule=/app/storage/beat/celerybeat-schedule"]
+    volumes:
+      - beat-data:/app/storage/beat
+    depends_on:
+      worker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: riskdesk-web:1.0.0
+    build:
+      context: frontend
+    ports:
+      - "127.0.0.1:${RISKDESK_WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+volumes:
+  model-artifacts:
+  reports-data:
+  beat-data:

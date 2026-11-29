@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.parquet binary
+*.pkl binary
+*.joblib binary
+data/raw/** -text -whitespace
+ml_release/* -text whitespace=cr-at-eol
+release/runtime/* -text whitespace=cr-at-eol

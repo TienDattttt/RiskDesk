@@ -1,0 +1,28 @@
+services:
+  web:
+    ports: !reset []
+  mlflow:
+    ports: !reset []
+  runner:
+    image: riskdesk-backend:1.0.0
+    user: "0:0"
+    entrypoint: ["sleep", "86400"]
+    environment:
+      ENV: test
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      MODEL_PATH: /app/release/runtime/financial_distress_model.joblib
+      MODEL_ARTIFACTS_DIR: /model-artifacts
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    volumes:
+      - ./backend/tests:/workspace/backend/tests:ro
+      - ./backend/alembic.ini:/workspace/backend/alembic.ini:ro
+      - ./backend/alembic:/workspace/backend/alembic:ro
+      - ./backend/scripts:/workspace/backend/scripts:ro
+      - ./release:/workspace/release:ro
+      - model-artifacts:/model-artifacts
+      - reports-data:/app/storage/reports
+    depends_on:
+      web:
+        condition: service_healthy
