@@ -1,0 +1,48 @@
+{
+  "model_version": "bankruptcy-20261130T062009Z",
+  "winner": "random_forest",
+  "threshold": 0.05893188081035449,
+  "source_sha256": "cff2c899a97ecd629415cb22f59186000e74e1c0a78cfae036c0a53025419b5e",
+  "calibrated": false,
+  "target_definition": "Inferred Chapter 7/11 event in next fiscal year under source dataset convention",
+  "horizon_basis": "fiscal_year_dataset_convention",
+  "evidence_level": "aggregate_consistent",
+  "research_only": true,
+  "python": "3.11.18",
+  "sklearn": "1.7.2",
+  "split": {
+    "train": {
+      "rows": 48032,
+      "companies": 6906,
+      "positives": 378,
+      "target_min": 2000,
+      "target_max": 2011
+    },
+    "validation": {
+      "rows": 6431,
+      "companies": 3480,
+      "positives": 54,
+      "target_min": 2013,
+      "target_max": 2014
+    },
+    "test": {
+      "rows": 8627,
+      "companies": 3294,
+      "positives": 83,
+      "target_min": 2016,
+      "target_max": 2018
+    }
+  },
+  "limitations": [
+    "Inferred event years; not independently verified legal events",
+    "No publication timestamps; not a point-in-time or 12-month backtest",
+    "Currency scale not independently verified",
+    "Not validated for Vietnam"
+  ],
+  "trained_until_target_year": 2011,
+  "primary_test_target_years": [
+    2016,
+    2017,
+    2018
+  ]
+}

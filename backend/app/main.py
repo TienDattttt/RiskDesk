@@ -59,6 +59,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.models = {}
             app.state.model = app.state.bootstrap_model = app.state.active_model_version = None
             await run_in_threadpool(load_startup_model, app.state)
+            from app.modules.bankruptcy.service import load_release
+            app.state.bankruptcy_model = None
+            try:
+                app.state.bankruptcy_model = await run_in_threadpool(load_release, settings.bankruptcy_release_path)
+            except Exception:
+                logger.warning('bankruptcy_release_unavailable', exc_info=True)
             try:
                 yield
             finally:

@@ -1,0 +1,59 @@
+{
+  "winner": "random_forest",
+  "cv": [
+    {
+      "name": "random_forest",
+      "AP": 0.10419014093238882,
+      "params": {
+        "model__class_weight": null,
+        "model__max_depth": null,
+        "model__min_samples_leaf": 15
+      },
+      "order": 2
+    },
+    {
+      "name": "hist_gradient_boosting",
+      "AP": 0.09681858092066777,
+      "params": {
+        "model__class_weight": "balanced",
+        "model__learning_rate": 0.05,
+        "model__max_leaf_nodes": 7
+      },
+      "order": 1
+    },
+    {
+      "name": "logistic_regression",
+      "AP": 0.07462677377753991,
+      "params": {
+        "model__C": 10,
+        "model__class_weight": null
+      },
+      "order": 0
+    }
+  ],
+  "threshold": 0.05893188081035449,
+  "seed": 42,
+  "split": {
+    "train": {
+      "rows": 48032,
+      "companies": 6906,
+      "positives": 378,
+      "target_min": 2000,
+      "target_max": 2011
+    },
+    "validation": {
+      "rows": 6431,
+      "companies": 3480,
+      "positives": 54,
+      "target_min": 2013,
+      "target_max": 2014
+    },
+    "test": {
+      "rows": 8627,
+      "companies": 3294,
+      "positives": 83,
+      "target_min": 2016,
+      "target_max": 2018
+    }
+  }
+}

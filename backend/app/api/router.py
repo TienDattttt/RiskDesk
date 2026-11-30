@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.session import check_database
 from app.modules.admin.router import router as admin_router
+from app.modules.bankruptcy.router import router as bankruptcy_router
 from app.modules.alerts.router import router as alerts_router
 from app.modules.analytics.router import router as analytics_router
 from app.modules.auth.router import router as auth_router
@@ -17,6 +18,7 @@ from app.modules.screening.router import router as screening_router
 from app.modules.watchlist.router import router as watchlist_router
 
 router = APIRouter()
+router.include_router(bankruptcy_router)
 router.include_router(auth_router)
 router.include_router(companies_router)
 router.include_router(inference_router)

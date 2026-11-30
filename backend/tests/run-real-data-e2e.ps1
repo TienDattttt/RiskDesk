@@ -1,4 +1,4 @@
-param([switch]$BackendRegression)
+param([switch]$BackendRegression, [switch]$SkipBuild)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -34,8 +34,10 @@ try {
         [Environment]::SetEnvironmentVariable($name, $variables[$name], 'Process')
     }
     # Build the runtime before Compose resolves the test runner's image.
-    Invoke-E2eDocker ($compose + @('build', 'api', 'web', 'mlflow'))
-    Invoke-E2eDocker ($compose + @('up', '--no-build', '--wait', '--wait-timeout', '420'))
+    if (-not $SkipBuild) {
+        Invoke-E2eDocker ($compose + @('build', 'api', 'web', 'mlflow'))
+    }
+    Invoke-E2eDocker ($compose + @('up', '--no-build', '--wait', '--wait-timeout', '900'))
     $second = Invoke-E2eDocker ($compose + @('run', '--rm', '--no-deps', '-T', 'release-init'))
     $result = ($second | ConvertFrom-Json)
     $counts = $result.inserted_or_enriched
@@ -49,6 +51,7 @@ try {
     Invoke-E2eDocker @('exec', $runner, 'python', '-m', 'pip', '--no-cache-dir', 'install', '-q',
         'financial-distress-backend[test]')
     Invoke-E2eDocker @('exec', $runner, 'python', '/workspace/backend/tests/real_data_e2e.py')
+    Invoke-E2eDocker @('exec', $runner, 'python', '-m', 'unittest', 'discover', '-s', '/workspace/research/bankruptcy/tests')
 
     if ($BackendRegression) {
         $regression = @'

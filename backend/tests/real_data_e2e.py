@@ -586,6 +586,17 @@ def main():
         assert "x-request-id" in request_id.headers["access-control-expose-headers"].lower()
         tokens, ids = verify_auth(http, password)
         admin, analyst, viewer = (tokens[role] for role in ("admin", "analyst", "viewer"))
+        bankruptcy_info = http.json('GET', f'{API}/bankruptcy/model-info', token=viewer)
+        bankruptcy_example = bankruptcy_info['examples'][0]
+        bankruptcy_body = dict(features=bankruptcy_example['features'], report_year=bankruptcy_example['report_year'],
+                               input_unit='dataset_native', market='VN')
+        bankruptcy_result = http.json('POST', f'{API}/bankruptcy/predict', token=viewer, json=bankruptcy_body)
+        assert bankruptcy_result['prediction'] == int(bankruptcy_result['score'] >= bankruptcy_info['threshold'])
+        assert bankruptcy_result['model_version'] == bankruptcy_info['model_version']
+        assert bankruptcy_result['research_only'] and not bankruptcy_result['calibrated']
+        http.call('POST', f'{API}/bankruptcy/predict', json=bankruptcy_body, status=401)
+        http.call('POST', f'{API}/bankruptcy/predict', token=viewer,
+                  json=bankruptcy_body | {'input_unit': 'VND'}, status=422)
         model_base = f"{API}/admin/model-versions"
         registered, = http.json("GET", model_base, token=admin)
         assert registered["stage"] == "production" and registered["version"] == bootstrap.model_version

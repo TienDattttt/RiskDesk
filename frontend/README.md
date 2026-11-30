@@ -1,5 +1,7 @@
 # RiskDesk
 
+Màn hình `#/bankruptcy` nhận số liệu một năm theo contract dataset Mỹ và hiển thị thanh điểm/ngưỡng, yếu tố ảnh hưởng và bảng giải thích. Đây là bản nghiên cứu; chưa tự quy đổi VND/USD. Xem [hướng dẫn](../docs/bankruptcy/README.md).
+
 RiskDesk hỗ trợ tra cứu, so sánh và theo dõi tài chính doanh nghiệp trên HOSE và HNX. Giao diện có chế độ sáng và tối. Dùng `Ctrl+B` hoặc `⌘B` để thu gọn điều hướng và `Ctrl+K` hoặc `⌘K` để tìm doanh nghiệp.
 
 ## Chạy cục bộ

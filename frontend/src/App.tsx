@@ -28,6 +28,7 @@ const Watchlists = lazy(() => import('@/pages/watchlists'))
 const Alerts = lazy(() => import('@/pages/alerts'))
 const Reports = lazy(() => import('@/pages/reports'))
 const Scoring = lazy(() => import('@/pages/scoring'))
+const Bankruptcy = lazy(() => import('@/pages/bankruptcy'))
 const Admin = lazy(() => import('@/pages/admin'))
 
 const sections = [
@@ -38,6 +39,7 @@ const sections = [
     { path: '/screening', label: 'Sàng lọc', icon: SlidersHorizontal },
     { path: '/compare', label: 'So sánh', icon: ArrowsLeftRight },
     { path: '/scoring', label: 'Dự báo từ số liệu', icon: Calculator },
+    { path: '/bankruptcy', label: 'Dự báo phá sản', icon: ChartBar },
   ] },
   { label: 'Theo dõi', pages: [
     { path: '/watchlists', label: 'Danh sách theo dõi', icon: Star },
@@ -186,6 +188,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
   else if (path === '/alerts') content = <Alerts />
   else if (path === '/reports') content = <Reports userId={user.id} />
   else if (path === '/scoring') content = <Scoring />
+  else if (path === '/bankruptcy') content = <Bankruptcy />
   else if (path === '/admin') content = user.role === 'admin' ? <Admin /> : <Restricted />
   else content = <div className="page"><PageHeading title="Không tìm thấy trang" /><a className="text-link" href="#/">Về tổng quan <ArrowSquareOut size={14} /></a></div>
 

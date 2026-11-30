@@ -104,6 +104,9 @@ def seeded_settings(database, model_file):
         env="test",
         database_url=database.url.render_as_string(hide_password=False),
         model_path=model_file,
+        # Keep legacy module tests independent of an optional research release.
+        # The bankruptcy runtime tests exercise its real artifact separately.
+        bankruptcy_release_path=model_file.parent / "absent-bankruptcy-release",
         jwt_secret="test-signing-key-used-by-the-app-factory",
         jwt_access_token_expire_minutes=7,
     )

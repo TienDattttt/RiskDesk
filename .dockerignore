@@ -13,6 +13,14 @@
 !release/
 !release/runtime/
 !release/runtime/**
+!release/bankruptcy/
+!release/bankruptcy/model.joblib
+!release/bankruptcy/metadata.json
+!release/bankruptcy/feature_contract.json
+!release/bankruptcy/manifest.json
+!release/bankruptcy/selection.json
+!release/bankruptcy/metrics.json
+!release/bankruptcy/examples.json
 !data/
 !data/raw/
 !data/raw/a86d37d960c74890d39299d3e400802f832cc789/

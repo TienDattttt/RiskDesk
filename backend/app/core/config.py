@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(default_factory=lambda: SecretStr(token_hex(48)))
     jwt_access_token_expire_minutes: int = Field(default=15, gt=0)
     model_path: Path = DEFAULT_MODEL_PATH
+    bankruptcy_release_path: Path = DEFAULT_MODEL_PATH.parent.parent / 'bankruptcy'
     model_artifacts_dir: Path | None = None
     reports_storage_path: Path = Path("storage/reports")
     reports_retention_days: int = Field(default=30, ge=1, le=36500)

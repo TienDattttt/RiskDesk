@@ -1,0 +1,23 @@
+{
+  "source_file": "american_bankruptcy.csv",
+  "source_sha256": "cff2c899a97ecd629415cb22f59186000e74e1c0a78cfae036c0a53025419b5e",
+  "authors_repository": "https://github.com/sowide/bankruptcy_dataset",
+  "original_commit": "7f56a80b73c2f32582fcc01d28acb6adc665ae40",
+  "reference": "https://doi.org/10.3390/fi14080244",
+  "authors_license": "CC BY 4.0",
+  "rows": 78682,
+  "companies": 8971,
+  "input_unit": "dataset_native",
+  "currency_scale_independently_verified": false,
+  "raw_status_is_company_constant": true,
+  "event_year_rule": "max(observed year) + 1 for failed companies only",
+  "event_evidence": "20/20 annual failure counts and population counts agree with the authors Table 1",
+  "independent_legal_event_dates_verified": false,
+  "publication_dates_available": false,
+  "target_year": "feature_year + 1",
+  "positive": "inferred event year equals target year",
+  "negative": "next exact calendar year is observed and there is no inferred event in target year; benchmark follow-up assumption",
+  "unknown": "no next exact calendar year and no inferred event for target year",
+  "primary_target_year_max": 2018,
+  "feature_columns": ["X1", "X2", "X3", "X4", "X5", "X6", "X7", "X8", "X9", "X10", "X11", "X12", "X13", "X14", "X15", "X16", "X17", "X18"]
+}

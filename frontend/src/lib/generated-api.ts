@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/bankruptcy/model-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Model Info */
+        get: operations["model_info_api_v1_bankruptcy_model_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bankruptcy/predict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Predict Company */
+        post: operations["predict_company_api_v1_bankruptcy_predict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -1151,6 +1185,132 @@ export interface components {
             /** Snapshot Id */
             snapshot_id: number;
         };
+        /** BankruptcyContribution */
+        BankruptcyContribution: {
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+            /** Contribution */
+            contribution: number;
+        };
+        /** BankruptcyInfo */
+        BankruptcyInfo: {
+            /** Model Version */
+            model_version: string;
+            /** Winner */
+            winner: string;
+            /** Threshold */
+            threshold: number;
+            /**
+             * Calibrated
+             * @default false
+             */
+            calibrated: boolean;
+            /**
+             * Research Only
+             * @default true
+             */
+            research_only: boolean;
+            /** Input Unit */
+            input_unit: string;
+            /** Unit Verified */
+            unit_verified: boolean;
+            /** Unit Label */
+            unit_label: string;
+            /** Unit Notice */
+            unit_notice: string;
+            /** Features */
+            features: components["schemas"]["FeatureInfo"][];
+            /** Examples */
+            examples: {
+                [key: string]: unknown;
+            }[];
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /** Split */
+            split: {
+                [key: string]: unknown;
+            };
+        };
+        /** BankruptcyRequest */
+        BankruptcyRequest: {
+            /** Features */
+            features: {
+                [key: string]: number;
+            };
+            /**
+             * Input Unit
+             * @constant
+             */
+            input_unit: "dataset_native";
+            /**
+             * Market
+             * @default US
+             * @enum {string}
+             */
+            market: "US" | "VN" | "other";
+            /** Report Year */
+            report_year: number;
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+        };
+        /** BankruptcyResult */
+        BankruptcyResult: {
+            /** Score */
+            score: number;
+            /** Prediction */
+            prediction: number;
+            /** Threshold Used */
+            threshold_used: number;
+            /** Model Version */
+            model_version: string;
+            /** Artifact Sha256 */
+            artifact_sha256: string;
+            /** Target Definition */
+            target_definition: string;
+            /** Target Year */
+            target_year: number;
+            /**
+             * Horizon Basis
+             * @default fiscal_year_dataset_convention
+             */
+            horizon_basis: string;
+            /**
+             * Calibrated
+             * @default false
+             */
+            calibrated: boolean;
+            /**
+             * Input Unit
+             * @default dataset_native
+             */
+            input_unit: string;
+            /**
+             * Research Only
+             * @default true
+             */
+            research_only: boolean;
+            /** Scope Warning */
+            scope_warning: string;
+            /** Contributions */
+            contributions: components["schemas"]["BankruptcyContribution"][];
+            /** Explanation Space */
+            explanation_space: string;
+            /** Base Value */
+            base_value: number | null;
+            /** Explanation Status */
+            explanation_status: string;
+            /** Data Warnings */
+            data_warnings?: string[];
+        };
         /** BatchScoringRequest */
         BatchScoringRequest: {
             /** Year */
@@ -1328,6 +1488,17 @@ export interface components {
              * @description Contribution to the class 1 score in log-odds units.
              */
             contribution: number;
+        };
+        /** FeatureInfo */
+        FeatureInfo: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Group */
+            group: number;
+            /** Nonnegative */
+            nonnegative: boolean;
         };
         /** FilterCondition */
         FilterCondition: {
@@ -2347,6 +2518,59 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    model_info_api_v1_bankruptcy_model_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankruptcyInfo"];
+                };
+            };
+        };
+    };
+    predict_company_api_v1_bankruptcy_predict_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankruptcyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankruptcyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;

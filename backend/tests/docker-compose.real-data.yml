@@ -1,8 +1,25 @@
 services:
+  # Cold SQL/MLflow starts on Docker Desktop can exceed the production probes.
+  # Keep real readiness checks, allowing a longer disposable-stack warm-up.
+  mssql:
+    healthcheck:
+      start_period: 60s
+      retries: 72
+  api:
+    healthcheck:
+      start_period: 90s
+      retries: 30
+  worker:
+    healthcheck:
+      start_period: 90s
+      retries: 30
   web:
     ports: !reset []
   mlflow:
     ports: !reset []
+    healthcheck:
+      start_period: 90s
+      retries: 30
   runner:
     image: riskdesk-backend:1.0.0
     user: "0:0"
@@ -15,12 +32,14 @@ services:
       MODEL_ARTIFACTS_DIR: /model-artifacts
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
+      PYTHONPATH: /workspace
     volumes:
       - ./backend/tests:/workspace/backend/tests:ro
       - ./backend/alembic.ini:/workspace/backend/alembic.ini:ro
       - ./backend/alembic:/workspace/backend/alembic:ro
       - ./backend/scripts:/workspace/backend/scripts:ro
       - ./release:/workspace/release:ro
+      - ./research:/workspace/research:ro
       - model-artifacts:/model-artifacts
       - reports-data:/app/storage/reports
     depends_on:

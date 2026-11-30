@@ -1,0 +1,152 @@
+{
+  "input_unit": "dataset_native",
+  "unit_verified": false,
+  "unit_label": "Đơn vị gốc của bộ dữ liệu nghiên cứu",
+  "unit_notice": "Chưa xác minh quy đổi tiền tệ. Không nhập trực tiếp số tiền VND/USD; chỉ dùng số liệu tương thích thang đo bộ dữ liệu.",
+  "features": [
+    {
+      "key": "X1",
+      "label": "Tài sản ngắn hạn",
+      "group": 0,
+      "nonnegative": false,
+      "training_min": -0.011,
+      "training_max": 85963.0
+    },
+    {
+      "key": "X2",
+      "label": "Giá vốn hàng bán",
+      "group": 2,
+      "nonnegative": true,
+      "training_min": 0.0,
+      "training_max": 329078.0
+    },
+    {
+      "key": "X3",
+      "label": "Khấu hao",
+      "group": 3,
+      "nonnegative": true,
+      "training_min": 0.0,
+      "training_max": 21577.0
+    },
+    {
+      "key": "X4",
+      "label": "EBITDA",
+      "group": 3,
+      "nonnegative": false,
+      "training_min": -5743.0,
+      "training_max": 78669.0
+    },
+    {
+      "key": "X5",
+      "label": "Hàng tồn kho",
+      "group": 0,
+      "nonnegative": true,
+      "training_min": 0.0,
+      "training_max": 36318.0
+    },
+    {
+      "key": "X6",
+      "label": "Lợi nhuận ròng",
+      "group": 3,
+      "nonnegative": false,
+      "training_min": -98696.0,
+      "training_max": 45220.0
+    },
+    {
+      "key": "X7",
+      "label": "Các khoản phải thu",
+      "group": 0,
+      "nonnegative": false,
+      "training_min": -0.006,
+      "training_max": 36450.0
+    },
+    {
+      "key": "X8",
+      "label": "Vốn hóa thị trường",
+      "group": 4,
+      "nonnegative": true,
+      "training_min": 0.0001,
+      "training_max": 504239.58
+    },
+    {
+      "key": "X9",
+      "label": "Doanh thu thuần",
+      "group": 2,
+      "nonnegative": false,
+      "training_min": -1.093,
+      "training_max": 425071.0
+    },
+    {
+      "key": "X10",
+      "label": "Tổng tài sản",
+      "group": 0,
+      "nonnegative": true,
+      "training_min": 0.002,
+      "training_max": 302510.0
+    },
+    {
+      "key": "X11",
+      "label": "Nợ dài hạn",
+      "group": 1,
+      "nonnegative": true,
+      "training_min": 0.0,
+      "training_max": 64720.0
+    },
+    {
+      "key": "X12",
+      "label": "EBIT",
+      "group": 3,
+      "nonnegative": false,
+      "training_min": -10537.0,
+      "training_max": 66290.0
+    },
+    {
+      "key": "X13",
+      "label": "Lợi nhuận gộp",
+      "group": 2,
+      "nonnegative": false,
+      "training_min": -3906.0,
+      "training_max": 112370.0
+    },
+    {
+      "key": "X14",
+      "label": "Nợ ngắn hạn",
+      "group": 1,
+      "nonnegative": true,
+      "training_min": 0.001,
+      "training_max": 62633.0
+    },
+    {
+      "key": "X15",
+      "label": "Lợi nhuận giữ lại",
+      "group": 1,
+      "nonnegative": false,
+      "training_min": -102362.0,
+      "training_max": 294076.0
+    },
+    {
+      "key": "X16",
+      "label": "Tổng doanh thu",
+      "group": 2,
+      "nonnegative": false,
+      "training_min": -1.093,
+      "training_max": 425071.0
+    },
+    {
+      "key": "X17",
+      "label": "Tổng nợ phải trả",
+      "group": 1,
+      "nonnegative": true,
+      "training_min": 0.001,
+      "training_max": 168898.0
+    },
+    {
+      "key": "X18",
+      "label": "Chi phí hoạt động",
+      "group": 2,
+      "nonnegative": false,
+      "training_min": -0.016,
+      "training_max": 388666.0
+    }
+  ]
+}

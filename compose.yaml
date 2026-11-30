@@ -14,6 +14,7 @@ x-runtime-env: &runtime-env
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   REPORTS_RETENTION_DAYS: ${REPORTS_RETENTION_DAYS:-30}
   MODEL_PATH: /app/release/runtime/financial_distress_model.joblib
+  BANKRUPTCY_RELEASE_PATH: ${BANKRUPTCY_RELEASE_PATH:-/app/release/bankruptcy}
   MODEL_ARTIFACTS_DIR: /model-artifacts
   OPENBLAS_NUM_THREADS: "1"
   OMP_NUM_THREADS: "1"

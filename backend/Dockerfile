@@ -52,4 +52,5 @@ USER 10001:10001
 
 FROM application AS runtime
 COPY release/runtime/ ./release/runtime/
+COPY release/bankruptcy/ ./release/bankruptcy/
 COPY data/raw/a86d37d960c74890d39299d3e400802f832cc789/data/ ./data/raw/a86d37d960c74890d39299d3e400802f832cc789/data/

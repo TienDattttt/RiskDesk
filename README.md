@@ -1,5 +1,7 @@
 # RiskDesk v1.0.0
 
+Chức năng nghiên cứu **Dự báo phá sản** có màn hình nhập tay và biểu đồ riêng. Xem [phạm vi, đơn vị đầu vào và cách tái lập](docs/bankruptcy/README.md) trước khi sử dụng. Mô hình này độc lập với mô hình kiệt quệ HOSE/HNX.
+
 RiskDesk phân tích báo cáo tài chính và sàng lọc rủi ro kiệt quệ của doanh nghiệp HOSE/HNX. Bản phát hành đóng gói frontend, API, tác vụ nền, model inference và bộ dữ liệu báo cáo được chốt theo phiên bản.
 
 ## Chạy sau khi clone

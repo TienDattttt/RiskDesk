@@ -1,5 +1,7 @@
 # Financial Distress Backend
 
+API nghiên cứu phá sản: `GET /api/v1/bankruptcy/model-info`, `POST /api/v1/bankruptcy/predict`, dùng token của mọi vai trò đã đăng nhập. Model riêng, kiểm manifest SHA256, không thay registry kiệt quệ. Xem [contract và giới hạn](../docs/bankruptcy/README.md).
+
 FastAPI phục vụ HTTP, SQLAlchemy và Alembic quản lý SQL Server 2022, Celery chạy tác vụ nền qua Redis. Mỗi nghiệp vụ có package riêng trong `app/modules/`. Các router nghiệp vụ có thể được đăng ký trong `app/api/router.py` khi triển khai. ORM models dùng chung `app.db.base.Base` để Alembic có thể phát hiện thay đổi schema.
 
 ## Chạy bằng Docker Compose

@@ -120,7 +120,12 @@ def test_model_info_uses_startup_artifact(seeded_settings, login, monkeypatch, c
     assert response.json()["feature_names"] == ["leverage", "liquidity"]
     assert response.json()["threshold"] == 0.7
     assert response.json()["loaded_at"].endswith("Z")
-    assert deserialize.call_count == 1
+    # The bankruptcy release is independent and may also deserialize at startup.
+    # This assertion concerns reuse of the original distress artifact only.
+    assert sum(
+        getattr(call.args[0], "name", None) == str(seeded_settings.model_path)
+        for call in deserialize.call_args_list
+    ) == 1
     assert capsys.readouterr().err.count("inference_model_loaded") == 1
 
 
