@@ -76,19 +76,21 @@ class AdminService:
         return result
 
     def update_user(self, user_id: int, body: UserPatch) -> UserSummary:
-        return self._change_user(user_id, body, AdminAction.UPDATE_USER)
+        return self._change_user(user_id, AdminAction.UPDATE_USER, role=body.role)
 
     def delete_user(self, user_id: int) -> None:
-        self._change_user(user_id, UserPatch(is_active=False), AdminAction.DELETE_USER)
+        self._change_user(user_id, AdminAction.DELETE_USER, active=False)
 
-    def _change_user(self, user_id: int, body: UserPatch, action: AdminAction) -> UserSummary:
+    def _change_user(
+        self, user_id: int, action: AdminAction, *, role: Role | None = None, active: bool | None = None,
+    ) -> UserSummary:
         self._lock(USER_CHANGES_LOCK)
         user = self.session.get(User, user_id)
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         before = UserSummary.model_validate(user)
-        role = body.role if body.role is not None else user.role
-        active = body.is_active if body.is_active is not None else user.is_active
+        role = role if role is not None else user.role
+        active = active if active is not None else user.is_active
         if user.role == "admin" and user.is_active and (role != "admin" or not active):
             another_admin = self.session.scalar(select(User.id).where(
                 User.id != user_id, User.role == "admin", User.is_active == true(),
@@ -96,10 +98,7 @@ class AdminService:
             if another_admin is None:
                 raise HTTPException(status_code=409, detail="The last active admin must stay active")
 
-        password_reset = body.password is not None
-        if body.password is not None:
-            user.hashed_password = hash_password(body.password.get_secret_value())
-        if password_reset or role != user.role or (user.is_active and not active):
+        if role != user.role or (user.is_active and not active):
             user.auth_version += 1
         user.role = role
         user.is_active = active
@@ -107,7 +106,6 @@ class AdminService:
         self._record(action, "user", {
             "before": before.model_dump(mode="json"),
             "after": after.model_dump(mode="json"),
-            "password_reset": password_reset,
         }, entity_id=user.id)
         return after
 

@@ -1,7 +1,7 @@
-from typing import Annotated, Self
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, StringConstraints
 
 from app.api.date_range import DateRange
 from app.modules.users.schemas import Email, Name, Password, Role
@@ -23,15 +23,7 @@ class UserCreate(BaseModel):
 class UserPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    role: Role | None = None
-    is_active: StrictBool | None = None
-    password: Password | None = None
-
-    @model_validator(mode="after")
-    def require_changes(self) -> Self:
-        if not self.model_fields_set or any(getattr(self, field) is None for field in self.model_fields_set):
-            raise ValueError("Supply at least one non-null field")
-        return self
+    role: Role
 
 
 class UserSummary(BaseModel):

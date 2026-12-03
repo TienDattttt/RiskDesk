@@ -173,7 +173,7 @@ Tất cả route dưới đây dùng tiền tố `/api/v1/admin` và token Beare
 |---|---|
 | `GET /users` | Liệt kê tài khoản. Lọc tùy chọn theo `role` và `is_active`. |
 | `POST /users` | Tạo tài khoản với `email`, `password` và `role` là `admin`, `analyst` hoặc `viewer`. `full_name` mặc định dùng email. |
-| `PATCH /users/{id}` | Đổi `role`, `is_active` hoặc gửi `password` mới để reset mật khẩu. |
+| `PATCH /users/{id}` | Chỉ đổi `role`. Các trường khác, bao gồm `password` và `is_active`, bị từ chối (422). |
 | `DELETE /users/{id}` | Vô hiệu hóa tài khoản và giữ thông tin để truy vết. |
 | `GET /audit-logs` | Lọc theo `user_id`, `action`, `entity_type`, `date_from` và `date_to`. Kết quả mới nhất trước và dùng `page`, `page_size` để phân trang. |
 | `GET /model-versions` | Liệt kê version, stage, metrics và thông tin huấn luyện, promote. |
@@ -182,7 +182,7 @@ Tất cả route dưới đây dùng tiền tố `/api/v1/admin` và token Beare
 | `POST /jobs/batch-scoring` | Gửi job chấm điểm cho một năm. Trả `202` và `task_id`. |
 | `GET /jobs/{task_id}` | Xem trạng thái Celery và kết quả tổng hợp khi job thành công. |
 
-Đổi role, reset mật khẩu và vô hiệu hóa tài khoản thu hồi access token của tài khoản đó. Hệ thống luôn giữ ít nhất một admin đang hoạt động. Audit ghi người thao tác, thời điểm, đối tượng và thay đổi. Thao tác reset chỉ ghi nhận sự kiện reset.
+Đổi role và vô hiệu hóa tài khoản thu hồi access token của tài khoản đó. Hệ thống luôn giữ ít nhất một admin đang hoạt động. Audit ghi người thao tác, thời điểm, đối tượng và thay đổi. Admin không thể đặt lại mật khẩu của người dùng.
 
 Ví dụ truy vết lượt xuất báo cáo trong khoảng ngày UTC bằng `GET /api/v1/admin/audit-logs?action=export_report&entity_type=report&date_from=2026-11-22&date_to=2026-11-28`. Bộ lọc `export_report` gồm cả sự kiện `report.create` của module Reporting. Phản hồi giữ action gốc và payload có ticker, model version nếu bản ghi nguồn cung cấp. Ngày cuối bao gồm cả ngày. Truyền lại `snapshot_id` từ trang đầu khi chuyển trang để giữ cùng tập bản ghi.
 

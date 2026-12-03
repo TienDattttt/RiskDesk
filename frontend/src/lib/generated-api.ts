@@ -2282,11 +2282,7 @@ export interface components {
         /** UserPatch */
         UserPatch: {
             /** Role */
-            role?: ("admin" | "analyst" | "viewer") | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Password */
-            password?: string | null;
+            role: "admin" | "analyst" | "viewer";
         };
         /** UserSummary */
         UserSummary: {

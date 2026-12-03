@@ -54,6 +54,26 @@ def test_non_admin_cannot_access_any_admin_route(admin, login):
         assert client.request(method, url, headers=analyst, json=body).status_code == 403
 
 
+@pytest.mark.parametrize("changes", [
+    {"password": RESET}, {"is_active": False},
+    {"role": "viewer", "password": RESET},
+    {"role": "viewer", "is_active": False},
+])
+def test_admin_can_only_patch_user_role(admin, login, changes):
+    client, headers, _ = admin
+    account = login(client, "analyst")
+    user_id = account["user_info"]["id"]
+    with client.app.state.session_factory() as session:
+        user = session.get(User, user_id)
+        before = (user.role, user.is_active, user.hashed_password, user.auth_version)
+    response = client.patch(f"{ACCOUNTS}/{user_id}", headers=headers, json=changes)
+    assert response.status_code == 422, response.text
+    with client.app.state.session_factory() as session:
+        user = session.get(User, user_id)
+        assert (user.role, user.is_active, user.hashed_password, user.auth_version) == before
+    assert client.get("/api/v1/auth/me", headers=bearer(account["access_token"])).status_code == 200
+
+
 def test_user_lifecycle_permissions_and_audit(admin):
     client, headers, actor_id = admin
     tracked = headers | {"X-Request-ID": "admin-user-lifecycle"}
@@ -84,22 +104,19 @@ def test_user_lifecycle_permissions_and_audit(admin):
     user_headers = bearer(sign_in(PASSWORD).json()["access_token"])
     assert client.get(MODEL_INFO, headers=user_headers).status_code == 403
     reset = client.patch(url, headers=tracked, json={"password": RESET})
-    assert reset.status_code == 200
-    assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 401
-    assert sign_in(PASSWORD).status_code == 401
-    updated = sign_in(RESET)
-    assert updated.status_code == 200
-    updated_headers = bearer(updated.json()["access_token"])
+    assert reset.status_code == 422
+    assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 200
+    assert sign_in(RESET).status_code == 401
+    assert sign_in(PASSWORD).status_code == 200
 
     assert client.delete(url, headers=tracked).status_code == 204
-    assert sign_in(RESET).status_code == 401
+    assert sign_in(PASSWORD).status_code == 401
     inactive = client.get(ACCOUNTS, headers=tracked, params={"role": "viewer", "is_active": "false"})
     assert inactive.status_code == 200
     assert [user["id"] for user in inactive.json()] == [account["id"]]
-    assert client.patch(url, headers=tracked, json={"is_active": True}).status_code == 200
-    assert client.get("/api/v1/auth/me", headers=updated_headers).status_code == 401
-    assert sign_in(RESET).status_code == 200
-    assert client.delete(url, headers=tracked).status_code == 204
+    assert client.patch(url, headers=tracked, json={"is_active": True}).status_code == 422
+    assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 401
+    assert sign_in(PASSWORD).status_code == 401
     with client.app.state.session_factory() as session:
         user = session.get(User, account["id"])
         assert user is not None and not user.is_active
@@ -109,13 +126,14 @@ def test_user_lifecycle_permissions_and_audit(admin):
         ).order_by(AuditLog.id)).all()
         assert [event.action for event in logs] == [
             "admin.user.create", "admin.user.update", "admin.user.update", "admin.user.delete",
-            "admin.user.list", "admin.user.update", "admin.user.delete",
+            "admin.user.list", "admin.user.update",
         ]
         assert all(event.user_id == actor_id and event.created_at for event in logs)
         assert all(event.entity_id == str(account["id"]) for event in logs if event.entity_id is not None)
         assert json.loads(logs[1].payload)["before"]["role"] == "analyst"
         assert json.loads(logs[1].payload)["after"]["role"] == "viewer"
-        assert json.loads(logs[2].payload)["password_reset"] is True
+        assert json.loads(logs[2].payload)["status_code"] == 422
+        assert json.loads(logs[5].payload)["status_code"] == 422
         for event in logs:
             assert not any(secret in event.payload for secret in (PASSWORD, RESET, user.hashed_password))
 
@@ -129,7 +147,7 @@ def test_last_active_admin_remains_available(admin):
         "role": "admin", "email": "second-admin@example.test", "password": PASSWORD, "full_name": "Admin 2",
     })
     assert second.status_code == 201
-    assert client.patch(url, headers=headers, json={"is_active": False}).status_code == 200
+    assert client.patch(url, headers=headers, json={"role": "viewer"}).status_code == 200
     assert client.get(ACCOUNTS, headers=headers).status_code == 401
 
 

@@ -134,16 +134,14 @@ function UserForm({ item, onDone }: { item?: Schema<'UserSummary'>; onDone: () =
   const [name, setName] = useState(item?.full_name ?? '')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>((item?.role as Role) ?? 'viewer')
-  const [active, setActive] = useState(item?.is_active ?? true)
   const task = useTask()
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const body = item ? { role, is_active: active, ...(password ? { password } : {}) } : { email, full_name: name.trim() || null, role, password }
-    if (item && !active && item.is_active && !window.confirm('Vô hiệu hóa tài khoản ' + item.email + '?')) return
+    const body = item ? { role } : { email, full_name: name.trim() || null, role, password }
     void task.run(async () => {
       await api(base + '/users' + (item ? '/' + item.id : ''), { method: item ? 'PATCH' : 'POST', body })
-      if (session && item?.id === session.user.id && (role !== item.role || active !== item.is_active || password)) setSession(null)
+      if (session && item?.id === session.user.id && role !== item.role) setSession(null)
       onDone()
     })
   }
@@ -156,8 +154,7 @@ function UserForm({ item, onDone }: { item?: Schema<'UserSummary'>; onDone: () =
       <label>Vai trò<SelectField label="Vai trò" value={role} onChange={event => setRole(event.target.value as Role)}>
         {roles.map(value => <option key={value} value={value}>{metricLabel(value)}</option>)}
       </SelectField></label>
-      <label>{item ? 'Mật khẩu mới (tùy chọn)' : 'Mật khẩu'}<Input type="password" autoComplete="new-password" maxLength={72} value={password} required={!item} onChange={event => setPassword(event.target.value)} /></label>
-      {item && <label className="checkbox-label"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} /> Tài khoản hoạt động</label>}
+      {!item && <label>Mật khẩu<Input type="password" autoComplete="new-password" maxLength={72} value={password} required onChange={event => setPassword(event.target.value)} /></label>}
       <Feedback {...task} /><Button className="desk-button" type="submit" disabled={task.busy}>{item ? 'Lưu thay đổi' : 'Tạo tài khoản'}</Button>
     </form>
   </DialogContent>
