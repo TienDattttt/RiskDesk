@@ -40,7 +40,7 @@ COPY backend/scripts/ ./scripts/
 ENV MPLCONFIGDIR=/app/.cache/matplotlib
 USER 10001:10001
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]
 
 FROM application AS tracking
 USER root
@@ -54,3 +54,17 @@ FROM application AS runtime
 COPY release/runtime/ ./release/runtime/
 COPY release/bankruptcy/ ./release/bankruptcy/
 COPY data/raw/a86d37d960c74890d39299d3e400802f832cc789/data/ ./data/raw/a86d37d960c74890d39299d3e400802f832cc789/data/
+
+FROM wheels AS test-wheels
+COPY backend/constraints-test.txt ./
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m pip wheel --only-binary=:all: --constraint constraints-runtime.txt \
+        --constraint constraints-test.txt --wheel-dir=/wheels '.[test]'
+
+FROM runtime AS test
+USER root
+RUN --network=none --mount=type=bind,from=test-wheels,source=/wheels,target=/wheels \
+    python -m pip install --no-index --find-links=/wheels --no-cache-dir 'financial-distress-backend[test]' \
+    && python -m pip check
+ENV PIP_NO_INDEX=1
+USER 10001:10001

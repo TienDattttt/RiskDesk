@@ -34,11 +34,11 @@
 .company-ratios .company-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .company-figures div { display: grid; gap: 4px; align-content: start; min-width: 0; }
 .company-figures dt { color: var(--muted); font-size: 12px; }
-.company-figures dd { margin: 0; color: var(--text); font: 500 1.125rem/1.28 var(--font-mono); overflow-wrap: anywhere; }
+.company-figures dd { margin: 0; color: var(--text); font: 500 1.125rem/1.28 var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .company-figures .figure-context { color: var(--muted); font: 400 11px/1.5 var(--font-body); }
 .risk-readout { display: grid; gap: 8px; }
-.risk-readout > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 12px; }
-.risk-readout strong { color: var(--text); font: 500 1.625rem/1.12 var(--font-mono); }
+.risk-readout > div:not(.score-gauge) { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 12px; }
+.risk-readout strong { color: var(--text); font: 500 1.625rem/1.12 var(--font-mono); font-variant-numeric: tabular-nums; }
 .risk-readout p, .research-disclosure p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; max-width: 70ch; }
 .risk-factors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .risk-factors h3, .peer-shortlist > strong { margin: 0; font-size: 12px; font-weight: 600; }
@@ -78,7 +78,6 @@
 .dashboard-research { column-gap: 18px; }
 .scoring-period { border: 1px solid var(--line); padding: 12px; border-radius: 8px; min-width: 0; }
 .scoring-period legend { padding-inline: 4px; font-size: 12px; font-weight: 600; }
-.scoring-page { max-width: 1060px; }
 .scoring-mode { align-self: flex-start; }
 .scoring-workspace:not([hidden]) { display: grid; gap: 14px; min-width: 0; }
 .scoring-outcome:empty { display: none; }
@@ -90,10 +89,10 @@
 .scoring-matrix.scoring-single { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .scoring-columns { padding-inline: 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .scoring-line + .scoring-line { margin-top: 8px; }
-.scoring-line input, .scoring-review td { font-family: var(--font-mono); }
+.scoring-line input, .scoring-review td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .scoring-field-label { overflow-wrap: anywhere; font-size: 12px; line-height: 1.45; }
 .scoring-field-label small { display: block; color: var(--muted); font-size: 11px; }
-.scoring-review { width: 100%; max-width: 670px; font-size: 12px; }
+.scoring-review { width: 100%; font-size: 12px; }
 .scoring-review th, .scoring-review td { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); }
 .scoring-review tbody th { font-weight: 500; }
 .scoring-review td { overflow-wrap: anywhere; }
@@ -116,7 +115,7 @@
   .company-ratios .company-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .risk-factors { grid-template-columns: minmax(0, 1fr); }
   .research-tabs { gap: 0 12px; }
-  .research-tabs a { min-height: 38px; }
+  .research-tabs a { min-height: 44px; }
   .comparison-scroll-hint { display: block; padding-inline: 14px; }
   .comparison-table .desk-table th:first-child,
   .comparison-table .desk-table td:first-child { min-width: 140px; position: sticky; inset-inline-start: 0; z-index: 1; }

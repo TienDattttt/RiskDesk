@@ -1,11 +1,13 @@
 import hashlib
 import json
 import logging
+import os
+import re
 from collections.abc import Mapping, Set
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 import joblib
 
@@ -13,6 +15,8 @@ from app.modules.inference.explanations import FeatureExplainer, build_explainer
 
 
 logger = logging.getLogger(__name__)
+SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
+CHECKSUM_ENTRY = re.compile(r"([0-9a-f]{64}) [ *](.+)")
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,10 +71,53 @@ def _resolve_feature_names(path: Path, n_features: int | None, **sources: Any) -
     return names
 
 
-def load_model(
-    path: Path, *, registered_version: str | None = None, expected_sha256: str | None = None,
-) -> LoadedModel:
+def is_model_sha256(value: object) -> TypeGuard[str]:
+    return isinstance(value, str) and SHA256_PATTERN.fullmatch(value) is not None
+
+
+def expected_model_sha256(path: Path) -> str:
+    """Read the configured digest or an entry in the artifact's checksum manifest."""
+    configured = os.getenv("MODEL_EXPECTED_SHA256")
+    if configured is not None:
+        if not is_model_sha256(configured):
+            raise ValueError("MODEL_EXPECTED_SHA256 must contain 64 lowercase hexadecimal characters")
+        return configured
+
+    manifest = path.with_name("checksums.sha256")
+    try:
+        lines = manifest.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(
+            f"No expected SHA-256 for inference model at {path}. Set MODEL_EXPECTED_SHA256 or supply {manifest}."
+        ) from exc
+
+    artifact_parts = path.absolute().parts
+    matches = []
+    for line in lines:
+        if not line:
+            continue
+        entry = CHECKSUM_ENTRY.fullmatch(line)
+        if entry is None:
+            raise ValueError(f"Invalid SHA-256 entry in {manifest}")
+        digest, name = entry.groups()
+        relative = Path(name)
+        # The published manifest uses repository-relative paths. An adjacent
+        # manifest can also identify the artifact by its local filename.
+        if not relative.anchor and artifact_parts[-len(relative.parts):] == relative.parts:
+            matches.append(digest)
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one SHA-256 entry for {path} in {manifest}")
+    return matches[0]
+
+
+def load_bootstrap_model(path: Path) -> LoadedModel:
+    return load_model(path, expected_sha256=expected_model_sha256(path))
+
+
+def load_model(path: Path, *, expected_sha256: str, registered_version: str | None = None) -> LoadedModel:
     """Load a trusted sklearn classifier or a bundle containing its fitted pipeline."""
+    if not is_model_sha256(expected_sha256):
+        raise ValueError("Expected model SHA-256 must contain 64 lowercase hexadecimal characters")
     try:
         artifact = path.open("rb")
     except FileNotFoundError as exc:
@@ -78,8 +125,8 @@ def load_model(
 
     with artifact:
         digest = hashlib.file_digest(artifact, "sha256").hexdigest()
-        if expected_sha256 is not None and digest != expected_sha256:
-            raise ValueError(f"Artifact checksum differs from the promoted registry entry at {path}")
+        if digest != expected_sha256:
+            raise ValueError(f"Inference model checksum mismatch at {path}")
         artifact.seek(0)
         try:
             payload = joblib.load(artifact)

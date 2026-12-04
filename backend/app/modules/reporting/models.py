@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import NVARCHAR, ForeignKey, Identity
+from sqlalchemy import Index, NVARCHAR, ForeignKey, Identity
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import TIMESTAMP, Base, json_check, utc_timestamp
@@ -10,7 +10,10 @@ from app.modules.users.models import User
 
 class Report(Base):
     __tablename__ = "reports"
-    __table_args__ = (json_check("details", nullable=True),)
+    __table_args__ = (
+        json_check("details", nullable=True),
+        Index("ix_reports_owner_created", "generated_by", "created_at"),
+    )
 
     id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     report_type: Mapped[str] = mapped_column(NVARCHAR(50))

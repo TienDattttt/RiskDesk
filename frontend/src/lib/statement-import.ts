@@ -1,3 +1,5 @@
+import { parseStrictViNumber } from './number-input.ts'
+
 export const statementGroups = [
   {
     label: 'Tình hình tài chính',
@@ -32,18 +34,11 @@ export const statementFields = statementGroups.flatMap(group => [...group.fields
 
 export function parseFiscalYear(value: string) {
   const year = Number(value)
-  return /^\d{4}$/.test(value) && year >= 2001 && year <= new Date().getFullYear() ? year : null
+  return /^\d{4}$/.test(value) && year >= 2001 && year < new Date().getFullYear() ? year : null
 }
 
 export function parseStatementAmount(raw: string): number | null {
-  const text = raw.trim()
-  if (!text) return null
-  const amount = /^\([^()]+\)$/.test(text) ? '-' + text.slice(1, -1).trim() : text
-  if (/^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(amount)) {
-    return Number(amount.replaceAll('.', '').replace(',', '.'))
-  }
-  if (!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(amount)) return NaN
-  return Number(amount.replace(',', '.'))
+  return parseStrictViNumber(raw, { allowAccountingParens: true })
 }
 
 export function parseRatioImport(source: string, expected: string[], companyModel: boolean) {

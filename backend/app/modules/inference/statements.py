@@ -37,7 +37,7 @@ def _invalid(*location: str, kind: str, message: str) -> HTTPException:
 def _validate_forecast_basis(model: LoadedModel, year: int, entity_type: str, *location: str) -> None:
     if not supports_statements(model):
         raise HTTPException(status_code=409, detail="Mô hình hiện tại chưa hỗ trợ dự báo từ số liệu riêng.")
-    if year > date.today().year:
+    if year >= date.today().year:
         raise _invalid(*location, "year", kind="future_year",
                        message="Năm báo cáo gần nhất phải là năm tài chính đã kết thúc.")
     if entity_type != "non_financial":
@@ -135,6 +135,12 @@ def score_company_ratios(request: CompanyRatioScoringRequest, model: LoadedModel
         if quick in ratios and current in ratios and ratios[quick] > ratios[current]:
             raise _invalid("features", quick, kind="invalid_quick_ratio",
                            message=f"Năm {year}: hệ số thanh toán nhanh vượt hệ số thanh toán hiện hành.")
+        debt_key, equity_key = "debt_to_assets" + suffix, "equity_to_assets" + suffix
+        if debt_key in ratios and equity_key in ratios:
+            financing = ratios[debt_key] + ratios[equity_key]
+            if financing > 1 + BALANCE_TOLERANCE + 1e-12 or financing < 0.85:
+                raise _invalid("features", equity_key, kind="unbalanced_ratios",
+                               message=f"Năm {year}: tổng tỷ lệ nợ phải trả và vốn chủ sở hữu trên tài sản không cân đối.")
     scoring = ScoringService(model).score_single(ratios)
     return CompanyScoringResponse(
         forecast_year=request.year + 1,

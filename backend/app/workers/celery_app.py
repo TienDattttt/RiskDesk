@@ -32,7 +32,7 @@ def create_celery_app(settings: Settings) -> Celery:
             "weekly-batch-scoring": {
                 "task": RUN_BATCH_SCORING,
                 "schedule": crontab(hour=2, minute=0, day_of_week="sun"),
-                "kwargs": {"year": None, "overwrite": True},
+                "kwargs": {"year": None, "overwrite": False},
             },
             "weekly-report-cleanup": {
                 "task": CLEANUP_OLD_REPORTS,

@@ -9,6 +9,7 @@ from app.modules.watchlist.schemas import UtcTimestamp, WatchlistName
 Direction = Literal["asc", "desc"]
 Exchange = Literal["HOSE", "HNX"]
 Operator = Literal["gt", "gte", "lt", "lte", "eq", "between", "in"]
+Transition = Literal["entered_high", "improved_from_high"]
 Number = Annotated[FiniteFloat, Field(strict=True)]
 MAX_FILTER_VALUES = 1000
 
@@ -39,11 +40,20 @@ class FilterRequest(BaseModel):
     logic: Literal["AND", "OR"] = "AND"
     conditions: dict[str, FilterCondition]
     exchange: Exchange | None = None
+    risk_level: Literal["low", "medium", "high", "unscored"] | None = None
+    from_risk_level: Literal["low", "medium", "high"] | None = None
+    transition: Transition | None = None
 
     @model_validator(mode="after")
     def limit_parameters(self) -> Self:
-        if not self.conditions and self.exchange is None:
-            raise ValueError("Select an exchange or at least one financial condition")
+        if (
+            not self.conditions
+            and self.exchange is None
+            and self.risk_level is None
+            and self.from_risk_level is None
+            and self.transition is None
+        ):
+            raise ValueError("Select an exchange, risk level, or at least one financial condition")
         # Leave room for feature paths and universe parameters under SQL Server's bind limit.
         parameters = sum(
             1 + (len(condition.value) if isinstance(condition.value, list) else 1)
@@ -61,6 +71,19 @@ class ViewCreate(BaseModel):
     filters: FilterRequest
 
 
+class ViewPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: WatchlistName | None = None
+    filters: FilterRequest | None = None
+
+    @model_validator(mode="after")
+    def validate_patch(self) -> Self:
+        if not self.model_fields_set or any(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError("Supply a non-null name or filters")
+        return self
+
+
 class SavedView(BaseModel):
     id: int
     name: str
@@ -68,11 +91,26 @@ class SavedView(BaseModel):
     created_at: UtcTimestamp
 
 
+class ScorePoint(BaseModel):
+    year: int
+    score: float | None = None
+
+
+class ScreeningSummary(BaseModel):
+    low: int = 0
+    medium: int = 0
+    high: int = 0
+    unscored: int = 0
+
+
 class ScreeningCompany(CompanySummary):
     fiscal_year: int
     model_version: str
     score: float | None
     features: dict[str, float]
+    previous_score: float | None = None
+    score_delta: float | None = None
+    recent_scores: list[ScorePoint] = Field(default_factory=list)
 
 
 class RankingPage(BaseModel):
@@ -80,6 +118,7 @@ class RankingPage(BaseModel):
     page: int
     page_size: int
     total: int
+    summary: ScreeningSummary | None = None
 
 
 class ScreeningOptions(BaseModel):

@@ -124,14 +124,12 @@
 .history-tooltip {
   min-width: 156px;
   max-width: 230px;
-  gap: 7px;
-  padding: 10px 12px;
-  font-size: 12px;
+  gap: 5px;
+  padding: 9px 11px;
+  font-size: 11px;
 }
 
 .history-tooltip > strong {
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
   font-weight: 600;
 }
 
@@ -145,13 +143,12 @@
 
 .history-tooltip b {
   flex: none;
-  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .history-tooltip small {
-  font-size: 11px;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 

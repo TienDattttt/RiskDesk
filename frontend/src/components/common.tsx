@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowLeft, ArrowUp, CaretDown, CaretLeft, CaretRight, Info, WarningCircle } from '@phosphor-icons/react'
-import type { ReactNode, SelectHTMLAttributes } from 'react'
+import { useState, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { ApiError, query } from '@/lib/api'
 import { count, points } from '@/lib/format'
 import { riskLabels, type RiskLevel } from '@/lib/risk'
@@ -20,10 +20,22 @@ export function SelectField({ label, children, className = '', ...props }: Selec
   </span>
 }
 
-export function PageHeading({ title, description, actions, back }: { title: string; description?: string; actions?: ReactNode; back?: string }) {
+export function PageHeading({
+  title,
+  description,
+  actions,
+  back,
+  backLabel = 'Quay lại doanh nghiệp',
+}: {
+  title: string
+  description?: string
+  actions?: ReactNode
+  back?: string
+  backLabel?: string
+}) {
   return <div className="page-heading">
     <div>
-      {back && <a className="back-link" href={back}><ArrowLeft size={14} /> Quay lại doanh nghiệp</a>}
+      {back && <a className="back-link" href={back}><ArrowLeft size={14} aria-hidden /> {backLabel}</a>}
       <h1>{title}</h1>
       {description && <p>{description}</p>}
     </div>
@@ -68,7 +80,7 @@ export function RiskBadge({ level }: { level: RiskLevel | null | undefined }) {
 }
 
 export function Delta({ value, favorable }: { value: number | null | undefined; favorable?: boolean }) {
-  if (value == null) return <span className="muted">-</span>
+  if (value == null || !Number.isFinite(value)) return <span className="muted">—</span>
   return <span className={'delta ' + (value && favorable !== undefined ? favorable ? 'positive' : 'negative' : 'muted')}>
     {value > 0 ? <ArrowUp size={12} weight="bold" aria-hidden /> : value < 0 ? <ArrowDown size={12} weight="bold" aria-hidden /> : null}
     {points(value)}
@@ -118,4 +130,66 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   return <div className="segmented" role="group" aria-label={label}>
     {options.map(option => <button type="button" key={option.value} aria-pressed={option.value === value} onClick={() => onChange(option.value)}>{option.label}</button>)}
   </div>
+}
+
+export type KpiStripItem = {
+  key: string
+  label: string
+  value: ReactNode
+  detail?: ReactNode
+  tone?: 'default' | 'accent' | 'low' | 'medium' | 'high'
+  active?: boolean
+  onClick?: () => void
+  href?: string
+}
+
+export function KpiStrip({ items, label = 'Chỉ số tóm tắt', className = '' }: {
+  items: KpiStripItem[]
+  label?: string
+  className?: string
+}) {
+  if (!items.length) return null
+  return <div className={'kpi-strip ' + className} data-count={items.length} role="region" aria-label={label}>
+    {items.map(item => {
+      const cardClass = [
+        'kpi-strip-card',
+        item.tone && item.tone !== 'default' ? 'kpi-strip-card--' + item.tone : '',
+        item.active ? 'active' : '',
+      ].filter(Boolean).join(' ')
+      const body = <>
+        <span>{item.label}</span>
+        <strong>{item.value}</strong>
+        {item.detail != null && <small>{item.detail}</small>}
+      </>
+      if (item.onClick) {
+        return <button key={item.key} type="button" className={cardClass} aria-pressed={item.active} onClick={item.onClick}>{body}</button>
+      }
+      if (item.href) {
+        return <a key={item.key} className={cardClass} href={item.href}>{body}</a>
+      }
+      return <div key={item.key} className={cardClass}>{body}</div>
+    })}
+  </div>
+}
+
+export function ChartDisclosure({
+  summary = 'Xem bảng số liệu đối chiếu',
+  children,
+  defaultOpen = false,
+  className = '',
+}: {
+  summary?: ReactNode
+  children: ReactNode
+  defaultOpen?: boolean
+  className?: string
+}) {
+  const [isOpen, setIsOpen] = useState(defaultOpen)
+  return <details
+    className={'chart-disclosure ' + className}
+    open={isOpen || undefined}
+    onToggle={event => setIsOpen(event.currentTarget.open)}
+  >
+    <summary>{summary}</summary>
+    {isOpen ? children : null}
+  </details>
 }

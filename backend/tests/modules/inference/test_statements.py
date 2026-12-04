@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 from dataclasses import replace
 from types import SimpleNamespace
@@ -13,7 +14,7 @@ from sklearn.preprocessing import StandardScaler
 from app.api.deps import get_current_user
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import RequestIDMiddleware
-from app.modules.inference.loader import load_model
+from app.modules.inference.loader import load_bootstrap_model
 from app.modules.inference.router import get_model, get_prediction_model, router
 
 
@@ -26,7 +27,7 @@ ARTIFACT = (
 
 @pytest.fixture(scope="module")
 def model():
-    return load_model(ARTIFACT)
+    return load_bootstrap_model(ARTIFACT)
 
 
 @pytest.fixture
@@ -166,3 +167,24 @@ def test_reports_with_missing_ratios_check_the_whole_model_pipeline(client, mode
     response = client.post(f"{BASE_URL}/predict/statements", json=statements)
     assert response.status_code == 422, response.text
     assert response.json()["detail"][0]["type"] == "missing_ratios"
+
+
+def test_current_year_and_unbalanced_company_ratios_are_rejected_and_missingindicator_is_clean(client, model, statements):
+    current_year = dict(statements)
+    current_year["current"] = {**statements["current"], "year": date.today().year}
+    current_year["previous"] = {**statements["previous"], "year": date.today().year - 1}
+    res_year = client.post(f"{BASE_URL}/predict/statements", json=current_year)
+    assert res_year.status_code == 422
+    assert res_year.json()["detail"][0]["type"] == "future_year"
+
+    valid = client.post(f"{BASE_URL}/predict/statements", json=statements)
+    assert valid.status_code == 200, valid.text
+    contribs = valid.json()["scoring"]["feature_contributions"] or []
+    assert all("missingindicator_" not in c["feature"] for c in contribs)
+
+    unbalanced = {**valid.json()["features"], "equity_to_assets": 0.8}
+    res_bal = client.post(f"{BASE_URL}/predict/company-ratios", json={
+        "year": 2025, "features": unbalanced, "entity_type": "non_financial",
+    })
+    assert res_bal.status_code == 422
+    assert res_bal.json()["detail"][0]["type"] == "unbalanced_ratios"

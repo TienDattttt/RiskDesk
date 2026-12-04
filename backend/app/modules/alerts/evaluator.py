@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 from collections import defaultdict
@@ -5,11 +6,18 @@ from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import select, true
+from sqlalchemy import func, select, true
 from sqlalchemy.orm import Session
 
 from app.modules.alerts.models import Alert, AlertRule
-from app.modules.alerts.schemas import RuleConfig, RuleType, ScoreChangeConfig, ScoreThresholdConfig, validate_rule_config
+from app.modules.alerts.schemas import (
+    RiskLevelChangeConfig,
+    RuleConfig,
+    RuleType,
+    ScoreChangeConfig,
+    ScoreThresholdConfig,
+    validate_rule_config,
+)
 from app.modules.companies.service import risk_level
 from app.modules.scores.models import Score
 from app.modules.users.models import User
@@ -53,12 +61,24 @@ def _trigger_details(
                     "score_delta": float(delta), "threshold": config.threshold}
         return None
 
+    assert isinstance(config, RiskLevelChangeConfig)
     prior_level = risk_level(*previous)
     current_level = risk_level(*current)
-    if prior_level == "low" and current_level == "high":
+    if f"{prior_level}->{current_level}" in config.transitions:
         return {"score": current.score, "previous_score": previous.score,
                 "previous_risk_level": prior_level, "risk_level": current_level}
     return None
+
+
+def _trigger_fingerprint(
+    rule_type: RuleType, fiscal_year: int, model_version: str, details: dict[str, float | str | None],
+) -> str:
+    canonical = json.dumps(
+        {"rule_type": rule_type.value, "fiscal_year": fiscal_year, "model_version": model_version, **details},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def evaluate_alert_rules(session: Session, batch_id: str, fiscal_year: int, model_version: str) -> int:
@@ -74,7 +94,8 @@ def evaluate_alert_rules(session: Session, batch_id: str, fiscal_year: int, mode
     rules = session.scalars(
         select(AlertRule).join(User, User.id == AlertRule.owner_id).where(
             AlertRule.is_active == true(), AlertRule.deleted_at.is_(None),
-            User.is_active == true(), AlertRule.rule_type.in_(list(RuleType)),
+            User.is_active == true(), User.role.in_(("analyst", "admin")),
+            AlertRule.rule_type.in_(list(RuleType)),
         ).order_by(AlertRule.id).with_hint(AlertRule, "WITH (UPDLOCK, ROWLOCK)", dialect_name="mssql")
     ).all()
     if not rules:
@@ -83,7 +104,9 @@ def evaluate_alert_rules(session: Session, batch_id: str, fiscal_year: int, mode
     scores = defaultdict(dict)
     for company_id, year, score, threshold in session.execute(
         select(Score.company_id, Score.fiscal_year, Score.score, Score.threshold).where(
-            Score.fiscal_year.in_((fiscal_year, fiscal_year - 1)), Score.model_version == model_version,
+            Score.fiscal_year.in_((fiscal_year, fiscal_year - 1)),
+            Score.model_version == model_version,
+            Score.run_purpose == "production",
         )
     ):
         scores[year][company_id] = ScoreValue(score, threshold)
@@ -101,6 +124,20 @@ def evaluate_alert_rules(session: Session, batch_id: str, fiscal_year: int, mode
         watchlist_companies[watchlist_id, owner_id].add(company_id)
 
     existing = set(session.execute(select(Alert.rule_id, Alert.company_id).where(Alert.batch_id == batch_id)))
+    latest_fingerprints: dict[tuple[int, int], str | None] = {}
+    rule_ids = [rule.id for rule in rules]
+    for rule_id, company_id, fp in session.execute(
+        select(Alert.rule_id, Alert.company_id, Alert.trigger_fingerprint)
+        .where(
+            Alert.rule_id.in_(rule_ids),
+            Alert.trigger_fingerprint.is_not(None),
+            func.json_value(Alert.payload, "$.fiscal_year") == str(fiscal_year),
+            func.json_value(Alert.payload, "$.model_version") == model_version,
+        )
+        .order_by(Alert.id.desc())
+    ):
+        latest_fingerprints.setdefault((rule_id, company_id), fp)
+
     created = 0
     for rule in rules:
         try:
@@ -117,8 +154,13 @@ def evaluate_alert_rules(session: Session, batch_id: str, fiscal_year: int, mode
             details = _trigger_details(rule_type, config, current.get(company_id), previous.get(company_id))
             if details is None:
                 continue
+            fingerprint = _trigger_fingerprint(rule_type, fiscal_year, model_version, details)
+            if latest_fingerprints.get((rule.id, company_id)) == fingerprint:
+                continue
+            latest_fingerprints[(rule.id, company_id)] = fingerprint
             session.add(Alert(
-                rule_id=rule.id, company_id=company_id, batch_id=batch_id, severity=config.severity.value,
+                rule_id=rule.id, company_id=company_id, batch_id=batch_id,
+                trigger_fingerprint=fingerprint, severity=config.severity.value,
                 payload=json.dumps({"rule_type": rule_type.value, "fiscal_year": fiscal_year,
                                     "model_version": model_version, **details}),
             ))

@@ -101,6 +101,16 @@ class WatchlistSummary(BaseModel):
     owner_id: int
     created_at: UtcTimestamp
     is_active: bool
+    item_count: int = 0
+    high_risk_count: int = 0
+    medium_risk_count: int = 0
+    low_risk_count: int = 0
+    unread_alert_count: int = 0
+
+
+class ScorePoint(BaseModel):
+    year: int
+    score: float | None = None
 
 
 class WatchlistItemResponse(BaseModel):
@@ -120,12 +130,20 @@ class ScoreSnapshot(AnnualScore):
     scored_at: UtcTimestamp
 
 
+class AssignedWatchlistItem(WatchlistItemResponse):
+    watchlist_name: str
+    owner_id: int
+    owner_name: str
+    latest_score: ScoreSnapshot | None = None
+
+
 class ScoreComparison(BaseModel):
     latest_score: ScoreSnapshot | None
     previous_score: ScoreSnapshot | None
     score_delta: float | None
     score_changed: bool
     risk_level_changed: bool
+    basis_changed: bool = False
 
 
 class WatchlistAlert(BaseModel):
@@ -140,6 +158,7 @@ class WatchlistAlert(BaseModel):
 
 class WatchlistItemDetail(WatchlistItemResponse, ScoreComparison):
     new_alerts: list[WatchlistAlert]
+    recent_scores: list[ScorePoint] = Field(default_factory=list)
 
 
 class WatchlistDetail(WatchlistSummary):

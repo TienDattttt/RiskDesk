@@ -12,7 +12,7 @@ export const statementNames = {
 
 export const statementFields = {
   earnings: ['revenue', 'cost_of_sales', 'gross_profit', 'selling_expenses', 'admin_expenses', 'interest_expense', 'ebit', 'pretax_income', 'net_income'],
-  balance: ['total_assets', 'current_assets', 'cash', 'inventories', 'fixed_assets', 'liabilities', 'current_liabilities', 'long_term_liabilities', 'equity', 'retained_earnings'],
+  balance: ['total_assets', 'current_assets', 'cash', 'inventories', 'fixed_assets', 'liabilities', 'current_liabilities', 'long_term_liabilities', 'equity', 'separate_noncontrolling_interest', 'retained_earnings'],
   cash: ['cfo', 'cfi', 'cff', 'capital_expenditure', 'net_cash_flow', 'starting_cash', 'ending_cash'],
 } as const satisfies Record<keyof typeof statementNames, readonly Amount[]>
 
@@ -23,7 +23,7 @@ export const financialNames: Record<Amount, string> = {
   interest_expense: 'Chi phí lãi vay', pretax_income: 'Lợi nhuận trước thuế',
   total_assets: 'Tổng tài sản', current_assets: 'Tài sản ngắn hạn', liabilities: 'Nợ phải trả',
   long_term_liabilities: 'Nợ dài hạn', inventories: 'Hàng tồn kho ròng', fixed_assets: 'Tài sản cố định',
-  current_liabilities: 'Nợ ngắn hạn', equity: 'Vốn chủ sở hữu', retained_earnings: 'Lợi nhuận giữ lại',
+  current_liabilities: 'Nợ ngắn hạn', equity: 'Vốn chủ sở hữu', separate_noncontrolling_interest: 'Lợi ích cổ đông không kiểm soát', retained_earnings: 'Lợi nhuận giữ lại',
   cfo: 'Dòng tiền từ kinh doanh', cfi: 'Dòng tiền từ đầu tư', cff: 'Dòng tiền từ tài chính', cash: 'Tiền và tương đương tiền',
   capital_expenditure: 'Chi mua sắm, xây dựng tài sản dài hạn', net_cash_flow: 'Lưu chuyển tiền thuần trong kỳ',
   starting_cash: 'Tiền và tương đương tiền đầu kỳ', ending_cash: 'Tiền và tương đương tiền cuối kỳ',
@@ -57,6 +57,31 @@ export const maxComparisonCompanies = 4
 export function comparisonTickers(input: string) {
   return [...new Set(input.split(',').map(value => value.trim().toUpperCase()).filter(value => /^[A-Z0-9][A-Z0-9._-]{0,19}$/.test(value)))]
     .slice(0, maxComparisonCompanies)
+}
+
+export function normalizeInterestExpense(raw: number | null | undefined): number | null {
+  if (raw == null || !Number.isFinite(raw)) return null
+  if (raw === 0) return 0
+  return raw < 0 ? -raw : raw
+}
+
+export function decree155Status(
+  reg: Schema<'RegulatoryFlags'> | null | undefined,
+  financialSector = false,
+) {
+  if (financialSector || reg?.status === 'excluded_financial') {
+    return { tone: 'clear' as const, label: 'Ngoài phạm vi' }
+  }
+  if (!reg || reg.status === 'insufficient_data') {
+    return { tone: 'clear' as const, label: 'Không có dữ liệu' }
+  }
+  if (reg.decree_155_delisting_risk) {
+    return { tone: 'delisting' as const, label: 'Nguy cơ hủy niêm yết' }
+  }
+  if (reg.negative_equity || reg.accumulated_loss || reg.consecutive_losses_2y || reg.consecutive_losses_3y) {
+    return { tone: 'watch' as const, label: 'Dấu hiệu theo dõi' }
+  }
+  return { tone: 'clear' as const, label: 'Không có' }
 }
 
 export function sameScoreBasis(rows: FiscalRow[]) {

@@ -14,15 +14,20 @@ services:
       start_period: 90s
       retries: 30
   web:
-    ports: !reset []
+    ports: !override
+      - "127.0.0.1::8080"
   mlflow:
     ports: !reset []
     healthcheck:
       start_period: 90s
       retries: 30
   runner:
-    image: riskdesk-backend:1.0.0
-    user: "0:0"
+    image: riskdesk-backend-test:1.0.0
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    user: "10001:10001"
     entrypoint: ["sleep", "86400"]
     environment:
       ENV: test
@@ -35,11 +40,13 @@ services:
       PYTHONPATH: /workspace
     volumes:
       - ./backend/tests:/workspace/backend/tests:ro
+      - ./backend/Dockerfile:/workspace/backend/Dockerfile:ro
       - ./backend/alembic.ini:/workspace/backend/alembic.ini:ro
       - ./backend/alembic:/workspace/backend/alembic:ro
       - ./backend/scripts:/workspace/backend/scripts:ro
       - ./release:/workspace/release:ro
       - ./research:/workspace/research:ro
+      - ./frontend/nginx.conf:/workspace/frontend/nginx.conf:ro
       - model-artifacts:/model-artifacts
       - reports-data:/app/storage/reports
     depends_on:

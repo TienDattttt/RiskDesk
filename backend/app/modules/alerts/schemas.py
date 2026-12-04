@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, field_validator, model_validator
 
 from app.api.date_range import DateRange
 from app.modules.watchlist.schemas import MAX_SQL_ID, UtcTimestamp, WatchlistName
@@ -47,10 +47,25 @@ class ScoreChangeConfig(ScoreThresholdConfig):
     direction: Literal["absolute", "increase"] = "absolute"
 
 
+RiskTransition = Literal["low->high", "medium->high", "low->medium"]
+DEFAULT_RISK_TRANSITIONS: tuple[RiskTransition, ...] = ("low->high", "medium->high")
+
+
+class RiskLevelChangeConfig(RuleConfig):
+    transitions: list[RiskTransition] = Field(
+        default_factory=lambda: list(DEFAULT_RISK_TRANSITIONS), min_length=1,
+    )
+
+    @field_validator("transitions")
+    @classmethod
+    def deduplicate_transitions(cls, values: list[RiskTransition]) -> list[RiskTransition]:
+        return list(dict.fromkeys(values))
+
+
 CONFIG_MODELS = {
     RuleType.SCORE_THRESHOLD: ScoreThresholdConfig,
     RuleType.SCORE_CHANGE: ScoreChangeConfig,
-    RuleType.RISK_LEVEL_CHANGE: RuleConfig,
+    RuleType.RISK_LEVEL_CHANGE: RiskLevelChangeConfig,
     RuleType.MISSING_DATA: RuleConfig,
 }
 
@@ -97,6 +112,8 @@ class RuleResponse(BaseModel):
     rule_type: str
     config: JsonValue
     scope: Scope
+    watchlist_deleted: bool = False
+    watchlist_name: str | None = None
     owner_id: int
     is_active: bool
     created_at: UtcTimestamp
@@ -114,6 +131,7 @@ class AlertResponse(BaseModel):
     payload: JsonValue
     is_read: bool
     assigned_to: int | None
+    can_assign: bool = False
     acknowledged_by: int | None
     acknowledged_at: UtcTimestamp | None
 
@@ -132,6 +150,16 @@ class InboxPage(BaseModel):
     page: int
     page_size: int
     total: int
+
+
+class AlertSummary(BaseModel):
+    total: int = 0
+    unread: int = 0
+    unresolved: int = 0
+    critical_unresolved: int = 0
+    warning_unresolved: int = 0
+    info_unresolved: int = 0
+    active_rules: int = 0
 
 
 class AlertAssignment(BaseModel):

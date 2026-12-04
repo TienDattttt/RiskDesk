@@ -103,7 +103,10 @@ class ScoringService:
             logger.warning("Feature contributions failed for model version %s", self.model.model_version, exc_info=True)
             return [None] * len(inputs)
         return [
-            [FeatureContribution(feature=name, contribution=float(value))
-             for name, value in zip(explainer.feature_names, row, strict=True)]
+            [
+                FeatureContribution(feature=name, contribution=float(value))
+                for name, value in zip(explainer.feature_names, row, strict=True)
+                if not (name.startswith("missingindicator_") and value == 0)
+            ]
             for row in values
         ]

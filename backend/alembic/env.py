@@ -7,6 +7,7 @@ from app.db.base import Base
 from app.db.session import create_database_engine, sql_server_url
 from app.modules.alerts import models as alert_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
+from app.modules.bankruptcy import models as bankruptcy_models  # noqa: F401
 from app.modules.companies import models as company_models  # noqa: F401
 from app.modules.model_versions import models as model_version_models  # noqa: F401
 from app.modules.reporting import models as report_models  # noqa: F401

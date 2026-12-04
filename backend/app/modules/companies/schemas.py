@@ -5,6 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 RiskLevel = Literal["low", "medium", "high"]
 SizeGroup = Literal["small", "medium", "large"]
+DirectoryRiskFilter = Literal["low", "medium", "high", "unscored"]
+DirectorySortBy = Literal["ticker", "score_desc", "score_asc", "delta_desc"]
 
 
 class CompanySummary(BaseModel):
@@ -15,8 +17,23 @@ class CompanySummary(BaseModel):
     exchange: str
 
 
+class ScorePoint(BaseModel):
+    year: int
+    score: float
+
+
+class CompanyDirectoryItem(CompanySummary):
+    latest_year: int | None = None
+    latest_score: float | None = None
+    previous_score: float | None = None
+    score_delta: float | None = None
+    risk_level: RiskLevel | None = None
+    entity_type: str | None = None
+    recent_scores: list[ScorePoint] = Field(default_factory=list)
+
+
 class CompanyList(BaseModel):
-    items: list[CompanySummary]
+    items: list[CompanyDirectoryItem]
     page: int
     page_size: int
     total: int
@@ -69,6 +86,8 @@ class FinancialTrend(BaseModel):
 
 class PeerCompany(CompanySummary):
     total_assets: float
+    score: float | None = None
+    risk_level: RiskLevel | None = None
 
 
 class PeerMetric(BaseModel):
@@ -77,6 +96,8 @@ class PeerMetric(BaseModel):
     industry_average: float | None = Field(description="Average for other companies in the same industry, exchange and year.")
     percentile: float | None
     peer_count: int
+    peer_median: float | None = None
+    industry_median: float | None = None
 
 
 class PeerScore(PeerMetric):

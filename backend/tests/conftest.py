@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 from secrets import token_hex
@@ -9,6 +10,7 @@ import pytest
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from redis import Redis
 from sqlalchemy import URL, inspect, make_url, text
 from sqlalchemy.orm import Session
 
@@ -17,9 +19,10 @@ from app.core.security import hash_password
 from app.db.base import Base
 from app.db.session import create_database_engine
 from app.modules.audit.models import AuditLog
+from app.modules.bankruptcy.models import BankruptcyAssessment
 from app.modules.companies.models import Company, FinancialFeature
 from app.modules.model_versions.models import ModelVersion
-from app.modules.scores.models import Score
+from app.modules.scores.models import Score, ScoreRevision
 from app.modules.users.models import User
 
 FIXTURE_PASSWORD = "test-fixture-password"
@@ -92,6 +95,8 @@ def model_file(tmp_path):
     pipeline = make_pipeline(StandardScaler(), LogisticRegression()).fit(training, [0, 0, 1, 1])
     path = tmp_path / "model.pkl"
     joblib.dump({"pipeline": pipeline, "threshold": 0.7}, path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    path.with_name("checksums.sha256").write_text(f"{digest}  {path.name}\n", encoding="utf-8")
     path.with_suffix(".metadata.json").write_text(
         json.dumps({"model_version": "test-v1"}), encoding="utf-8"
     )
@@ -99,9 +104,25 @@ def model_file(tmp_path):
 
 
 @pytest.fixture
-def seeded_settings(database, model_file):
+def isolated_rate_limit_redis():
+    with Redis.from_url(os.environ["REDIS_TEST_URL"]) as redis:
+        assert int(redis.connection_pool.connection_kwargs["db"]) >= 1, "REDIS_TEST_URL must not target DB0"
+        try:
+            assert redis.ping()
+            for key in redis.scan_iter(match="riskdesk:ratelimit:*"):
+                redis.delete(key)
+            yield redis
+        finally:
+            for key in redis.scan_iter(match="riskdesk:ratelimit:*"):
+                redis.delete(key)
+
+
+@pytest.fixture
+def seeded_settings(database, model_file, isolated_rate_limit_redis):
     settings = Settings(
+        _env_file=None,
         env="test",
+        redis_url=os.environ["REDIS_TEST_URL"],
         database_url=database.url.render_as_string(hide_password=False),
         model_path=model_file,
         # Keep legacy module tests independent of an optional research release.
@@ -113,9 +134,10 @@ def seeded_settings(database, model_file):
     tables = [
         User.__table__, ModelVersion.__table__, AuditLog.__table__,
         Company.__table__, FinancialFeature.__table__, Score.__table__,
+        ScoreRevision.__table__, BankruptcyAssessment.__table__,
     ]
-    Base.metadata.create_all(database, tables=tables)
     try:
+        Base.metadata.create_all(database, tables=tables)
         hashed = hash_password(FIXTURE_PASSWORD)
         with Session(database) as session, session.begin():
             session.add_all(

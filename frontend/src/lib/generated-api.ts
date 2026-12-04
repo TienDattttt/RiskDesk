@@ -38,6 +38,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bankruptcy/predict/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Predict Batch */
+        post: operations["predict_batch_api_v1_bankruptcy_predict_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bankruptcy/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assessments List */
+        get: operations["assessments_list_api_v1_bankruptcy_assessments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bankruptcy/assessments/{assessment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assessment Get */
+        get: operations["assessment_get_api_v1_bankruptcy_assessments__assessment_id__get"];
+        put?: never;
+        post?: never;
+        /** Assessment Delete */
+        delete: operations["assessment_delete_api_v1_bankruptcy_assessments__assessment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -82,6 +134,125 @@ export interface paths {
         };
         /** Me */
         get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Password */
+        post: operations["change_password_api_v1_auth_change_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/activate-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Invite */
+        post: operations["activate_invite_api_v1_auth_activate_invite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forgot Password */
+        post: operations["forgot_password_api_v1_auth_forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Password */
+        post: operations["reset_password_api_v1_auth_reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update My Profile */
+        patch: operations["update_my_profile_api_v1_users_me_patch"];
+        trace?: never;
+    };
+    "/api/v1/users/assignable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assignable Users */
+        get: operations["list_assignable_users_api_v1_users_assignable_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -345,6 +516,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolio/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transitions */
+        get: operations["transitions_api_v1_portfolio_transitions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolio/trend": {
         parameters: {
             query?: never;
@@ -482,23 +670,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/screening/views/{id}/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Run View */
-        get: operations["run_view_api_v1_screening_views__id__run_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/screening/views/{id}": {
         parameters: {
             query?: never;
@@ -511,6 +682,24 @@ export interface paths {
         post?: never;
         /** Delete View */
         delete: operations["delete_view_api_v1_screening_views__id__delete"];
+        options?: never;
+        head?: never;
+        /** Update View */
+        patch: operations["update_view_api_v1_screening_views__id__patch"];
+        trace?: never;
+    };
+    "/api/v1/screening/views/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run View */
+        get: operations["run_view_api_v1_screening_views__id__run_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -534,6 +723,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/watchlists/assigned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assigned Items */
+        get: operations["list_assigned_items_api_v1_watchlists_assigned_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/watchlists/{id}": {
         parameters: {
             query?: never;
@@ -551,6 +757,23 @@ export interface paths {
         head?: never;
         /** Update Watchlist */
         patch: operations["update_watchlist_api_v1_watchlists__id__patch"];
+        trace?: never;
+    };
+    "/api/v1/watchlists/{id}/ack-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ack Watchlist View */
+        post: operations["ack_watchlist_view_api_v1_watchlists__id__ack_view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/watchlists/{id}/items": {
@@ -639,6 +862,23 @@ export interface paths {
         head?: never;
         /** Patch Rule */
         patch: operations["patch_rule_api_v1_alerts_rules__id__patch"];
+        trace?: never;
+    };
+    "/api/v1/alerts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_alerts_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/alerts": {
@@ -760,6 +1000,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/bankruptcy/{assessment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bankruptcy Report */
+        post: operations["bankruptcy_report_api_v1_reports_bankruptcy__assessment_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports": {
         parameters: {
             query?: never;
@@ -794,6 +1051,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Report */
+        delete: operations["delete_report_api_v1_reports__id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -806,6 +1080,40 @@ export interface paths {
         put?: never;
         /** Create User */
         post: operations["create_user_api_v1_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/reissue-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reissue Invite */
+        post: operations["reissue_invite_api_v1_admin_users__id__reissue_invite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/reset-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue Reset Link */
+        post: operations["issue_reset_link_api_v1_admin_users__id__reset_link_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -828,6 +1136,23 @@ export interface paths {
         head?: never;
         /** Update User */
         patch: operations["update_user_api_v1_admin_users__id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactivate User */
+        post: operations["reactivate_user_api_v1_admin_users__id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/audit-logs": {
@@ -970,6 +1295,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivateInviteRequest */
+        ActivateInviteRequest: {
+            /** Token */
+            token: string;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
+        };
         /** AlertAssignment */
         AlertAssignment: {
             /** Assigned To */
@@ -1001,10 +1336,53 @@ export interface components {
             is_read: boolean;
             /** Assigned To */
             assigned_to: number | null;
+            /**
+             * Can Assign
+             * @default false
+             */
+            can_assign: boolean;
             /** Acknowledged By */
             acknowledged_by: number | null;
             /** Acknowledged At */
             acknowledged_at: string | null;
+        };
+        /** AlertSummary */
+        AlertSummary: {
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Unread
+             * @default 0
+             */
+            unread: number;
+            /**
+             * Unresolved
+             * @default 0
+             */
+            unresolved: number;
+            /**
+             * Critical Unresolved
+             * @default 0
+             */
+            critical_unresolved: number;
+            /**
+             * Warning Unresolved
+             * @default 0
+             */
+            warning_unresolved: number;
+            /**
+             * Info Unresolved
+             * @default 0
+             */
+            info_unresolved: number;
+            /**
+             * Active Rules
+             * @default 0
+             */
+            active_rules: number;
         };
         /** AltmanComponent */
         AltmanComponent: {
@@ -1052,8 +1430,55 @@ export interface components {
             zone: ("distress" | "grey" | "safe") | null;
             /** Fields */
             fields: string[];
+            /** Flags */
+            flags: string[];
             /** Components */
             components: components["schemas"]["AltmanComponent"][];
+        };
+        /** AltmanUSComponent */
+        AltmanUSComponent: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Ratio */
+            ratio: number;
+            /** Weight */
+            weight: number;
+            /** Contribution */
+            contribution: number;
+        };
+        /** AltmanUSResult */
+        AltmanUSResult: {
+            /**
+             * Variant
+             * @default Z (1968)
+             * @constant
+             */
+            variant: "Z (1968)";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "insufficient_data";
+            /** Value */
+            value?: number | null;
+            /** Zone */
+            zone?: ("distress" | "grey" | "safe") | null;
+            /**
+             * Distress Below
+             * @default 1.81
+             */
+            distress_below: number;
+            /**
+             * Safe Above
+             * @default 2.99
+             */
+            safe_above: number;
+            /** Components */
+            components?: components["schemas"]["AltmanUSComponent"][];
+            /** Flags */
+            flags?: string[];
         };
         /** AnalyticsCompanyPoint */
         AnalyticsCompanyPoint: {
@@ -1073,6 +1498,10 @@ export interface components {
             altman_z: number | null;
             /** Altman Zone */
             altman_zone: ("distress" | "grey" | "safe") | null;
+            /** Entity Type */
+            entity_type?: string | null;
+            /** Altman Status */
+            altman_status?: string | null;
         };
         /** AnalyticsYear */
         AnalyticsYear: {
@@ -1151,6 +1580,54 @@ export interface components {
             /** Cfo */
             cfo?: number | null;
         };
+        /** AssignableUser */
+        AssignableUser: {
+            /** Id */
+            id: number;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "analyst" | "viewer";
+        };
+        /** AssignedWatchlistItem */
+        AssignedWatchlistItem: {
+            /** Id */
+            id: number;
+            /** Watchlist Id */
+            watchlist_id: number;
+            /** Company Id */
+            company_id: number;
+            /** Ticker */
+            ticker: string;
+            /** Company Name */
+            company_name: string;
+            /** Note */
+            note: string | null;
+            /** Status */
+            status: string;
+            /** Assigned To */
+            assigned_to: number | null;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Watchlist Name */
+            watchlist_name: string;
+            /** Owner Id */
+            owner_id: number;
+            /** Owner Name */
+            owner_name: string;
+            latest_score?: components["schemas"]["ScoreSnapshot"] | null;
+        };
         /** AuditEvent */
         AuditEvent: {
             /** Id */
@@ -1185,6 +1662,168 @@ export interface components {
             /** Snapshot Id */
             snapshot_id: number;
         };
+        /** BankruptcyAssessmentDetail */
+        BankruptcyAssessmentDetail: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** Display Name */
+            display_name: string;
+            /** Report Year */
+            report_year: number;
+            /** Target Year */
+            target_year: number;
+            /** Market */
+            market: string;
+            /** Input Unit */
+            input_unit: string;
+            /** Model Version */
+            model_version: string;
+            /** Artifact Sha256 */
+            artifact_sha256: string;
+            /** Score */
+            score: number;
+            /** Prediction */
+            prediction: boolean;
+            /** Threshold Used */
+            threshold_used: number;
+            /** Altman Z */
+            altman_z: number | null;
+            /** Altman Zone */
+            altman_zone: string | null;
+            /** Calibrated */
+            calibrated: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Features */
+            features: {
+                [key: string]: number;
+            };
+            /** Contributions */
+            contributions: components["schemas"]["BankruptcyContribution"][];
+            altman_z_1968: components["schemas"]["AltmanUSResult"];
+            /** Base Value */
+            base_value?: number | null;
+            /** Explanation Space */
+            explanation_space?: string | null;
+            /** Data Warnings */
+            data_warnings?: string[];
+        };
+        /** BankruptcyAssessmentPage */
+        BankruptcyAssessmentPage: {
+            /** Items */
+            items: components["schemas"]["BankruptcyAssessmentSummary"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** BankruptcyAssessmentSummary */
+        BankruptcyAssessmentSummary: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** Display Name */
+            display_name: string;
+            /** Report Year */
+            report_year: number;
+            /** Target Year */
+            target_year: number;
+            /** Market */
+            market: string;
+            /** Input Unit */
+            input_unit: string;
+            /** Model Version */
+            model_version: string;
+            /** Artifact Sha256 */
+            artifact_sha256: string;
+            /** Score */
+            score: number;
+            /** Prediction */
+            prediction: boolean;
+            /** Threshold Used */
+            threshold_used: number;
+            /** Altman Z */
+            altman_z: number | null;
+            /** Altman Zone */
+            altman_zone: string | null;
+            /** Calibrated */
+            calibrated: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** BankruptcyBatchItemResult */
+        BankruptcyBatchItemResult: {
+            /** Row Id */
+            row_id: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "error";
+            result?: components["schemas"]["BankruptcyResult"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** BankruptcyBatchRequest */
+        BankruptcyBatchRequest: {
+            /** Rows */
+            rows: components["schemas"]["BankruptcyBatchRow"][];
+            /**
+             * Save History
+             * @default true
+             */
+            save_history: boolean;
+        };
+        /** BankruptcyBatchResponse */
+        BankruptcyBatchResponse: {
+            /** Total */
+            total: number;
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /** Items */
+            items: components["schemas"]["BankruptcyBatchItemResult"][];
+        };
+        /** BankruptcyBatchRow */
+        BankruptcyBatchRow: {
+            /** Row Id */
+            row_id: string;
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /** Report Year */
+            report_year: number;
+            /**
+             * Market
+             * @default US
+             */
+            market: string;
+            /**
+             * Input Unit
+             * @default dataset_native
+             */
+            input_unit: string;
+            /** Features */
+            features: {
+                [key: string]: unknown;
+            };
+        };
         /** BankruptcyContribution */
         BankruptcyContribution: {
             /** Feature */
@@ -1195,6 +1834,17 @@ export interface components {
             value: number;
             /** Contribution */
             contribution: number;
+        };
+        /** BankruptcyExample */
+        BankruptcyExample: {
+            /** Name */
+            name: string;
+            /** Report Year */
+            report_year: number;
+            /** Features */
+            features: {
+                [key: string]: number;
+            };
         };
         /** BankruptcyInfo */
         BankruptcyInfo: {
@@ -1225,17 +1875,72 @@ export interface components {
             /** Features */
             features: components["schemas"]["FeatureInfo"][];
             /** Examples */
-            examples: {
-                [key: string]: unknown;
-            }[];
-            /** Metrics */
-            metrics: {
-                [key: string]: unknown;
+            examples: components["schemas"]["BankruptcyExample"][];
+            metrics: components["schemas"]["BankruptcyMetrics"];
+            split: components["schemas"]["BankruptcySplit"];
+            /** Limitations */
+            limitations?: string[];
+        };
+        /** BankruptcyMetricSet */
+        BankruptcyMetricSet: {
+            /** N */
+            n: number;
+            /** Positives */
+            positives: number;
+            /** Prevalence */
+            prevalence: number;
+            /** Ap */
+            AP: number;
+            /** Roc Auc */
+            ROC_AUC: number;
+            /** Precision */
+            precision: number;
+            /** Recall */
+            recall: number;
+            /** F1 */
+            F1: number;
+            /** F2 */
+            F2: number;
+            /** Brier */
+            brier: number;
+            /** Confusion Matrix */
+            confusion_matrix: number[][];
+        };
+        /** BankruptcyMetrics */
+        BankruptcyMetrics: {
+            /** N */
+            n: number;
+            /** Positives */
+            positives: number;
+            /** Prevalence */
+            prevalence: number;
+            /** Ap */
+            AP: number;
+            /** Roc Auc */
+            ROC_AUC: number;
+            /** Precision */
+            precision: number;
+            /** Recall */
+            recall: number;
+            /** F1 */
+            F1: number;
+            /** F2 */
+            F2: number;
+            /** Brier */
+            brier: number;
+            /** Confusion Matrix */
+            confusion_matrix: number[][];
+            baseline?: components["schemas"]["BankruptcyMetricSet"] | null;
+            validation?: components["schemas"]["BankruptcyMetricSet"] | null;
+            unseen_companies?: components["schemas"]["BankruptcyUnseenMetrics"] | null;
+            /** Seen Company Overlap Ratio */
+            seen_company_overlap_ratio?: number | null;
+            /** By Target Year */
+            by_target_year?: {
+                [key: string]: components["schemas"]["BankruptcyMetricSet"];
             };
-            /** Split */
-            split: {
-                [key: string]: unknown;
-            };
+            /** F2 Cluster Bootstrap Ci95 */
+            F2_cluster_bootstrap_CI95?: number[] | null;
         };
         /** BankruptcyRequest */
         BankruptcyRequest: {
@@ -1245,15 +1950,16 @@ export interface components {
             };
             /**
              * Input Unit
+             * @default dataset_native
              * @constant
              */
             input_unit: "dataset_native";
             /**
              * Market
              * @default US
-             * @enum {string}
+             * @constant
              */
-            market: "US" | "VN" | "other";
+            market: "US";
             /** Report Year */
             report_year: number;
             /**
@@ -1261,6 +1967,11 @@ export interface components {
              * @default
              */
             display_name: string;
+            /**
+             * Save History
+             * @default true
+             */
+            save_history: boolean;
         };
         /** BankruptcyResult */
         BankruptcyResult: {
@@ -1300,6 +2011,9 @@ export interface components {
             research_only: boolean;
             /** Scope Warning */
             scope_warning: string;
+            altman_z_1968: components["schemas"]["AltmanUSResult"];
+            /** Assessment Id */
+            assessment_id?: number | null;
             /** Contributions */
             contributions: components["schemas"]["BankruptcyContribution"][];
             /** Explanation Space */
@@ -1310,6 +2024,33 @@ export interface components {
             explanation_status: string;
             /** Data Warnings */
             data_warnings?: string[];
+        };
+        /** BankruptcySplit */
+        BankruptcySplit: {
+            train: components["schemas"]["BankruptcySplitPeriod"];
+            validation: components["schemas"]["BankruptcySplitPeriod"];
+            test: components["schemas"]["BankruptcySplitPeriod"];
+        };
+        /** BankruptcySplitPeriod */
+        BankruptcySplitPeriod: {
+            /** Rows */
+            rows: number;
+            /** Companies */
+            companies: number;
+            /** Positives */
+            positives: number;
+            /** Target Min */
+            target_min: number;
+            /** Target Max */
+            target_max: number;
+        };
+        /** BankruptcyUnseenMetrics */
+        BankruptcyUnseenMetrics: {
+            /** Rows */
+            rows: number;
+            /** Positives */
+            positives: number;
+            metrics?: components["schemas"]["BankruptcyMetricSet"] | null;
         };
         /** BatchScoringRequest */
         BatchScoringRequest: {
@@ -1323,6 +2064,19 @@ export interface components {
              */
             overwrite: boolean;
         };
+        /** ChangePasswordRequest */
+        ChangePasswordRequest: {
+            /**
+             * Current Password
+             * Format: password
+             */
+            current_password: string;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
+        };
         /** CompanyAnalytics */
         CompanyAnalytics: {
             company: components["schemas"]["CompanySummary"];
@@ -1330,6 +2084,30 @@ export interface components {
             years: components["schemas"]["CompanyFinancialYear"][];
             altman: components["schemas"]["AltmanMethod"];
             source: components["schemas"]["DataProvenance"];
+            regulatory: components["schemas"]["RegulatoryFlags"];
+        };
+        /** CompanyDirectoryItem */
+        CompanyDirectoryItem: {
+            /** Ticker */
+            ticker: string;
+            /** Name */
+            name: string;
+            /** Exchange */
+            exchange: string;
+            /** Latest Year */
+            latest_year?: number | null;
+            /** Latest Score */
+            latest_score?: number | null;
+            /** Previous Score */
+            previous_score?: number | null;
+            /** Score Delta */
+            score_delta?: number | null;
+            /** Risk Level */
+            risk_level?: ("low" | "medium" | "high") | null;
+            /** Entity Type */
+            entity_type?: string | null;
+            /** Recent Scores */
+            recent_scores?: components["schemas"]["app__modules__companies__schemas__ScorePoint"][];
         };
         /** CompanyFinancialYear */
         CompanyFinancialYear: {
@@ -1342,12 +2120,17 @@ export interface components {
             risk_level: ("low" | "medium" | "high") | null;
             /** Model Version */
             model_version: string | null;
+            /** Threshold */
+            threshold?: number | null;
+            /** Current Interest Shortfall */
+            current_interest_shortfall?: boolean | null;
             altman: components["schemas"]["AltmanResult"];
+            regulatory_flags?: components["schemas"]["RegulatoryFlags"] | null;
         };
         /** CompanyList */
         CompanyList: {
             /** Items */
-            items: components["schemas"]["CompanySummary"][];
+            items: components["schemas"]["CompanyDirectoryItem"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -1526,6 +2309,12 @@ export interface components {
             };
             /** Exchange */
             exchange?: ("HOSE" | "HNX") | null;
+            /** Risk Level */
+            risk_level?: ("low" | "medium" | "high" | "unscored") | null;
+            /** From Risk Level */
+            from_risk_level?: ("low" | "medium" | "high") | null;
+            /** Transition */
+            transition?: ("entered_high" | "improved_from_high") | null;
         };
         /** FinancialPoint */
         FinancialPoint: {
@@ -1542,6 +2331,18 @@ export interface components {
             metric: string;
             /** Items */
             items: components["schemas"]["FinancialPoint"][];
+        };
+        /** ForgotPasswordRequest */
+        ForgotPasswordRequest: {
+            /** Email */
+            email: string;
+        };
+        /** ForgotPasswordResponse */
+        ForgotPasswordResponse: {
+            /** Message */
+            message: string;
+            /** Debug Reset Token */
+            debug_reset_token?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1633,6 +2434,10 @@ export interface components {
             histogram: components["schemas"]["HistogramBin"][];
             /** Companies */
             companies: components["schemas"]["AnalyticsCompanyPoint"][];
+            /** Ml Threshold */
+            ml_threshold: number | null;
+            /** Model Version */
+            model_version: string | null;
             altman: components["schemas"]["AltmanMethod"];
             source: components["schemas"]["DataProvenance"];
         };
@@ -1661,6 +2466,11 @@ export interface components {
             id: number;
             /** Version */
             version: string;
+            /**
+             * Model Family
+             * @default vn_distress
+             */
+            model_family: string;
             /** Stage */
             stage: string;
             metrics: components["schemas"]["JsonValue"];
@@ -1677,7 +2487,11 @@ export interface components {
             /** Promoted By */
             promoted_by: number | null;
             /** Artifact Sha256 */
-            artifact_sha256: string | null;
+            artifact_sha256: string;
+            /** Rolled Back At */
+            rolled_back_at?: string | null;
+            /** Rollback Target Version */
+            rollback_target_version?: string | null;
         };
         /** Mover */
         Mover: {
@@ -1702,6 +2516,8 @@ export interface components {
              * @enum {string}
              */
             risk_level: "low" | "medium" | "high";
+            /** Previous Risk Level */
+            previous_risk_level?: ("low" | "medium" | "high") | null;
         };
         /** Movers */
         Movers: {
@@ -1727,6 +2543,10 @@ export interface components {
             exchange: string;
             /** Total Assets */
             total_assets: number;
+            /** Score */
+            score?: number | null;
+            /** Risk Level */
+            risk_level?: ("low" | "medium" | "high") | null;
         };
         /** PeerComparison */
         PeerComparison: {
@@ -1769,6 +2589,10 @@ export interface components {
             percentile: number | null;
             /** Peer Count */
             peer_count: number;
+            /** Peer Median */
+            peer_median?: number | null;
+            /** Industry Median */
+            industry_median?: number | null;
         };
         /** PeerScore */
         PeerScore: {
@@ -1785,8 +2609,17 @@ export interface components {
             percentile: number | null;
             /** Peer Count */
             peer_count: number;
+            /** Peer Median */
+            peer_median?: number | null;
+            /** Industry Median */
+            industry_median?: number | null;
             /** Model Version */
             model_version: string;
+        };
+        /** ProfilePatch */
+        ProfilePatch: {
+            /** Full Name */
+            full_name: string;
         };
         /** RankingPage */
         RankingPage: {
@@ -1798,6 +2631,7 @@ export interface components {
             page_size: number;
             /** Total */
             total: number;
+            summary?: components["schemas"]["ScreeningSummary"] | null;
         };
         /** RegistrationRequest */
         RegistrationRequest: {
@@ -1816,6 +2650,44 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** RegulatoryFlags */
+        RegulatoryFlags: {
+            /**
+             * Status
+             * @default evaluated
+             * @enum {string}
+             */
+            status: "evaluated" | "excluded_financial" | "insufficient_data";
+            /** Evaluated Year */
+            evaluated_year: number | null;
+            /**
+             * Negative Equity
+             * @default false
+             */
+            negative_equity: boolean;
+            /**
+             * Accumulated Loss
+             * @default false
+             */
+            accumulated_loss: boolean;
+            /**
+             * Consecutive Losses 2Y
+             * @default false
+             */
+            consecutive_losses_2y: boolean;
+            /**
+             * Consecutive Losses 3Y
+             * @default false
+             */
+            consecutive_losses_3y: boolean;
+            /**
+             * Decree 155 Delisting Risk
+             * @default false
+             */
+            decree_155_delisting_risk: boolean;
+            /** Notes */
+            notes: string[];
+        };
         /** ReportCreated */
         ReportCreated: {
             /** Report Id */
@@ -1833,6 +2705,21 @@ export interface components {
             report_type: string;
             /** Company Id */
             company_id: number | null;
+            /** Ticker */
+            ticker?: string | null;
+            /** Fiscal Year */
+            fiscal_year?: number | null;
+            /** Watchlist Id */
+            watchlist_id?: number | null;
+            /** Assessment Id */
+            assessment_id?: number | null;
+            /** Display Name */
+            display_name?: string | null;
+            /**
+             * File Available
+             * @default true
+             */
+            file_available: boolean;
             /** Generated By */
             generated_by: number;
             /** Model Version */
@@ -1871,6 +2758,8 @@ export interface components {
             fixed_assets: number | null;
             /** Equity */
             equity: number | null;
+            /** Separate Noncontrolling Interest */
+            separate_noncontrolling_interest: number | null;
             /** Retained Earnings */
             retained_earnings: number | null;
             /** Ebit */
@@ -1908,6 +2797,35 @@ export interface components {
             /** Ending Cash */
             ending_cash: number | null;
         };
+        /** ResetLinkResponse */
+        ResetLinkResponse: {
+            /** User Id */
+            user_id: number;
+            /** Email */
+            email: string;
+            /** Reset Token */
+            reset_token?: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "email" | "manual_link";
+        };
+        /** ResetPasswordRequest */
+        ResetPasswordRequest: {
+            /** Token */
+            token: string;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
+        };
         /** RiskCount */
         RiskCount: {
             /** Count */
@@ -1935,6 +2853,11 @@ export interface components {
             risk_levels: {
                 [key: string]: components["schemas"]["RiskCount"];
             };
+        };
+        /** RollbackRequest */
+        RollbackRequest: {
+            /** Target Version Id */
+            target_version_id?: number | null;
         };
         /** RuleCreate */
         RuleCreate: {
@@ -1975,6 +2898,13 @@ export interface components {
             config: components["schemas"]["JsonValue"];
             /** Scope */
             scope: "all" | components["schemas"]["WatchlistScope"];
+            /**
+             * Watchlist Deleted
+             * @default false
+             */
+            watchlist_deleted: boolean;
+            /** Watchlist Name */
+            watchlist_name?: string | null;
             /** Owner Id */
             owner_id: number;
             /** Is Active */
@@ -2038,6 +2968,11 @@ export interface components {
             score_changed: boolean;
             /** Risk Level Changed */
             risk_level_changed: boolean;
+            /**
+             * Basis Changed
+             * @default false
+             */
+            basis_changed: boolean;
             /** Company Id */
             company_id: number;
             /** Ticker */
@@ -2141,6 +3076,12 @@ export interface components {
             features: {
                 [key: string]: number;
             };
+            /** Previous Score */
+            previous_score?: number | null;
+            /** Score Delta */
+            score_delta?: number | null;
+            /** Recent Scores */
+            recent_scores?: components["schemas"]["app__modules__screening__schemas__ScorePoint"][];
         };
         /** ScreeningOptions */
         ScreeningOptions: {
@@ -2154,6 +3095,29 @@ export interface components {
         /** ScreeningReportRequest */
         ScreeningReportRequest: {
             filters: components["schemas"]["FilterRequest"];
+        };
+        /** ScreeningSummary */
+        ScreeningSummary: {
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+            /**
+             * Medium
+             * @default 0
+             */
+            medium: number;
+            /**
+             * High
+             * @default 0
+             */
+            high: number;
+            /**
+             * Unscored
+             * @default 0
+             */
+            unscored: number;
         };
         /**
          * Severity
@@ -2234,6 +3198,42 @@ export interface components {
             expires_in: number;
             user_info: components["schemas"]["UserInfo"];
         };
+        /** TransitionCell */
+        TransitionCell: {
+            /**
+             * From Level
+             * @enum {string}
+             */
+            from_level: "low" | "medium" | "high";
+            /**
+             * To Level
+             * @enum {string}
+             */
+            to_level: "low" | "medium" | "high";
+            /** Count */
+            count: number;
+            /** Percent */
+            percent: number;
+        };
+        /** Transitions */
+        Transitions: {
+            /** Year */
+            year: number | null;
+            /** Previous Year */
+            previous_year: number | null;
+            /** Same Basis */
+            same_basis: boolean;
+            /** Total */
+            total: number;
+            /** Upgraded To High */
+            upgraded_to_high: number;
+            /** Improved From High */
+            improved_from_high: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Cells */
+            cells: components["schemas"]["TransitionCell"][];
+        };
         /** Trend */
         Trend: {
             /** Items */
@@ -2243,6 +3243,16 @@ export interface components {
         TrendPoint: {
             /** Year */
             year: number;
+            /**
+             * Low Risk Count
+             * @default 0
+             */
+            low_risk_count: number;
+            /**
+             * Medium Risk Count
+             * @default 0
+             */
+            medium_risk_count: number;
             /** High Risk Count */
             high_risk_count: number;
             /**
@@ -2255,11 +3265,6 @@ export interface components {
         UserCreate: {
             /** Email */
             email: string;
-            /**
-             * Password
-             * Format: password
-             */
-            password: string;
             /**
              * Role
              * @enum {string}
@@ -2276,13 +3281,53 @@ export interface components {
             email: string;
             /** Full Name */
             full_name: string;
-            /** Role */
-            role: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "analyst" | "viewer";
         };
         /** UserPatch */
         UserPatch: {
             /** Role */
+            role?: ("admin" | "analyst" | "viewer") | null;
+            /** Full Name */
+            full_name?: string | null;
+        };
+        /** UserProvisioned */
+        UserProvisioned: {
+            /** Id */
+            id: number;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
             role: "admin" | "analyst" | "viewer";
+            /** Is Active */
+            is_active: boolean;
+            /** Password Set */
+            password_set: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Invite Token */
+            invite_token?: string | null;
+            /**
+             * Invite Expires At
+             * Format: date-time
+             */
+            invite_expires_at: string;
+            /**
+             * Invite Delivery
+             * @enum {string}
+             */
+            invite_delivery: "email" | "manual_link";
         };
         /** UserSummary */
         UserSummary: {
@@ -2292,10 +3337,15 @@ export interface components {
             email: string;
             /** Full Name */
             full_name: string;
-            /** Role */
-            role: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "analyst" | "viewer";
             /** Is Active */
             is_active: boolean;
+            /** Password Set */
+            password_set: boolean;
             /**
              * Created At
              * Format: date-time
@@ -2320,6 +3370,12 @@ export interface components {
             /** Name */
             name: string;
             filters: components["schemas"]["FilterRequest"];
+        };
+        /** ViewPatch */
+        ViewPatch: {
+            /** Name */
+            name?: string | null;
+            filters?: components["schemas"]["FilterRequest"] | null;
         };
         /** WatchlistAlert */
         WatchlistAlert: {
@@ -2378,6 +3434,31 @@ export interface components {
             created_at: string;
             /** Is Active */
             is_active: boolean;
+            /**
+             * Item Count
+             * @default 0
+             */
+            item_count: number;
+            /**
+             * High Risk Count
+             * @default 0
+             */
+            high_risk_count: number;
+            /**
+             * Medium Risk Count
+             * @default 0
+             */
+            medium_risk_count: number;
+            /**
+             * Low Risk Count
+             * @default 0
+             */
+            low_risk_count: number;
+            /**
+             * Unread Alert Count
+             * @default 0
+             */
+            unread_alert_count: number;
             /** Previous Viewed At */
             previous_viewed_at: string | null;
             /**
@@ -2409,6 +3490,11 @@ export interface components {
             score_changed: boolean;
             /** Risk Level Changed */
             risk_level_changed: boolean;
+            /**
+             * Basis Changed
+             * @default false
+             */
+            basis_changed: boolean;
             /** Id */
             id: number;
             /** Watchlist Id */
@@ -2437,6 +3523,8 @@ export interface components {
             updated_at: string;
             /** New Alerts */
             new_alerts: components["schemas"]["WatchlistAlert"][];
+            /** Recent Scores */
+            recent_scores?: components["schemas"]["app__modules__watchlist__schemas__ScorePoint"][];
         };
         /** WatchlistItemPatch */
         WatchlistItemPatch: {
@@ -2504,6 +3592,52 @@ export interface components {
             created_at: string;
             /** Is Active */
             is_active: boolean;
+            /**
+             * Item Count
+             * @default 0
+             */
+            item_count: number;
+            /**
+             * High Risk Count
+             * @default 0
+             */
+            high_risk_count: number;
+            /**
+             * Medium Risk Count
+             * @default 0
+             */
+            medium_risk_count: number;
+            /**
+             * Low Risk Count
+             * @default 0
+             */
+            low_risk_count: number;
+            /**
+             * Unread Alert Count
+             * @default 0
+             */
+            unread_alert_count: number;
+        };
+        /** ScorePoint */
+        app__modules__companies__schemas__ScorePoint: {
+            /** Year */
+            year: number;
+            /** Score */
+            score: number;
+        };
+        /** ScorePoint */
+        app__modules__screening__schemas__ScorePoint: {
+            /** Year */
+            year: number;
+            /** Score */
+            score?: number | null;
+        };
+        /** ScorePoint */
+        app__modules__watchlist__schemas__ScorePoint: {
+            /** Year */
+            year: number;
+            /** Score */
+            score?: number | null;
         };
     };
     responses: never;
@@ -2555,6 +3689,131 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BankruptcyResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    predict_batch_api_v1_bankruptcy_predict_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankruptcyBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankruptcyBatchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessments_list_api_v1_bankruptcy_assessments_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankruptcyAssessmentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessment_get_api_v1_bankruptcy_assessments__assessment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankruptcyAssessmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessment_delete_api_v1_bankruptcy_assessments__assessment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2673,6 +3932,205 @@ export interface operations {
             };
         };
     };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_password_api_v1_auth_change_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_invite_api_v1_auth_activate_invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateInviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forgot_password_api_v1_auth_forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgotPasswordResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_auth_reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_my_profile_api_v1_users_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfilePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assignable_users_api_v1_users_assignable_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignableUser"][];
+                };
+            };
+        };
+    };
     list_companies_api_v1_companies_get: {
         parameters: {
             query?: {
@@ -2680,6 +4138,8 @@ export interface operations {
                 page_size?: number;
                 exchange?: string | null;
                 search?: string | null;
+                risk_level?: ("low" | "medium" | "high" | "unscored") | null;
+                sort_by?: "ticker" | "score_desc" | "score_asc" | "delta_desc";
             };
             header?: never;
             path?: never;
@@ -2709,7 +4169,9 @@ export interface operations {
     };
     profile_api_v1_companies__ticker__get: {
         parameters: {
-            query?: never;
+            query?: {
+                year?: number | null;
+            };
             header?: never;
             path: {
                 ticker: string;
@@ -2965,13 +4427,6 @@ export interface operations {
                     "application/json": components["schemas"]["ScoringResponse"][];
                 };
             };
-            /** @description Batch is empty */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description Invalid scoring input */
             422: {
                 headers: {
@@ -3200,6 +4655,38 @@ export interface operations {
             };
         };
     };
+    transitions_api_v1_portfolio_transitions_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+                same_basis?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transitions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     trend_api_v1_portfolio_trend_get: {
         parameters: {
             query?: {
@@ -3365,6 +4852,7 @@ export interface operations {
                 sort_by?: string;
                 order?: "asc" | "desc";
                 exchange?: ("HOSE" | "HNX") | null;
+                transition?: ("entered_high" | "improved_from_high") | null;
             };
             header?: never;
             path?: never;
@@ -3478,6 +4966,70 @@ export interface operations {
             };
         };
     };
+    delete_view_api_v1_screening_views__id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_view_api_v1_screening_views__id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     run_view_api_v1_screening_views__id__run_get: {
         parameters: {
             query?: never;
@@ -3497,35 +5049,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ScreeningCompany"][];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_view_api_v1_screening_views__id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3587,6 +5110,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assigned_items_api_v1_watchlists_assigned_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedWatchlistItem"][];
                 };
             };
         };
@@ -3673,6 +5216,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WatchlistSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ack_watchlist_view_api_v1_watchlists__id__ack_view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistDetail"];
                 };
             };
             /** @description Validation Error */
@@ -3938,6 +5512,26 @@ export interface operations {
             };
         };
     };
+    summary_api_v1_alerts_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSummary"];
+                };
+            };
+        };
+    };
     inbox_api_v1_alerts_get: {
         parameters: {
             query?: {
@@ -4170,6 +5764,37 @@ export interface operations {
             };
         };
     };
+    bankruptcy_report_api_v1_reports_bankruptcy__assessment_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_reports_api_v1_reports_get: {
         parameters: {
             query?: never;
@@ -4210,6 +5835,35 @@ export interface operations {
                     "application/pdf": unknown;
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_api_v1_reports__id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4273,7 +5927,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserSummary"];
+                    "application/json": components["schemas"]["UserProvisioned"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reissue_invite_api_v1_admin_users__id__reissue_invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProvisioned"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_reset_link_api_v1_admin_users__id__reset_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetLinkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -4330,6 +6046,37 @@ export interface operations {
                 "application/json": components["schemas"]["UserPatch"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_user_api_v1_admin_users__id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -4449,7 +6196,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RollbackRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

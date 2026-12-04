@@ -15,7 +15,7 @@ from app.core.security import hash_password
 from app.db.session import acquire_transaction_lock, create_database_engine
 from app.modules.audit.models import AuditLog
 from app.modules.auth.schemas import RegistrationRequest
-from app.modules.users.service import USER_CHANGES_LOCK, add_user
+from app.modules.users.service import USER_CHANGES_LOCK, add_user, utc_now
 
 
 def create_admin(engine: Engine, account: RegistrationRequest) -> int:
@@ -23,7 +23,14 @@ def create_admin(engine: Engine, account: RegistrationRequest) -> int:
     with Session(engine) as session, session.begin():
         if not acquire_transaction_lock(session, USER_CHANGES_LOCK):
             raise RuntimeError("Another account change is in progress")
-        user = add_user(session, email=account.email, full_name=account.full_name, role="admin", hashed_password=hashed)
+        user = add_user(
+            session,
+            email=account.email,
+            full_name=account.full_name,
+            role="admin",
+            hashed_password=hashed,
+            password_set_at=utc_now(),
+        )
         session.add(AuditLog(
             user_id=user.id, action="admin.user.provision", entity_type="user", entity_id=str(user.id),
             payload=json.dumps({"email": account.email, "role": "admin"}),

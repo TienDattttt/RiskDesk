@@ -2,12 +2,17 @@
 
 import argparse
 import json
+import logging
 from collections import defaultdict
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
+from redis import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import Engine, insert, select
 from sqlalchemy.orm import Session
 from threadpoolctl import threadpool_limits
@@ -17,8 +22,11 @@ from app.db.company_names import load_company_names
 from app.db.session import acquire_transaction_lock, create_database_engine
 from app.modules.companies.models import Company, FinancialFeature
 from app.modules.inference.financial_ratios import financial_ratios
-from app.modules.inference.loader import LoadedModel, load_model
+from app.modules.inference.loader import LoadedModel, load_bootstrap_model
+from app.modules.portfolio.service import CACHE_GENERATION_KEY
 from app.modules.scores.models import Score
+
+logger = logging.getLogger(__name__)
 
 
 KEY = ["ticker", "year"]
@@ -41,6 +49,11 @@ REPORTED_ITEMS = {
         "inventories": ("bs_hang_ton_kho_rong_746c904f", "bs_hang_ton_kho_rong_fd969671"),
         "fixed_assets": ("bs_tai_san_co_dinh",),
         "equity": ("bs_von_chu_so_huu_4d280b22", "bs_von_chu_so_huu_6cda78ae"),
+        "separate_noncontrolling_interest": (
+            "bs_loi_ich_cua_co_dong_thieu_so",
+            "bs_loi_ich_co_dong_thieu_so_truoc_2015",
+            "bs_loi_ich_cua_co_dong_thieu_so_truoc_2015",
+        ),
         "cash": ("bs_tien_va_tuong_duong_tien",),
         # All three are period-end totals. The prior-year and current-year
         # undistributed profit detail lines are excluded.
@@ -174,7 +187,7 @@ def read_universe(data_dir: Path, scoring_csv: Path, model: LoadedModel) -> Univ
         items = annual_items.get((ticker, year), {})
         reported = _reported_financials(exchange, items)
         row: FeatureData = {REPORTED_FINANCIALS: reported}
-        if ratios := _reported_ratios(reported):
+        if reported["entity_type"] == "non_financial" and (ratios := _reported_ratios(reported)):
             # Public financial ratios are separate from the model's eligibility-checked inputs.
             row[REPORTED_RATIOS] = ratios
         assets_value = items.get(TOTAL_ASSETS_CODE)
@@ -207,7 +220,23 @@ def read_universe(data_dir: Path, scoring_csv: Path, model: LoadedModel) -> Univ
     return Universe(dict(zip(companies["ticker"], companies["exchange"])), features, scores)
 
 
-def store_universe(engine: Engine, universe: Universe, model: LoadedModel) -> dict[str, int]:
+def _current_interest_shortfall(payload: dict) -> bool | None:
+    reported = payload.get(REPORTED_FINANCIALS)
+    if not isinstance(reported, dict):
+        return None
+    ebit = reported.get("ebit")
+    interest = reported.get("interest_expense")
+    if type(ebit) not in (int, float) or type(interest) not in (int, float):
+        return None
+    if not (isfinite(ebit) and isfinite(interest)):
+        return None
+    normalized_interest = -float(interest) if interest <= 0 else float(interest)
+    return float(ebit) < normalized_interest
+
+
+def store_universe(
+    engine: Engine, universe: Universe, model: LoadedModel, *, redis_url: str | None = None,
+) -> dict[str, int]:
     company_names = load_company_names()
     with Session(engine) as session, session.begin():
         if not acquire_transaction_lock(session, "load_financial_universe"):
@@ -247,16 +276,28 @@ def store_universe(engine: Engine, universe: Universe, model: LoadedModel) -> di
             select(Score.company_id, Score.fiscal_year).where(Score.model_version == model.model_version)
         ).tuples())
         scores = [
-            {"company_id": company_ids[ticker], "fiscal_year": year, "score": score,
-             "threshold": model.threshold, "prediction": score >= model.threshold, "model_version": model.model_version}
+            {
+                "company_id": company_ids[ticker], "fiscal_year": year, "score": score,
+                "threshold": model.threshold, "prediction": score >= model.threshold,
+                "model_version": model.model_version, "run_purpose": "production",
+                "current_interest_shortfall": _current_interest_shortfall(universe.features.get((ticker, year), {})),
+            }
             for (ticker, year), score in universe.scores.items() if (company_ids[ticker], year) not in existing_scores
         ]
         if scores:
             session.execute(insert(Score), scores)
-        return {
+        counts = {
             "companies": len(companies), "financial_features": len(features),
             "enriched_features": enriched, "scores": len(scores),
         }
+
+    if redis_url and any(counts.values()):
+        try:
+            with Redis.from_url(redis_url, decode_responses=True, socket_connect_timeout=2, socket_timeout=2) as redis:
+                redis.set(CACHE_GENERATION_KEY, uuid4().hex)
+        except RedisError:
+            logger.warning("universe_cache_invalidation_failed", exc_info=True)
+    return counts
 
 
 def main() -> None:
@@ -265,11 +306,11 @@ def main() -> None:
     parser.add_argument("--scoring-csv", type=Path, required=True, help="Company-year dataset with every model input column")
     args = parser.parse_args()
     settings = get_settings()
-    model = load_model(settings.model_path)
+    model = load_bootstrap_model(settings.model_path)
     universe = read_universe(args.financial_data, args.scoring_csv, model)
     engine = create_database_engine(settings.database_url, pooled=False)
     try:
-        inserted = store_universe(engine, universe, model)
+        inserted = store_universe(engine, universe, model, redis_url=settings.redis_url)
     finally:
         engine.dispose()
     print(json.dumps({"model_version": model.model_version, "inserted_or_enriched": inserted}))

@@ -8,7 +8,7 @@ export const financialMetrics = [
 export function metricUnit(metric: string) {
   const base = metric.replace(/_lag1$/, '')
   if (multipleMetrics.has(base)) return 'lần'
-  return base === 'score' || financialMetrics.includes(base) ? '%' : ''
+  return financialMetrics.includes(base) ? '%' : ''
 }
 
 export function parseFilterValue(metric: string, input: string) {

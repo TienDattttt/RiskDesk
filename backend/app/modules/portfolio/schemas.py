@@ -61,6 +61,7 @@ class Mover(CompanySummary):
     model_version: str
     previous_model_version: str
     risk_level: RiskLevel
+    previous_risk_level: RiskLevel | None = None
 
 
 class Movers(BaseModel):
@@ -70,8 +71,28 @@ class Movers(BaseModel):
     items: list[Mover]
 
 
+class TransitionCell(BaseModel):
+    from_level: RiskLevel
+    to_level: RiskLevel
+    count: int
+    percent: float
+
+
+class Transitions(BaseModel):
+    year: int | None
+    previous_year: int | None
+    same_basis: bool
+    total: int
+    upgraded_to_high: int
+    improved_from_high: int
+    unchanged: int
+    cells: list[TransitionCell]
+
+
 class TrendPoint(BaseModel):
     year: int
+    low_risk_count: int = 0
+    medium_risk_count: int = 0
     high_risk_count: int
     total_companies: int = Field(description="Zero indicates a year without scores.")
 

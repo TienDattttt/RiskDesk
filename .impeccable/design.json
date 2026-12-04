@@ -1,0 +1,651 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T12:28:00+07:00",
+  "title": "Design System: RiskDesk",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Xanh thông đậm (Accent sáng)",
+        "canonical": "#255b44",
+        "tonalRamp": ["#10261d", "#183c2d", "#255b44", "#38785c", "#59987b", "#86b9a0", "#bdd9ca", "#e7f2ec"]
+      },
+      "button-accent": {
+        "role": "primary",
+        "displayName": "Xanh thông nút chính",
+        "canonical": "#254f3d",
+        "tonalRamp": ["#10221b", "#19362a", "#254f3d", "#396d57", "#598d76", "#87b19e", "#bcd4c9", "#e7f0ec"]
+      },
+      "button-hover": {
+        "role": "primary",
+        "displayName": "Xanh thông sâu (Hover nút chính)",
+        "canonical": "#1b3e30",
+        "tonalRamp": ["#0d1e17", "#142e23", "#1b3e30", "#2f5d4a", "#4e7e6a", "#7ea695", "#b6cfc4", "#e5eeea"]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Xanh thông dịu (Nền chọn sáng)",
+        "canonical": "#e3ede2",
+        "tonalRamp": ["#1a271c", "#2d4230", "#456048", "#648167", "#89a48b", "#b2c8b3", "#d4e3d4", "#eff6ee"]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "Trắng sương (Chữ trên nút chính)",
+        "canonical": "#f8fcf7",
+        "tonalRamp": ["#1c261c", "#324132", "#4e604e", "#708370", "#95a795", "#bac9ba", "#dde6dd", "#f8fcf7"]
+      },
+      "chart-line": {
+        "role": "primary",
+        "displayName": "Xanh lục tuyến biểu đồ",
+        "canonical": "#327454",
+        "tonalRamp": ["#142e21", "#204c37", "#327454", "#49916d", "#6cae8c", "#95c9ae", "#c3e2d1", "#eaf5ef"]
+      },
+      "spotlight-surface": {
+        "role": "primary",
+        "displayName": "Xanh thông trầm nổi bật (Spotlight sáng)",
+        "canonical": "#203d33",
+        "tonalRamp": ["#0f1e19", "#172d25", "#203d33", "#345b4d", "#527c6d", "#80a497", "#b6cdc5", "#e5efec"]
+      },
+      "spotlight-surface-dark": {
+        "role": "primary",
+        "displayName": "Xanh thông trầm nổi bật (Spotlight tối)",
+        "canonical": "#254336",
+        "tonalRamp": ["#11201a", "#1a3127", "#254336", "#3a6251", "#598371", "#87aa9b", "#bcd1c8", "#e7f0ec"]
+      },
+      "spotlight-secondary": {
+        "role": "primary",
+        "displayName": "Xanh thông rãnh phụ (Spotlight)",
+        "canonical": "#315045",
+        "tonalRamp": ["#15241f", "#223931", "#315045", "#486e61", "#688e81", "#93b2a7", "#c3d6cf", "#e9f1ee"]
+      },
+      "spotlight-line": {
+        "role": "primary",
+        "displayName": "Viền xanh thông mờ (Spotlight)",
+        "canonical": "#49665a",
+        "tonalRamp": ["#1b2722", "#2d4038", "#49665a", "#638376", "#83a195", "#a9c0b7", "#d0ded8", "#edf3f0"]
+      },
+      "spotlight-text": {
+        "role": "primary",
+        "displayName": "Chữ trắng sương (Spotlight)",
+        "canonical": "#f6faf5",
+        "tonalRamp": ["#1d251d", "#334033", "#4f5f4f", "#718271", "#96a696", "#bcc8bc", "#dee5de", "#f6faf5"]
+      },
+      "spotlight-muted": {
+        "role": "primary",
+        "displayName": "Chữ phụ xanh nhạt (Spotlight)",
+        "canonical": "#d0e1d5",
+        "tonalRamp": ["#1a271f", "#2d4134", "#46604f", "#65826f", "#89a593", "#b2c8b9", "#d0e1d5", "#eff5f1"]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Xanh thông sáng (Accent tối)",
+        "canonical": "#a9d2b3",
+        "tonalRamp": ["#172a1c", "#26462f", "#3a6847", "#558c65", "#76b087", "#a9d2b3", "#cde5d3", "#eef7f0"]
+      },
+      "dark-chart-line": {
+        "role": "primary",
+        "displayName": "Xanh lục tuyến biểu đồ (Tối)",
+        "canonical": "#97c9a3",
+        "tonalRamp": ["#162a1b", "#24462d", "#376744", "#518a60", "#71ad81", "#97c9a3", "#c4e1cb", "#ebf5ee"]
+      },
+      "dark-accent-soft": {
+        "role": "primary",
+        "displayName": "Xanh thông tối dịu (Nền chọn tối)",
+        "canonical": "#2e4738",
+        "tonalRamp": ["#15221a", "#213529", "#2e4738", "#456652", "#658873", "#91ae9c", "#c2d4c9", "#e9f0ec"]
+      },
+      "dark-button-accent": {
+        "role": "primary",
+        "displayName": "Xanh thông nút chính (Tối)",
+        "canonical": "#aaccae",
+        "tonalRamp": ["#192a1b", "#2a452d", "#406544", "#5c8861", "#7eaa83", "#aaccae", "#cfe2d1", "#eff6f0"]
+      },
+      "dark-button-hover": {
+        "role": "primary",
+        "displayName": "Xanh thông sáng hover (Tối)",
+        "canonical": "#bddabf",
+        "tonalRamp": ["#1a291b", "#2c442d", "#436445", "#608662", "#83a985", "#a8c9aa", "#bddabf", "#f0f7f0"]
+      },
+      "dark-on-accent": {
+        "role": "primary",
+        "displayName": "Xanh thông mực (Chữ nút tối)",
+        "canonical": "#1b3627",
+        "tonalRamp": ["#0d1b13", "#14291d", "#1b3627", "#305540", "#507761", "#7fa18e", "#b6ccc0", "#e5eee9"]
+      },
+      "risk-low": {
+        "role": "secondary",
+        "displayName": "Xanh lục rủi ro thấp",
+        "canonical": "#3d785d",
+        "tonalRamp": ["#172f24", "#254d3b", "#3d785d", "#549577", "#76b196", "#9ecbb6", "#c8e3d6", "#ecf5f0"]
+      },
+      "positive": {
+        "role": "secondary",
+        "displayName": "Xanh lục thuận lợi (Chữ tích cực)",
+        "canonical": "#2b654b",
+        "tonalRamp": ["#12291f", "#1c4332", "#2b654b", "#418466", "#64a487", "#90c3ac", "#c0dfd0", "#e9f4ef"]
+      },
+      "low-soft": {
+        "role": "secondary",
+        "displayName": "Xanh lá dịu (Nền rủi ro thấp)",
+        "canonical": "#e3f1e8",
+        "tonalRamp": ["#17281e", "#274332", "#3d624c", "#5b836b", "#81a690", "#acc9b8", "#d2e5da", "#eef7f1"]
+      },
+      "risk-medium": {
+        "role": "secondary",
+        "displayName": "Hổ phách theo dõi (Rủi ro trung bình)",
+        "canonical": "#8b5a17",
+        "tonalRamp": ["#332007", "#57370d", "#8b5a17", "#ab772e", "#c59855", "#dbc08e", "#ece0c5", "#f8f4ea"]
+      },
+      "medium-soft": {
+        "role": "secondary",
+        "displayName": "Kem hổ phách (Nền rủi ro trung bình)",
+        "canonical": "#f7edda",
+        "tonalRamp": ["#2d2415", "#4c3d24", "#6f5b38", "#947d54", "#b7a27a", "#d4c4a4", "#ebe1cc", "#faf6ee"]
+      },
+      "risk-high": {
+        "role": "secondary",
+        "displayName": "Đỏ thẫm rủi ro cao",
+        "canonical": "#b15157",
+        "tonalRamp": ["#3c181b", "#64292d", "#8d3c41", "#b15157", "#c8757a", "#dca0a3", "#ecc9cb", "#f8eded"]
+      },
+      "negative": {
+        "role": "secondary",
+        "displayName": "Đỏ sậm bất lợi (Chữ cảnh báo/xóa)",
+        "canonical": "#9a3740",
+        "tonalRamp": ["#361115", "#5c1e24", "#9a3740", "#b8555e", "#cf7b83", "#e1a5ab", "#efcdd0", "#f9eef0"]
+      },
+      "high-soft": {
+        "role": "secondary",
+        "displayName": "Hồng phấn trầm (Nền rủi ro cao)",
+        "canonical": "#fae9e8",
+        "tonalRamp": ["#301d1c", "#503130", "#754c4a", "#9c6d6b", "#bf9492", "#dabbb9", "#edd8d7", "#fbf2f1"]
+      },
+      "dark-risk-low": {
+        "role": "secondary",
+        "displayName": "Xanh lục rủi ro thấp (Tối)",
+        "canonical": "#8bc6a0",
+        "tonalRamp": ["#162a1d", "#244630", "#376748", "#508a65", "#70ac86", "#8bc6a0", "#c3e2ce", "#ebf6ef"]
+      },
+      "dark-risk-medium": {
+        "role": "secondary",
+        "displayName": "Hổ phách theo dõi (Tối)",
+        "canonical": "#e7c98b",
+        "tonalRamp": ["#2e2412", "#4e3e20", "#735d32", "#997f4a", "#bea46e", "#d8c08d", "#e7c98b", "#f9f4e9"]
+      },
+      "dark-risk-high": {
+        "role": "secondary",
+        "displayName": "Đỏ san hô rủi ro cao (Tối)",
+        "canonical": "#e7a097",
+        "tonalRamp": ["#331916", "#562b26", "#7e433c", "#a56058", "#c8827a", "#e7a097", "#f0c8c3", "#faf0ee"]
+      },
+      "dark-low-soft": {
+        "role": "secondary",
+        "displayName": "Nền rủi ro thấp (Tối)",
+        "canonical": "#2c4237",
+        "tonalRamp": ["#14201a", "#203129", "#2c4237", "#436052", "#638373", "#8fa99c", "#c1d1c9", "#e9efec"]
+      },
+      "dark-medium-soft": {
+        "role": "secondary",
+        "displayName": "Nền rủi ro trung bình (Tối)",
+        "canonical": "#423a2a",
+        "tonalRamp": ["#1f1b13", "#312b1f", "#423a2a", "#605540", "#82765e", "#a89e89", "#d0cabd", "#f0eee9"]
+      },
+      "dark-high-soft": {
+        "role": "secondary",
+        "displayName": "Nền rủi ro cao (Tối)",
+        "canonical": "#443133",
+        "tonalRamp": ["#201718", "#322425", "#443133", "#644a4d", "#876a6d", "#ad9597", "#d3c4c5", "#f1ecec"]
+      },
+      "dark-positive": {
+        "role": "secondary",
+        "displayName": "Xanh lục thuận lợi (Tối)",
+        "canonical": "#a4d3b2",
+        "tonalRamp": ["#172a1d", "#264630", "#3b6748", "#568b66", "#78ae88", "#a4d3b2", "#cde5d4", "#eef7f1"]
+      },
+      "dark-negative": {
+        "role": "secondary",
+        "displayName": "Đỏ san hô bất lợi (Tối)",
+        "canonical": "#f2aba4",
+        "tonalRamp": ["#351815", "#5a2b26", "#83433c", "#ac6058", "#d0847c", "#f2aba4", "#f5cbc6", "#fbf1f0"]
+      },
+      "chart-blue": {
+        "role": "tertiary",
+        "displayName": "Xanh lam đối chiếu (Altman Z″ / HNX)",
+        "canonical": "#386b95",
+        "tonalRamp": ["#132636", "#21415c", "#386b95", "#5287b2", "#75a5cb", "#9fc2df", "#cbe0f0", "#edf4fa"]
+      },
+      "chart-amber": {
+        "role": "tertiary",
+        "displayName": "Hổ phách chuỗi ba (EBIT / Vốn CSH)",
+        "canonical": "#945d1c",
+        "tonalRamp": ["#352008", "#5b380f", "#945d1c", "#b47b35", "#cc9b5d", "#e0c093", "#efe0c9", "#f9f4ec"]
+      },
+      "chart-guide": {
+        "role": "tertiary",
+        "displayName": "Xám rêu trục dẫn biểu đồ",
+        "canonical": "#728779",
+        "tonalRamp": ["#1d2420", "#323e36", "#4c5c52", "#728779", "#8da094", "#b2c0b7", "#d5ded8", "#f0f4f1"]
+      },
+      "heat-color": {
+        "role": "tertiary",
+        "displayName": "Đỏ đất bản đồ nhiệt",
+        "canonical": "#bc5a4d",
+        "tonalRamp": ["#3d1915", "#672c24", "#924136", "#bc5a4d", "#d17c70", "#e2a59d", "#f0cdc8", "#f9efed"]
+      },
+      "bk-decrease": {
+        "role": "tertiary",
+        "displayName": "Xanh cổ vịt nghiên cứu (Phá sản US · Giảm điểm)",
+        "canonical": "#0c756e",
+        "tonalRamp": ["#072c29", "#0a4c47", "#0c756e", "#2b948c", "#54b2aa", "#86cdc7", "#bce5e1", "#e8f6f5"]
+      },
+      "bk-increase": {
+        "role": "tertiary",
+        "displayName": "Đất nung cháy nghiên cứu (Phá sản US · Tăng điểm)",
+        "canonical": "#9f4d24",
+        "tonalRamp": ["#38190a", "#602c12", "#9f4d24", "#bf6b3f", "#d58e67", "#e6b69a", "#f2d8c8", "#faf2ed"]
+      },
+      "dark-chart-blue": {
+        "role": "tertiary",
+        "displayName": "Xanh lam đối chiếu (Tối)",
+        "canonical": "#91badc",
+        "tonalRamp": ["#152533", "#243f56", "#396182", "#5482a9", "#74a2c7", "#91badc", "#c6dcf0", "#edf4fa"]
+      },
+      "dark-chart-amber": {
+        "role": "tertiary",
+        "displayName": "Hổ phách chuỗi ba (Tối)",
+        "canonical": "#e5be7e",
+        "tonalRamp": ["#302310", "#513c1c", "#785a2d", "#9e7c45", "#c2a169", "#e5be7e", "#eed9b7", "#faf4e9"]
+      },
+      "dark-chart-guide": {
+        "role": "tertiary",
+        "displayName": "Xám rêu trục dẫn biểu đồ (Tối)",
+        "canonical": "#85998d",
+        "tonalRamp": ["#1e2421", "#333d37", "#4d5c53", "#6b7d72", "#85998d", "#b0beb5", "#d4ddd7", "#f0f3f1"]
+      },
+      "dark-heat-color": {
+        "role": "tertiary",
+        "displayName": "Đỏ đất bản đồ nhiệt (Tối)",
+        "canonical": "#9c4a43",
+        "tonalRamp": ["#351715", "#5a2824", "#7e3933", "#9c4a43", "#b86b64", "#d19893", "#e6c5c2", "#f6ebea"]
+      },
+      "dark-bk-decrease": {
+        "role": "tertiary",
+        "displayName": "Xanh cổ vịt nghiên cứu (Tối)",
+        "canonical": "#70c7b6",
+        "tonalRamp": ["#102a25", "#1c473f", "#2c6a5f", "#438f81", "#60b3a4", "#70c7b6", "#b8e5dc", "#e9f7f4"]
+      },
+      "dark-bk-increase": {
+        "role": "tertiary",
+        "displayName": "Đất nung cháy nghiên cứu (Tối)",
+        "canonical": "#eda46f",
+        "tonalRamp": ["#361f0e", "#5b3519", "#855029", "#ad6e3f", "#d18f5c", "#eda46f", "#f4cbb0", "#fbf1e9"]
+      },
+      "shell": {
+        "role": "neutral",
+        "displayName": "Nền khung ngoài (Shell sáng)",
+        "canonical": "#f0f2ec",
+        "tonalRamp": ["#20231e", "#373c33", "#545b4f", "#767e70", "#9ba295", "#bfc5ba", "#dde1d9", "#f0f2ec"]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Nền giấy xô thơm (Canvas sáng)",
+        "canonical": "#f8f9f5",
+        "tonalRamp": ["#21231e", "#393c34", "#565a50", "#787d71", "#9ca196", "#c0c4bc", "#e0e3dc", "#f8f9f5"]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Nền thẻ trắng (Surface sáng)",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#1f2220", "#383c39", "#555a57", "#777d79", "#9ba09d", "#c0c4c2", "#e1e3e2", "#ffffff"]
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Nền thứ cấp (Đầu bảng & Skeleton sáng)",
+        "canonical": "#f1f4ee",
+        "tonalRamp": ["#1f231d", "#363d33", "#535c4e", "#747f6f", "#99a395", "#bec6ba", "#dde2da", "#f1f4ee"]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Nền tương tác rê chuột (Hover sáng)",
+        "canonical": "#edf2ea",
+        "tonalRamp": ["#1d241b", "#333e30", "#4f5e4b", "#70816c", "#95a591", "#bac7b7", "#dae3d8", "#edf2ea"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Đường viền hairline (Sáng)",
+        "canonical": "#dfe5dc",
+        "tonalRamp": ["#1d231b", "#323d2f", "#4d5c49", "#6e7f6a", "#92a28e", "#b8c4b5", "#dfe5dc", "#f2f5f1"]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Đường viền nhấn (Sáng)",
+        "canonical": "#a9b8ac",
+        "tonalRamp": ["#1c231d", "#313c33", "#4b5b4e", "#6a7c6e", "#8ca090", "#a9b8ac", "#d4ddd6", "#eff3f0"]
+      },
+      "grid": {
+        "role": "neutral",
+        "displayName": "Đường lưới biểu đồ (Sáng)",
+        "canonical": "#dbe5dd",
+        "tonalRamp": ["#1b241d", "#2f3e32", "#495d4d", "#69806e", "#8da392", "#b4c5b8", "#dbe5dd", "#f0f5f1"]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Mực xanh than chính (Text sáng)",
+        "canonical": "#202a24",
+        "tonalRamp": ["#111713", "#202a24", "#37473e", "#54685c", "#778c80", "#a0b1a7", "#cbd6cf", "#edf2ef"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Chữ thứ cấp xanh rêu (Muted sáng)",
+        "canonical": "#536359",
+        "tonalRamp": ["#1a221d", "#2d3a32", "#44544a", "#536359", "#7b8d82", "#a4b3aa", "#cdd7d1", "#eef2f0"]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Chữ siêu dữ liệu mờ (Faint sáng)",
+        "canonical": "#627168",
+        "tonalRamp": ["#1c231f", "#303b34", "#49574f", "#627168", "#85958c", "#adb9b2", "#d2dad5", "#f0f3f1"]
+      },
+      "dark-shell": {
+        "role": "neutral",
+        "displayName": "Nền khung ngoài (Shell tối)",
+        "canonical": "#171c19",
+        "tonalRamp": ["#0d100e", "#171c19", "#28312c", "#424f47", "#64746b", "#8e9d94", "#bfc9c3", "#eaeeec"]
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Nền vùng làm việc (Canvas tối)",
+        "canonical": "#1b211d",
+        "tonalRamp": ["#0f1310", "#1b211d", "#2e3831", "#49574e", "#6c7c71", "#96a49a", "#c4cec7", "#ecefed"]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Nền bề mặt thẻ (Surface tối)",
+        "canonical": "#222b25",
+        "tonalRamp": ["#121714", "#222b25", "#36443b", "#526559", "#75897d", "#9eb0a5", "#cad5ce", "#edf1ee"]
+      },
+      "dark-secondary": {
+        "role": "neutral",
+        "displayName": "Nền thứ cấp (Đầu bảng & Skeleton tối)",
+        "canonical": "#29352e",
+        "tonalRamp": ["#141b17", "#29352e", "#3d4f44", "#5a7164", "#7d9587", "#a5b9ad", "#cedbd3", "#eef3f0"]
+      },
+      "dark-hover": {
+        "role": "neutral",
+        "displayName": "Nền tương tác rê chuột (Hover tối)",
+        "canonical": "#2d3b33",
+        "tonalRamp": ["#151d19", "#2d3b33", "#41554a", "#5f786a", "#829c8e", "#aabfb3", "#d1ded6", "#eff4f1"]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Đường viền hairline (Tối)",
+        "canonical": "#36443c",
+        "tonalRamp": ["#171e1a", "#27332c", "#36443c", "#52665b", "#758a7e", "#9fb1a7", "#cbd6d0", "#edf2ef"]
+      },
+      "dark-line-strong": {
+        "role": "neutral",
+        "displayName": "Đường viền nhấn (Tối)",
+        "canonical": "#62786a",
+        "tonalRamp": ["#1a221d", "#2e3b33", "#47594e", "#62786a", "#839a8c", "#abbdb2", "#d1dcd5", "#eff3f0"]
+      },
+      "dark-grid": {
+        "role": "neutral",
+        "displayName": "Đường lưới biểu đồ (Tối)",
+        "canonical": "#3a4c42",
+        "tonalRamp": ["#17201b", "#28362e", "#3a4c42", "#566e60", "#799284", "#a3b8ac", "#cddad3", "#eef3f0"]
+      },
+      "dark-text": {
+        "role": "neutral",
+        "displayName": "Chữ chính sáng (Text tối)",
+        "canonical": "#f0f4ee",
+        "tonalRamp": ["#1e231c", "#343c32", "#505c4d", "#727f6f", "#97a394", "#bdc6ba", "#dde3db", "#f0f4ee"]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Chữ thứ cấp (Muted tối)",
+        "canonical": "#bdc9bf",
+        "tonalRamp": ["#1c231d", "#313c33", "#4b5a4e", "#6b7d6f", "#8ea092", "#bdc9bf", "#d7e0d9", "#f0f4f1"]
+      },
+      "dark-faint": {
+        "role": "neutral",
+        "displayName": "Chữ siêu dữ liệu mờ (Faint tối)",
+        "canonical": "#a4b4aa",
+        "tonalRamp": ["#1c231f", "#303c35", "#4a5950", "#697b70", "#8b9e92", "#a4b4aa", "#d3ddd7", "#eff3f0"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display KPI",
+        "purpose": "Chỉ số tổng hợp chủ đạo trong thẻ Xu hướng và thẻ Phân bố rủi ro (40px–46px, tabular-nums)."
+      },
+      "headline": {
+        "displayName": "Page Headline",
+        "purpose": "Tiêu đề chính h1 của từng trang không gian làm việc (33px desktop, 28px mobile)."
+      },
+      "title": {
+        "displayName": "Panel & Dialog Title",
+        "purpose": "Tiêu đề khối biểu đồ, bảng dữ liệu và hộp thoại chức năng (16px–17px)."
+      },
+      "stat": {
+        "displayName": "Financial Stat Readout",
+        "purpose": "Điểm mô hình, chỉ số Altman Z″ và các chỉ tiêu tài chính chính (IBM Plex Mono, 18px–26px, tabular-nums)."
+      },
+      "body": {
+        "displayName": "Base Body",
+        "purpose": "Cỡ chữ gốc toàn ứng dụng cho mô tả, diễn giải mô hình và cảnh báo rủi ro (13px)."
+      },
+      "body-compact": {
+        "displayName": "Compact UI & Table Body",
+        "purpose": "Nội dung ô bảng dữ liệu, liên kết điều hướng thanh bên, nút bấm và ô nhập liệu (12px)."
+      },
+      "label": {
+        "displayName": "Table Header & Micro Label",
+        "purpose": "Tiêu đề cột bảng, nút phân đoạn, huy hiệu rủi ro và nhãn nhóm điều hướng (10px–11px)."
+      },
+      "mono": {
+        "displayName": "Tabular Numeric & Ticker",
+        "purpose": "Mã chứng khoán, cột số căn phải, chênh lệch đpt, trục biểu đồ Recharts và giá trị tooltip."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel-hover",
+        "value": "0 4px 12px color-mix(in srgb, var(--text) 7%, transparent)",
+        "purpose": "Đổ bóng rất nhẹ khi rê chuột trên thiết bị con trỏ chính xác vào .desk-panel."
+      },
+      {
+        "name": "chart-tooltip",
+        "value": "0 6px 16px #0a211a24",
+        "purpose": "Tách hộp tooltip đọc số liệu Recharts nổi trên mặt lưới biểu đồ."
+      },
+      {
+        "name": "workspace-dialog",
+        "value": "0 12px 40px #14291e42",
+        "purpose": "Nâng hộp thoại tìm kiếm doanh nghiệp (Ctrl+K) và hộp thoại thao tác trên nền scrim phẳng."
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion-fast",
+        "value": "120ms",
+        "purpose": "Chuyển đổi màu nền, viền, chữ và vạch nhấn trên nút, liên kết thanh bên, dòng bảng và ô chọn."
+      },
+      {
+        "name": "motion-medium",
+        "value": "180ms",
+        "purpose": "Chuyển đổi màu viền và đổ bóng nhẹ trên .desk-panel khi hover hoặc nhận focus-visible."
+      },
+      {
+        "name": "motion-ease",
+        "value": "cubic-bezier(.2, .75, .25, 1)",
+        "purpose": "Đường cong tốc độ dứt khoát kiểu Operate mode cho mọi chuyển trạng thái UI."
+      },
+      {
+        "name": "recharts-animation",
+        "value": "disabled (isAnimationActive={false})",
+        "purpose": "Tắt hoàn toàn hoạt ảnh vẽ biểu đồ để cập nhật dữ liệu tức thì khi đổi năm, sàn hoặc bộ lọc."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0s / translate: none",
+        "purpose": "Tôn trọng prefers-reduced-motion: reduce, tắt toàn bộ chuyển động và hiệu ứng nhấn."
+      }
+    ],
+    "breakpoints": [
+      { "name": "container-dashboard-stack", "value": "785px (container)" },
+      { "name": "container-analytics-stack", "value": "780px (container)" },
+      { "name": "container-heading-stack", "value": "660px (container)" },
+      { "name": "container-readout-2col", "value": "530px (container)" },
+      { "name": "viewport-mobile-drawer", "value": "900px" },
+      { "name": "viewport-compact", "value": "620px" },
+      { "name": "viewport-sticky-compare", "value": "500px" },
+      { "name": "viewport-xs", "value": "380px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Nút hành động chính cho thao tác dự báo, lưu bộ lọc hoặc xác nhận biểu mẫu.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z\"/></svg>Chạy dự báo</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; background: var(--button-accent, #254f3d); color: var(--on-accent, #f8fcf7); font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 120ms cubic-bezier(.2, .75, .25, 1), translate 120ms cubic-bezier(.2, .75, .25, 1); } .ds-btn-primary:hover { background: var(--button-hover, #1b3e30); } .ds-btn-primary:active { translate: 0 1px; } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #255b44); outline-offset: 3px; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Nút viền thứ cấp cho xuất CSV, thêm vào danh sách theo dõi và thao tác thanh công cụ.",
+      "html": "<button type=\"button\" class=\"ds-btn-outline\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z\"/></svg>Xuất CSV</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 11px; border: 1px solid var(--line, #dfe5dc); border-radius: 8px; background: var(--surface, #ffffff); color: var(--text, #202a24); font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 120ms cubic-bezier(.2, .75, .25, 1), border-color 120ms cubic-bezier(.2, .75, .25, 1), translate 120ms cubic-bezier(.2, .75, .25, 1); } .ds-btn-outline:hover { background: var(--hover, #edf2ea); border-color: var(--line-strong, #a9b8ac); } .ds-btn-outline:active { translate: 0 1px; } .ds-btn-outline:focus-visible { outline: 2px solid var(--accent, #255b44); outline-offset: 3px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-item-active",
+      "description": "Bộ chuyển nhanh giai đoạn (5 năm / 10 năm) hoặc chiều biến động rủi ro trên đầu thẻ.",
+      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Chiều biến động\"><button type=\"button\" aria-pressed=\"true\">Tăng rủi ro</button><button type=\"button\" aria-pressed=\"false\">Giảm rủi ro</button></div>",
+      "css": ".ds-segmented { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line, #dfe5dc); border-radius: 8px; background: var(--canvas, #f8f9f5); font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); } .ds-segmented button { min-height: 28px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: var(--muted, #536359); font-size: 11px; font-weight: 500; cursor: pointer; transition: background-color 120ms cubic-bezier(.2, .75, .25, 1), color 120ms cubic-bezier(.2, .75, .25, 1), translate 120ms cubic-bezier(.2, .75, .25, 1); } .ds-segmented button:hover { background: var(--hover, #edf2ea); color: var(--text, #202a24); } .ds-segmented button[aria-pressed='true'] { background: var(--accent-soft, #e3ede2); color: var(--accent, #255b44); font-weight: 700; } .ds-segmented button:active { translate: 0 1px; } .ds-segmented button:focus-visible { outline: 2px solid var(--accent, #255b44); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "Ô nhập dữ liệu nền canvas dùng trong tìm kiếm doanh nghiệp, lọc tỷ số và nhập báo cáo tài chính.",
+      "html": "<label class=\"ds-field\"><span>Tìm mã hoặc tên doanh nghiệp</span><input class=\"ds-input\" type=\"text\" placeholder=\"Nhập mã hoặc tên doanh nghiệp\" /></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); font-size: 12px; color: var(--muted, #536359); max-width: 280px; } .ds-input { min-height: 37px; padding: 7px 10px; border: 1px solid var(--line, #dfe5dc); border-radius: 7px; background: var(--canvas, #f8f9f5); color: var(--text, #202a24); font-family: inherit; font-size: 12px; caret-color: var(--accent, #255b44); transition: border-color 120ms cubic-bezier(.2, .75, .25, 1); } .ds-input::placeholder { color: var(--faint, #627168); opacity: 1; } .ds-input:hover { border-color: var(--line-strong, #a9b8ac); } .ds-input:focus-visible { border-color: var(--accent, #255b44); outline: 2px solid var(--accent, #255b44); outline-offset: 1px; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link-active",
+      "description": "Mục điều hướng thanh bên với nhãn nhóm 10px và vạch nhấn 2px bên trái ở mục hiện hành.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Điều hướng chính\"><div class=\"ds-nav-label\">Kiệt quệ tài chính (VN)</div><a href=\"#/\" class=\"ds-nav-link\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M112,48H48a8,8,0,0,0-8,8v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V56A8,8,0,0,0,112,48Zm96,0H144a8,8,0,0,0-8,8v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V56A8,8,0,0,0,208,48ZM112,136H48a8,8,0,0,0-8,8v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V144A8,8,0,0,0,112,136Zm96,0H144a8,8,0,0,0-8,8v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V144A8,8,0,0,0,208,136Z\"/></svg><span>Tổng quan</span></a><a href=\"#/screening\" class=\"ds-nav-link\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z\"/></svg><span>Sàng lọc</span></a></nav>",
+      "css": ".ds-nav { display: grid; gap: 3px; width: 212px; padding: 8px; background: var(--shell, #f0f2ec); border-radius: 10px; font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); } .ds-nav-label { padding: 4px 9px; color: var(--faint, #627168); font-size: 10px; font-weight: 600; } .ds-nav-link { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 9px; border-radius: 6px; color: var(--muted, #536359); font-size: 12px; text-decoration: none; transition: background-color 120ms cubic-bezier(.2, .75, .25, 1), color 120ms cubic-bezier(.2, .75, .25, 1); } .ds-nav-link:hover { background: var(--hover, #edf2ea); color: var(--accent, #255b44); } .ds-nav-link[aria-current='page'] { background: var(--accent-soft, #e3ede2); color: var(--accent, #255b44); font-weight: 700; box-shadow: inset 2px 0 var(--accent, #255b44); } .ds-nav-link:focus-visible { outline: 2px solid var(--accent, #255b44); outline-offset: -2px; }"
+    },
+    {
+      "name": "Risk Status Badges",
+      "kind": "chip",
+      "refersTo": "risk-badge-high",
+      "description": "Bộ huy hiệu 3 bậc rủi ro (Thấp / Trung bình / Cao) kèm chấm tròn và viền pha 32% màu chữ.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-risk-badge ds-low\"><i></i>Thấp</span><span class=\"ds-risk-badge ds-medium\"><i></i>Trung bình</span><span class=\"ds-risk-badge ds-high\"><i></i>Cao</span></div>",
+      "css": ".ds-badge-row { display: inline-flex; flex-wrap: wrap; gap: 8px; font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); } .ds-risk-badge { display: inline-flex; align-items: center; gap: 5px; min-height: 21px; padding: 1px 6px; border-radius: 5px; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); font-size: 10px; font-weight: 500; } .ds-risk-badge i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; } .ds-risk-badge.ds-low { color: var(--positive, #2b654b); background: var(--low-soft, #e3f1e8); } .ds-risk-badge.ds-medium { color: var(--risk-medium, #8b5a17); background: var(--medium-soft, #f7edda); } .ds-risk-badge.ds-high { color: var(--negative, #9a3740); background: var(--high-soft, #fae9e8); }"
+    },
+    {
+      "name": "Desk Panel Card",
+      "kind": "card",
+      "refersTo": "desk-panel",
+      "description": "Thẻ nội dung phẳng chuẩn với đường viền hairline 1px, chỉ hiện đổ bóng rất nhẹ khi hover chuột.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-header\"><div><h2>Xu hướng rủi ro cao</h2><p>Tỷ lệ doanh nghiệp rủi ro cao qua các năm tài chính</p></div></header><div class=\"ds-kpi\"><strong>0,0%</strong><span class=\"ds-delta\">0,0 đpt</span></div></section>",
+      "css": ".ds-panel { display: flex; flex-direction: column; gap: 15px; padding: 18px 20px; border: 1px solid var(--line, #dfe5dc); border-radius: 15px; background: var(--surface, #ffffff); color: var(--text, #202a24); font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); transition: border-color 180ms cubic-bezier(.2, .75, .25, 1), box-shadow 180ms cubic-bezier(.2, .75, .25, 1); } .ds-panel:hover { border-color: color-mix(in srgb, var(--accent, #255b44) 34%, var(--line, #dfe5dc)); box-shadow: 0 4px 12px color-mix(in srgb, var(--text, #202a24) 7%, transparent); } .ds-panel-header h2 { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 700; letter-spacing: -0.025em; } .ds-panel-header p { margin: 4px 0 0; font-size: 11px; color: var(--muted, #536359); } .ds-kpi { display: flex; align-items: baseline; gap: 10px; } .ds-kpi strong { font-size: 43px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ds-delta { padding: 3px 6px; border-radius: 5px; background: var(--low-soft, #e3f1e8); color: var(--positive, #2b654b); font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Risk Summary Spotlight Panel",
+      "kind": "custom",
+      "refersTo": "risk-summary-panel",
+      "description": "Thẻ tổng hợp tương phản đảo ngược nền Xanh thông sâu làm điểm neo phân bố rủi ro và độ phủ dữ liệu.",
+      "html": "<section class=\"ds-spotlight\"><h2>Phân bố rủi ro</h2><div class=\"ds-spotlight-num\"><strong>693</strong><span>Doanh nghiệp có dự báo</span></div><div class=\"ds-spotlight-row\"><span><i class=\"ds-dot-high\"></i>Cao</span><b>—</b></div><div class=\"ds-track\"><span class=\"ds-bar-high\"></span></div></section>",
+      "css": ".ds-spotlight { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border: 1px solid #49665a; border-radius: 15px; background: #203d33; color: #f6faf5; font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); max-width: 320px; } .ds-spotlight h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.025em; } .ds-spotlight-num { display: flex; align-items: flex-end; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #49665a; } .ds-spotlight-num strong { font-size: 46px; line-height: 0.95; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ds-spotlight-num span { font-size: 11px; color: #d0e1d5; } .ds-spotlight-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; } .ds-spotlight-row span { display: inline-flex; align-items: center; gap: 7px; } .ds-spotlight-row b { font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace); font-variant-numeric: tabular-nums; } .ds-dot-high { width: 7px; height: 7px; border-radius: 2px; background: #e9a098; display: inline-block; } .ds-track { height: 4px; border-radius: 9999px; background: #315045; overflow: hidden; } .ds-bar-high { display: block; width: 32%; height: 100%; background: #e9a098; }"
+    },
+    {
+      "name": "Financial Data Table",
+      "kind": "custom",
+      "refersTo": "table-body-cell",
+      "description": "Bảng dữ liệu tài chính chuẩn Operate mode với đầu bảng 33px, dòng 49px, cột số căn phải tabular-nums và vạch nhấn trái 2px khi hover.",
+      "html": "<div class=\"ds-table-wrap\"><table class=\"ds-table\"><thead><tr><th>Doanh nghiệp</th><th class=\"ds-num\">Điểm kỳ này</th><th class=\"ds-num\">Thay đổi</th><th>Sàn</th></tr></thead><tbody><tr><td><span class=\"ds-ticker\">MÃ DN</span></td><td class=\"ds-num\"><strong>0,000</strong></td><td class=\"ds-num ds-pos\">0,000</td><td><span class=\"ds-exchange\">HOSE</span></td></tr></tbody></table></div>",
+      "css": ".ds-table-wrap { border: 1px solid var(--line, #dfe5dc); border-radius: 15px; overflow: hidden; background: var(--surface, #ffffff); font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); } .ds-table { width: 100%; border-collapse: collapse; font-size: 12px; } .ds-table thead { background: var(--secondary, #f1f4ee); border-bottom: 1px solid var(--line, #dfe5dc); } .ds-table th { height: 33px; padding: 5px 14px; text-align: left; color: var(--faint, #627168); font-size: 11px; font-weight: 600; } .ds-table td { height: 49px; padding: 7px 14px; color: var(--muted, #536359); transition: background-color 120ms cubic-bezier(.2, .75, .25, 1), box-shadow 120ms cubic-bezier(.2, .75, .25, 1); } .ds-table tbody tr:hover td { background: var(--hover, #edf2ea); } .ds-table tbody tr:hover td:first-child { box-shadow: inset 2px 0 var(--accent, #255b44); } .ds-num { text-align: right; font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace); font-variant-numeric: tabular-nums; } .ds-table strong { color: var(--text, #202a24); } .ds-ticker { font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace); font-weight: 500; color: var(--text, #202a24); } .ds-pos { color: var(--positive, #2b654b); font-weight: 500; } .ds-exchange { display: inline-block; padding: 2px 5px; border: 1px solid var(--line, #dfe5dc); border-radius: 4px; background: var(--canvas, #f8f9f5); font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace); font-size: 10px; color: var(--muted, #536359); }"
+    },
+    {
+      "name": "Chart Tooltip",
+      "kind": "custom",
+      "refersTo": "chart-tooltip",
+      "description": "Hộp đọc giá trị Recharts sắc nét với tiêu đề phân tách và cặp nhãn–giá trị mono căn thẳng hàng.",
+      "html": "<div class=\"ds-tooltip\" role=\"status\"><strong>Năm tài chính</strong><div class=\"ds-tooltip-row\"><span><i class=\"ds-sq\"></i>Tỷ lệ rủi ro cao</span><b>0,0%</b></div><small>— / 693 doanh nghiệp</small></div>",
+      "css": ".ds-tooltip { display: grid; gap: 7px; min-width: 176px; max-width: 230px; padding: 10px 12px; border: 1px solid var(--line-strong, #a9b8ac); border-radius: 8px; background: var(--surface, #ffffff); color: var(--text, #202a24); box-shadow: 0 6px 16px #0a211a24; font-family: var(--font-body, 'Be Vietnam Pro', system-ui, sans-serif); font-size: 12px; } .ds-tooltip strong { padding-bottom: 6px; border-bottom: 1px solid var(--line, #dfe5dc); font-weight: 600; } .ds-tooltip-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted, #536359); } .ds-tooltip-row span { display: inline-flex; align-items: center; gap: 6px; } .ds-sq { width: 7px; height: 7px; border-radius: 2px; background: var(--chart-line, #327454); display: inline-block; } .ds-tooltip b { color: var(--text, #202a24); font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-tooltip small { color: var(--faint, #627168); font-size: 11px; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Credit Ledger",
+    "overview": "RiskDesk được xây dựng theo triết lý Operate mode dành cho chuyên viên phân tích tín dụng và cổ phiếu theo dõi doanh nghiệp niêm yết trên HOSE và HNX. Giao diện vận hành như một sổ cái thẩm định tín dụng trầm tĩnh: ưu tiên tốc độ quét bảng số liệu dày đặc, độ rõ thứ bậc giữa chỉ số tổng hợp với dữ liệu báo cáo tài chính gốc, và sự minh bạch tuyệt đối về ngưỡng cảnh báo cũng như giới hạn proxy kế toán của mô hình.\n\nToàn bộ không gian làm việc đặt trên nền sắc độ trung tính pha xanh xô thơm dịu mắt (chế độ sáng) và xanh than trầm (chế độ tối), kết hợp điểm nhấn Xanh thông đậm có kiểm soát. Hệ thống giữ tính kỷ luật, tinh gọn và tức thì trên nền thành phần shadcn-fintech (@base-ui/react + Tailwind v4 CSS tokens), dùng phông chữ Be Vietnam Pro hiển thị chuẩn dấu tiếng Việt đi kèm IBM Plex Mono với tabular-nums cho toàn bộ con số tài chính và biểu đồ Recharts tắt hoàn toàn hoạt ảnh thừa.\n\nCác yếu tố thẩm mỹ bị bác bỏ dứt khoát gồm: gradient trang trí màu mè, đổ bóng neon, kính mờ (backdrop-filter: blur) che lấp số liệu, hoạt ảnh vẽ biểu đồ làm chậm thao tác tra cứu, và việc pha trộn bảng màu nghiên cứu Phá sản doanh nghiệp US vào hệ màu sản xuất HOSE/HNX. Mọi màu sắc, đường viền và chuyển động chỉ tồn tại để truyền đạt trạng thái hoặc dẫn mắt tới dữ liệu thật.",
+    "keyCharacteristics": [
+      "Bố cục Operate mode phẳng mặc định, phân tầng bằng 4 lớp nền trung tính và đường viền hairline 1px, giữ mật độ bảng biểu và bộ lọc hợp lý cho phiên làm việc kéo dài.",
+      "Hai chế độ Sáng/Tối hoàn chỉnh qua bộ token ngữ nghĩa đồng nhất (:root và :root[data-theme=\"dark\"]), bổ sung thẻ tổng hợp tương phản đảo ngược nền Xanh thông sâu làm điểm neo KPI.",
+      "Kỷ luật chữ số tài chính tuyệt đối: IBM Plex Mono + tabular-nums + chuẩn định dạng số vi-VN (VND/tỷ đồng, điểm phần trăm đpt) cho mọi KPI, cột số, trục biểu đồ và tooltip.",
+      "Biểu đồ Recharts chuẩn hóa trên ChartContainer, tắt hoạt ảnh (isAnimationActive={false}), hỗ trợ điều hướng mũi tên bàn phím, chuyển đổi thông minh chuột/chạm và luôn đi kèm dữ liệu bảng đối chiếu.",
+      "Tách biệt thị giác rạch ròi giữa không gian kiệt quệ tài chính HOSE/HNX (Xanh thông / Hổ phách / Đỏ thẫm) và phân hệ nghiên cứu Phá sản doanh nghiệp US (#0c756e / #9f4d24)."
+    ],
+    "rules": [
+      {
+        "name": "The Reserved Signal Rule",
+        "body": "Màu nhấn Xanh thông và bộ 3 màu rủi ro (Thấp / Trung bình / Cao) chỉ được dùng để mã hóa trạng thái mô hình, biến động số liệu, hành động chính và chuỗi biểu đồ — tối đa ≤10% diện tích màn hình thông thường (ngoại trừ thẻ neo Spotlight); tuyệt đối không phủ màu bão hòa lên trạng thái nghỉ hay trang trí nền.",
+        "section": "colors"
+      },
+      {
+        "name": "The Domain Palette Firewall Rule",
+        "body": "Không gian HOSE/HNX sử dụng độc quyền hệ màu Xanh thông / Hổ phách / Đỏ thẫm (--accent, --risk-*); màn hình nghiên cứu Phá sản doanh nghiệp US (#/bankruptcy) giữ nguyên cặp màu Xanh cổ vịt / Đất nung cháy (--bk-decrease, --bk-increase) để đánh dấu ranh giới dữ liệu dataset_native và không bao giờ dùng chéo sang nhau.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dual-Theme Contrast Rule",
+        "body": "Mọi thành phần giao diện và biểu đồ phải tiêu thụ biến CSS ngữ nghĩa từ :root / :root[data-theme=\"dark\"] (hoặc mapping @theme inline của Tailwind v4); không hardcode mã màu trần trong JSX/Recharts khiến chế độ tối bị mất tương phản hoặc chói gắt.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Mọi con số tài chính — điểm dự báo, tỷ lệ phần trăm, chênh lệch đpt, số tiền VND/tỷ đồng, số lượng doanh nghiệp, mã chứng khoán, trục biểu đồ, tooltip và ô nhập số liệu — bắt buộc bật font-variant-numeric: tabular-nums và ưu tiên IBM Plex Mono; mọi cột số trong bảng phải gắn lớp .numeric căn phải (text-align: right).",
+        "section": "typography"
+      },
+      {
+        "name": "The Vietnamese Number & Diacritic Discipline Rule",
+        "body": "Toàn bộ giao diện và định dạng số tuân thủ chuẩn vi-VN (Intl.NumberFormat('vi-VN') — dấu chấm hàng nghìn, dấu phẩy thập phân, dấu trừ toán học − cho biến động âm, đơn vị tỷ đồng / VND cho HOSE/HNX, đpt cho chênh lệch phần trăm, <0,001 / >0,999 cho biên điểm). Không dùng cỡ chữ clamp() cho tiêu đề hay nhãn trong không gian làm việc Operate mode.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Mọi thẻ nội dung, bảng dữ liệu và thanh công cụ đều phẳng hoàn toàn ở trạng thái nghỉ (box-shadow: none); ranh giới khối được xác lập bằng chênh lệch sắc độ nền và đường viền 1px solid var(--line), chỉ dùng đổ bóng cho phản hồi hover trên con trỏ chính xác hoặc lớp nổi (tooltip, dialog).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Crisp Scrim Rule",
+        "body": "Lớp phủ hộp thoại (#14211ace) và ngăn kéo di động (#131d1870) luôn tắt backdrop-filter để chữ số phía dưới không bị nhòe gây nặng khung hình và giữ tốc độ phản hồi tức thì.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do giữ mọi giá trị KPI, tỷ lệ phần trăm, điểm dự báo, chênh lệch đpt, tiền VND/tỷ đồng, cột số bảng và nhãn trục biểu đồ ở IBM Plex Mono với font-variant-numeric: tabular-nums và định dạng vi-VN.",
+      "Do sử dụng đúng bộ token ngữ nghĩa CSS (--shell, --canvas, --surface, --secondary, --line, --text, --muted, --accent, --risk-*) để cả chế độ Sáng và Tối tự động đạt chuẩn tương phản.",
+      "Do đặt isAnimationActive={false}, tắt axisLine/tickLine, bật accessibilityLayer và nối useChartPointer trên mọi biểu đồ Recharts mới bọc trong ChartContainer.",
+      "Do luôn ghép màu sắc trạng thái với dấu hiệu không phụ thuộc màu (chấm tròn + chữ nhãn trong RiskBadge, mũi tên + dấu +/− trong Delta, đường nét đứt kèm chú thích ngưỡng) và cung cấp bảng hoặc phần mở rộng <details> đối chiếu số liệu thật.",
+      "Do duy trì nền phẳng với viền 1px solid var(--line) ở trạng thái nghỉ và dùng Container Queries trên #workspace-main để bố cục tự thích ứng khi thu gọn thanh bên (Ctrl+B).",
+      "Do giữ ranh giới thị giác và thông điệp rõ ràng giữa phân hệ HOSE/HNX (Xanh thông / Hổ phách / Đỏ thẫm) với màn hình nghiên cứu Phá sản doanh nghiệp US (Xanh cổ vịt #0c756e / Đất nung cháy #9f4d24), luôn giữ nguyên ngưỡng và cảnh báo giới hạn mô hình."
+    ],
+    "donts": [
+      "Don't thêm gradient trang trí màu mè, phát sáng neon, đổ bóng nặng ở trạng thái nghỉ hay backdrop-filter: blur lên thẻ, thanh điều hướng hoặc lớp phủ hộp thoại.",
+      "Don't bật hoạt ảnh vẽ biểu đồ Recharts hay thêm hiệu ứng chuyển cảnh trình diễn vượt quá 180ms làm gián đoạn thao tác sàng lọc dữ liệu của chuyên viên.",
+      "Don't căn trái cột số trong bảng, bỏ tabular-nums, dùng cỡ chữ clamp() cho tiêu đề/nhãn trong workspace, hay dùng dấu phẩy hàng nghìn / dấu chấm thập phân kiểu tiếng Anh.",
+      "Don't hardcode mã màu trần trong component React hoặc cấu hình Recharts khiến chế độ tối bị gãy tương phản, và không trộn cặp màu nghiên cứu Phá sản US vào các màn hình HOSE/HNX.",
+      "Don't sao chép các ngoại lệ cũ từ bankruptcy.css / bankruptcy-charts.tsx (radial-gradient nền chào mừng, bóng nghỉ .bk-card, ResponsiveContainer rời ngoài ChartContainer) sang bất kỳ màn hình mới nào.",
+      "Don't vẽ biểu đồ, thẻ KPI hay chuỗi mẫu bằng dữ liệu giả hoặc che giấu trạng thái thiếu dữ liệu (—, Thiếu dữ liệu) nhằm làm giao diện trông \"đầy đặn\" hơn."
+    ]
+  }
+}

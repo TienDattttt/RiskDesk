@@ -32,6 +32,9 @@ class Alert(Base):
             "ux_alerts_batch_rule_company", "batch_id", "rule_id", "company_id", unique=True,
             mssql_where=text("batch_id IS NOT NULL"), sqlite_where=text("batch_id IS NOT NULL"),
         ),
+        Index("ix_alerts_inbox", "rule_id", "triggered_at"),
+        Index("ix_alerts_assignee", "assigned_to", "triggered_at"),
+        Index("ix_alerts_company", "company_id"),
     )
 
     id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -41,6 +44,7 @@ class Alert(Base):
     severity: Mapped[str] = mapped_column(NVARCHAR(20))
     payload: Mapped[str] = mapped_column(NVARCHAR())
     batch_id: Mapped[str | None] = mapped_column(NVARCHAR(36))
+    trigger_fingerprint: Mapped[str | None] = mapped_column(NVARCHAR(128))
     is_read: Mapped[bool] = mapped_column(BOOLEAN, server_default=false())
     assigned_to: Mapped[int | None] = mapped_column(ForeignKey(User.id))
     acknowledged_by: Mapped[int | None] = mapped_column(ForeignKey(User.id))

@@ -1,21 +1,21 @@
-from typing import Annotated
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, StringConstraints, model_validator
 
 from app.api.date_range import DateRange
-from app.modules.users.schemas import Email, Name, Password, Role
+from app.modules.users.schemas import Email, Name, Role
 from app.modules.watchlist.schemas import MAX_SQL_ID, UtcTimestamp
 
 
 AuditLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+DeliveryChannel = Literal["email", "manual_link"]
 
 
 class UserCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: Email
-    password: Password
     role: Role
     full_name: Name | None = None
 
@@ -23,7 +23,14 @@ class UserCreate(BaseModel):
 class UserPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    role: Role
+    role: Role | None = None
+    full_name: Name | None = None
+
+    @model_validator(mode="after")
+    def require_at_least_one_field(self) -> Self:
+        if self.role is None and self.full_name is None:
+            raise ValueError("Provide at least one field to update")
+        return self
 
 
 class UserSummary(BaseModel):
@@ -32,9 +39,24 @@ class UserSummary(BaseModel):
     id: int
     email: str
     full_name: str
-    role: str
+    role: Role
     is_active: bool
+    password_set: bool
     created_at: UtcTimestamp
+
+
+class UserProvisioned(UserSummary):
+    invite_token: str | None = None
+    invite_expires_at: UtcTimestamp
+    invite_delivery: DeliveryChannel
+
+
+class ResetLinkResponse(BaseModel):
+    user_id: int
+    email: str
+    reset_token: str | None = None
+    expires_at: UtcTimestamp
+    delivery: DeliveryChannel
 
 
 class AuditFilters(DateRange):
@@ -68,6 +90,7 @@ class AuditPage(BaseModel):
 class ModelVersionSummary(BaseModel):
     id: int
     version: str
+    model_family: str = "vn_distress"
     stage: str
     metrics: JsonValue
     feature_names: JsonValue
@@ -75,7 +98,15 @@ class ModelVersionSummary(BaseModel):
     trained_at: UtcTimestamp
     promoted_at: UtcTimestamp | None
     promoted_by: int | None
-    artifact_sha256: str | None
+    artifact_sha256: str
+    rolled_back_at: UtcTimestamp | None = None
+    rollback_target_version: str | None = None
+
+
+class RollbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    target_version_id: int | None = Field(default=None, strict=True, ge=1, le=MAX_SQL_ID)
 
 
 class BatchScoringRequest(BaseModel):

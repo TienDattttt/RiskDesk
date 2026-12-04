@@ -31,11 +31,15 @@ test('comma CSV honors quoted decimals and refuses duplicate or unmatched rows',
 test('statement amount rejects ambiguity and distinguishes missing data from zero', () => {
   assert.equal(parseStatementAmount(''), null)
   assert.equal(parseStatementAmount('0'), 0)
-  assert.equal(parseStatementAmount('12.5'), 12.5)
-  assert.equal(parseStatementAmount('0.120'), 0.12)
+  assert.equal(parseStatementAmount('1.500'), 1500)
+  assert.equal(parseStatementAmount('12.345.678,5'), 12345678.5)
+  assert.equal(parseStatementAmount('(2.500,5)'), -2500.5)
+  assert.equal(parseStatementAmount('-0,5'), -0.5)
+  assert.equal(parseStatementAmount('0,500'), 0.5)
   assert.equal(parseStatementAmount('2.500'), 2500)
-  assert.ok(Number.isNaN(parseStatementAmount('12.345.6')))
-  assert.ok(Number.isNaN(parseStatementAmount('12 triệu')))
+  for (const invalid of ['0.500', '1.50', '1000.500', '(2.50)', '1.2345', '1.23.456', '12.5', '0.120', '12.345.6', '12 triệu']) {
+    assert.ok(Number.isNaN(parseStatementAmount(invalid)), invalid)
+  }
 })
 
 test('company ratio JSON preserves an explicit fiscal year and supports unlabeled legacy maps', () => {

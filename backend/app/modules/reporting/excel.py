@@ -35,6 +35,9 @@ def write_workbook(
                 value = INVALID_XML_CHARACTERS.sub("\ufffd", value)
                 cell = sheet.cell(row_number, index + 1, value)
                 cell.data_type = "s"
+                cell.number_format = "@"
+                if value and value[0] in ("=", "+", "-", "@", "\t", "\r", "\n"):
+                    cell.quotePrefix = True
                 cell.alignment = wrap
                 length = max(map(len, cell.value.splitlines()), default=0)
             else:

@@ -2,7 +2,7 @@ from functools import partial
 from re import fullmatch
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, SecretStr, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, SecretStr, StringConstraints
 
 from app.modules.watchlist.schemas import validate_nvarchar
 
@@ -27,8 +27,17 @@ def validate_password(value: SecretStr) -> SecretStr:
         size = len(password.encode("utf-8"))
     except UnicodeEncodeError as exc:
         raise ValueError("Password must contain valid Unicode") from exc
-    if not 1 <= size <= 72 or "\x00" in password:
-        raise ValueError("Password must contain 1 to 72 UTF-8 bytes and no null character")
+    if (
+        len(password) < 8
+        or not 8 <= size <= 72
+        or "\x00" in password
+        or not password.strip()
+        or len(set(password)) < 2
+    ):
+        raise ValueError(
+            "Password must contain at least 8 characters (8 to 72 UTF-8 bytes), "
+            "at least 2 distinct characters, be nonblank, and contain no null character"
+        )
     return value
 
 
@@ -36,3 +45,26 @@ Email = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255), AfterValidator(normalize_email),
 ]
 Password = Annotated[SecretStr, AfterValidator(validate_password)]
+
+
+class UserInfo(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    full_name: str
+    role: Role
+
+
+class ProfilePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: Name
+
+
+class AssignableUser(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    role: Role

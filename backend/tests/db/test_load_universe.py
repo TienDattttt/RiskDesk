@@ -2,17 +2,17 @@ import json
 
 import pandas as pd
 import pytest
-from sqlalchemy import create_engine, insert, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import load_universe
+from app.db.base import Base
 from app.modules.companies.models import Company, FinancialFeature
-from app.modules.inference.loader import load_model
+from app.modules.inference.loader import load_bootstrap_model
 from app.modules.scores.models import Score
 
 
 def test_read_universe_imports_annual_reported_values(tmp_path, model_file):
-    pytest.importorskip("pyarrow")
     statements = {
         "balance_sheet": [
             ("AAA", 2023, "HNX", "bs_lai_chua_phan_phoi", -12),
@@ -22,6 +22,7 @@ def test_read_universe_imports_annual_reported_values(tmp_path, model_file):
             ("AAA", 2023, "HNX", "bs_no_dai_han", 30),
             ("AAA", 2023, "HNX", "bs_hang_ton_kho_rong_746c904f", 18),
             ("AAA", 2023, "HNX", "bs_hang_ton_kho_rong_fd969671", 17),
+            ("AAA", 2023, "HNX", "bs_loi_ich_cua_co_dong_thieu_so", 9),
             ("AAA", 2024, "HSX", "bs_tong_tai_san", 100),
             ("AAA", 2024, "HSX", "bs_lnst_chua_phan_phoi_ky_nay", 20),
             ("AAA", 2024, "HSX", "bs_tien_va_tuong_duong_tien", 0),
@@ -72,7 +73,7 @@ def test_read_universe_imports_annual_reported_values(tmp_path, model_file):
     scoring_csv = tmp_path / "scoring.csv"
     scoring_csv.write_text("ticker,year,leverage,liquidity\nAAA,2023,0.8,1.0\n", encoding="utf-8")
 
-    universe = load_universe.read_universe(tmp_path, scoring_csv, load_model(model_file))
+    universe = load_universe.read_universe(tmp_path, scoring_csv, load_bootstrap_model(model_file))
 
     assert universe.companies["AAA"] == "HOSE"
     assert universe.features["AAA", 2023] == {
@@ -82,11 +83,12 @@ def test_read_universe_imports_annual_reported_values(tmp_path, model_file):
             "exchange": "HNX", "entity_type": "non_financial", "retained_earnings": -12, "ebit": -6,
             "revenue": 55, "net_income": -3, "current_assets": 45, "current_liabilities": 50,
             "cfo": 22, "cfi": -12, "cff": 0, "long_term_liabilities": 30,
+            "separate_noncontrolling_interest": 9,
             "cost_of_sales": -36, "gross_profit": 19, "interest_expense": 0, "ending_cash": 17,
         },
     }
     assert universe.features["AAA", 2024] == {
-        "total_assets": 100, "reported_ratios": {"cash_to_assets": 0, "interest_to_assets": 0.05}, "reported_financials": {
+        "total_assets": 100, "reported_financials": {
             "exchange": "HOSE", "entity_type": "unknown", "total_assets": 100, "cash": 0,
             "pretax_income": 150, "interest_expense": -5,
         },
@@ -96,7 +98,9 @@ def test_read_universe_imports_annual_reported_values(tmp_path, model_file):
         "revenue": 60, "net_income": 13, "cfo": -26,
     }
     assert universe.features["SEC", 2024]["total_assets"] == 300
-    assert universe.features["SEC", 2024]["reported_ratios"]["roa"] == 13 / 300
+    assert "reported_ratios" not in universe.features["SEC", 2024]
+    assert "reported_ratios" not in universe.features["BANK", 2024]
+    assert "reported_ratios" not in universe.features["INS", 2024]
     assert "roa" not in universe.features["SEC", 2024]
     assert universe.features["BANK", 2024]["reported_financials"] == {
         "exchange": "HOSE", "entity_type": "bank", "liabilities": 80, "equity": 40,
@@ -111,35 +115,28 @@ def test_read_universe_imports_annual_reported_values(tmp_path, model_file):
     assert set(universe.scores) == {("AAA", 2023)}
 
 
-def test_store_universe_updates_reported_values_without_overwriting_scores_or_ratios(monkeypatch, model_file):
-    engine = create_engine("sqlite://")
-    monkeypatch.setattr(load_universe, "acquire_transaction_lock", lambda _session, _resource: True)
-    with engine.begin() as connection:
-        connection.exec_driver_sql(
-            "CREATE TABLE companies (id INTEGER PRIMARY KEY, ticker TEXT, exchange TEXT, name TEXT,"
-            " created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
-        )
-        connection.exec_driver_sql(
-            "CREATE TABLE financial_features (id INTEGER PRIMARY KEY, company_id INTEGER, fiscal_year INTEGER,"
-            " feature_data TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
-        )
-        connection.exec_driver_sql(
-            "CREATE TABLE scores (id INTEGER PRIMARY KEY, company_id INTEGER, fiscal_year INTEGER,"
-            " score REAL, threshold REAL, prediction BOOLEAN, model_version TEXT, breakdown TEXT,"
-            " scored_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
-        )
-        connection.execute(insert(Company), {"id": 1, "ticker": "AAA", "exchange": "HOSE", "name": "AAA"})
-        connection.execute(insert(FinancialFeature), [
-            {"company_id": 1, "fiscal_year": 2022, "feature_data": json.dumps({"leverage": 0.85})},
-            {
-                "company_id": 1, "fiscal_year": 2023,
-                "feature_data": json.dumps({"leverage": 0.91, "reported_financials": {"ebit": 120}}),
-            },
+@pytest.fixture
+def universe_database(database):
+    tables = [Company.__table__, FinancialFeature.__table__, Score.__table__]
+    Base.metadata.create_all(database, tables=tables)
+    try:
+        yield database
+    finally:
+        Base.metadata.drop_all(database, tables=tables)
+
+
+def test_store_universe_updates_reported_values_without_overwriting_scores_or_ratios(universe_database, model_file):
+    with Session(universe_database) as session, session.begin():
+        company = Company(ticker="AAA", exchange="HOSE", name="AAA")
+        session.add(company)
+        session.flush()
+        session.add_all([
+            FinancialFeature(company_id=company.id, fiscal_year=2022, feature_data='{"leverage": 0.85}'),
+            FinancialFeature(company_id=company.id, fiscal_year=2023,
+                             feature_data='{"leverage": 0.91, "reported_financials": {"ebit": 120}}'),
+            Score(company_id=company.id, fiscal_year=2023, score=0.75, threshold=0.7,
+                  prediction=True, model_version="test-v1"),
         ])
-        connection.execute(insert(Score), {
-            "company_id": 1, "fiscal_year": 2023, "score": 0.75, "threshold": 0.7,
-            "prediction": True, "model_version": "test-v1",
-        })
 
     reported = {"exchange": "HNX", "entity_type": "non_financial", "net_income": -5}
     universe = load_universe.Universe(
@@ -149,15 +146,15 @@ def test_store_universe_updates_reported_values_without_overwriting_scores_or_ra
             ("AAA", 2024): {"reported_financials": {"exchange": "HOSE", "entity_type": "unknown"}},
         }, {("AAA", 2023): 0.31},
     )
-    model = load_model(model_file)
+    model = load_bootstrap_model(model_file)
 
-    assert load_universe.store_universe(engine, universe, model) == {
+    assert load_universe.store_universe(universe_database, universe, model) == {
         "companies": 1, "financial_features": 1, "enriched_features": 2, "scores": 0,
     }
-    assert load_universe.store_universe(engine, universe, model) == {
+    assert load_universe.store_universe(universe_database, universe, model) == {
         "companies": 0, "financial_features": 0, "enriched_features": 0, "scores": 0,
     }
-    with Session(engine) as session:
+    with Session(universe_database) as session:
         features = dict(session.execute(select(FinancialFeature.fiscal_year, FinancialFeature.feature_data)).tuples().all())
         assert json.loads(features[2022]) == {
             "leverage": 0.85, "reported_financials": {"exchange": "HNX", "entity_type": "unknown"},
@@ -170,4 +167,3 @@ def test_store_universe_updates_reported_values_without_overwriting_scores_or_ra
         assert session.execute(select(Company.exchange, Company.name).where(Company.ticker == "AAM")).one() == (
             "HOSE", "Công ty Cổ phần Thủy sản Mekong",
         )
-    engine.dispose()

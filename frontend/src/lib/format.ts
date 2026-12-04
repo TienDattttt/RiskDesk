@@ -1,22 +1,97 @@
 const integer = new Intl.NumberFormat('vi-VN')
 const decimal = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const scoreDecimal = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 const ratio = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 })
 const compactAmount = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
 
-export const count = (value: number) => integer.format(value)
-export const percent = (value: number | null | undefined) => value == null ? '—' : decimal.format(value) + '%'
-export function score(value: number | null | undefined) {
-  if (value == null) return '—'
-  if (value > 0 && value < 0.0005) return '<0,1%'
-  if (value >= 0.9995 && value < 1) return '>99,9%'
-  return percent(value * 100)
+export function count(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const rounded = Math.round(value)
+  if (rounded === 0) return integer.format(0)
+  return (rounded < 0 ? '−' : '') + integer.format(Math.abs(rounded))
 }
-export const number = (value: number | null | undefined) => value == null ? '—' : ratio.format(value)
-export const billions = (value: number | null | undefined) => value == null ? '—' : compactAmount.format(value / 1e9)
-export const date = (value: string | null | undefined) => value ? dateTime.format(new Date(value)) : '—'
-export const signed = (value: number, render: (value: number) => string = number) => (value > 0 ? '+' : value < 0 ? '−' : '') + render(Math.abs(value))
-export const points = (value: number) => signed(value, item => decimal.format(item)) + ' đpt'
+
+export function percent(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const rounded = Math.round(value * 10) / 10
+  if (rounded === 0) return decimal.format(0) + '%'
+  return (rounded < 0 ? '−' : '') + decimal.format(Math.abs(rounded)) + '%'
+}
+
+export function score(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const safe = value === 0 ? 0 : value
+  if (safe < 0) {
+    const abs = Math.abs(safe)
+    if (abs < 0.0005) return '−<0,001'
+    return '−' + scoreDecimal.format(abs)
+  }
+  if (safe > 0 && safe < 0.0005) return '<0,001'
+  if (safe >= 0.9995 && safe < 1) return '>0,999'
+  return scoreDecimal.format(safe)
+}
+
+export function deltaScore(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  if (value === 0) return scoreDecimal.format(0)
+  const abs = Math.abs(value)
+  if (abs < 0.0005) return (value > 0 ? '+<0,001' : '−<0,001')
+  return (value > 0 ? '+' : '−') + scoreDecimal.format(abs)
+}
+
+export function number(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const rounded = Math.round(value * 1e4) / 1e4
+  if (rounded === 0) return ratio.format(0)
+  return (rounded < 0 ? '−' : '') + ratio.format(Math.abs(rounded))
+}
+
+export function billions(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const rounded = Math.round((value / 1e9) * 100) / 100
+  if (rounded === 0) return compactAmount.format(0)
+  return (rounded < 0 ? '−' : '') + compactAmount.format(Math.abs(rounded))
+}
+
+export function date(value: string | null | undefined) {
+  if (!value) return '—'
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? '—' : dateTime.format(parsed)
+}
+
+export function signed(value: number | null | undefined, render: (value: number) => string = number) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const formatted = render(Math.abs(value))
+  if (/^0(?:[.,]0+)?$/.test(formatted)) return formatted
+  return (value > 0 ? '+' : value < 0 ? '−' : '') + formatted
+}
+
+export function points(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const rounded = Math.round(value * 10) / 10
+  if (rounded === 0) return decimal.format(0) + ' đpt'
+  return (rounded > 0 ? '+' : '−') + decimal.format(Math.abs(rounded)) + ' đpt'
+}
+
+export function formatRatioWithUnit(value: number | null | undefined, unit: string): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  return unit === '%' ? percent(value * 100) : number(value) + (unit ? ' ' + unit : '')
+}
+
+export function formatSignedRatioDelta(value: number | null | undefined, unit: string): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  if (unit === '%') return signed(value * 100, item => decimal.format(item)) + ' đpt'
+  return signed(value, number) + (unit ? ' ' + unit : '')
+}
+
+export function formatDistanceToThreshold(value: number, threshold: number): string {
+  if (!Number.isFinite(value) || !Number.isFinite(threshold)) return '—'
+  const diff = value - threshold
+  if (Math.abs(diff) < 1e-12) return 'Đúng bằng ngưỡng cảnh báo'
+  const abs = Math.abs(diff)
+  return (diff > 0 ? 'Vượt ngưỡng ' : 'Thấp hơn ngưỡng ') + score(abs) + ' điểm'
+}
 
 export const labels: Record<string, string> = {
   debt_to_assets: 'Nợ / Tổng tài sản', equity_to_assets: 'Vốn chủ sở hữu / Tổng tài sản',
@@ -28,11 +103,12 @@ export const labels: Record<string, string> = {
   small: 'Nhỏ', medium: 'Trung bình', large: 'Lớn',
   info: 'Thông tin', warning: 'Cảnh báo', critical: 'Nghiêm trọng',
   new: 'Mới', under_review: 'Đang xem xét', resolved: 'Đã xử lý', monitoring: 'Đang theo dõi',
-  company: 'Hồ sơ doanh nghiệp', watchlist: 'Danh sách theo dõi', screening: 'Kết quả sàng lọc',
+  company: 'Hồ sơ doanh nghiệp', watchlist: 'Danh sách theo dõi', screening: 'Kết quả sàng lọc', bankruptcy: 'Phá sản US',
   admin: 'Quản trị viên', analyst: 'Chuyên viên', viewer: 'Người xem',
 }
 
 export function metricLabel(key: string): string {
+  if (key.startsWith('missingindicator_')) return 'Thiếu dữ liệu: ' + metricLabel(key.slice('missingindicator_'.length))
   if (key.endsWith('_lag1')) return metricLabel(key.slice(0, -5)) + ' (năm trước)'
   return labels[key] ?? key
 }

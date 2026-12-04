@@ -11,6 +11,7 @@ x-runtime-env: &runtime-env
   REDIS_URL: ${REDIS_URL:?Set REDIS_URL or run the local launcher}
   JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET or run the local launcher}
   CORS_ORIGINS: '${CORS_ORIGINS:-[]}'
+  TRUSTED_PROXIES: '${TRUSTED_PROXIES:-[]}'
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   REPORTS_RETENTION_DAYS: ${REPORTS_RETENTION_DAYS:-30}
   MODEL_PATH: /app/release/runtime/financial_distress_model.joblib

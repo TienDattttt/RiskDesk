@@ -1,18 +1,3 @@
-.analytics {
-  --chart-blue: #386b95;
-  --chart-amber: #945d1c;
-  --chart-guide: #728779;
-  --chart-hover: color-mix(in srgb, var(--accent) 11%, transparent);
-  --heat-color: #bc5a4d;
-}
-
-:root[data-theme="dark"] .analytics {
-  --chart-blue: #91badc;
-  --chart-amber: #e5be7e;
-  --chart-guide: #85998d;
-  --heat-color: #9c4a43;
-}
-
 .analytics-toolbar, .analytics-controls { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 .analytics-toolbar { justify-content: space-between; }
 .dashboard-analysis-links { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
@@ -23,9 +8,6 @@
 .analytics .panel-header { flex-wrap: wrap; }
 .analytics-plot { width: 100%; height: 235px; min-width: 0; aspect-ratio: auto; }
 .analytics-main-panel .analytics-plot { height: 245px; }
-.analytics-plot .recharts-cartesian-axis-tick text { fill: var(--faint); }
-.analytics-plot [cursor="pointer"] { cursor: pointer; }
-.analytics-plot .recharts-active-dot, .analytics-plot .recharts-tooltip-cursor { pointer-events: none; }
 .analytics-tooltip > span > span { display: flex; gap: 5px; align-items: center; min-width: 0; }
 .analytics-tooltip > span > b { text-align: right; }
 .analytics-tooltip i, .series-legend i { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; }
@@ -35,7 +17,7 @@
 .coverage-readout, .financial-readout { display: grid; gap: 12px; margin: 0; }
 .coverage-readout > div { display: grid; gap: 4px; padding-block: 2px 12px; border-bottom: 1px solid var(--line); }
 .coverage-readout dt, .financial-readout dt { color: var(--muted); font-size: 11px; }
-.coverage-readout dd, .financial-readout dd { margin: 0; color: var(--text); font-weight: 600; line-height: 1.28; font-variant-numeric: tabular-nums; }
+.coverage-readout dd, .financial-readout dd { margin: 0; color: var(--text); font-family: var(--font-mono); font-weight: 500; line-height: 1.28; font-variant-numeric: tabular-nums; }
 .coverage-readout dd { font-size: 22px; }
 .coverage-readout > div:first-child dd { font-size: 40px; letter-spacing: -.035em; }
 .coverage-readout dd span { color: var(--muted); font-size: 11px; font-weight: 400; }
@@ -57,8 +39,8 @@
 .heatmap-cell { border: 1px solid transparent; transition: border-color 150ms, filter 150ms, transform 150ms; }
 .heatmap-cell:hover { border-color: var(--line-strong); filter: saturate(1.2); transform: translateY(-1px); }
 .heatmap-cell[data-active="true"] { border-color: var(--accent); }
-.heatmap-cell strong { font: 500 12px/1.2 var(--font-mono); color: var(--text); }
-.heatmap-cell small { font-size: 9px; color: var(--text); }
+.heatmap-cell strong { font: 500 12px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); }
+.heatmap-cell small { font: 400 10px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); }
 .heatmap-empty { color: var(--faint); background: var(--secondary); }
 
 .analytics-company-search { align-items: stretch; }

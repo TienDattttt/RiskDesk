@@ -17,15 +17,16 @@ import httpx
 import pandas as pd
 from openpyxl import load_workbook
 from pypdf import PdfReader
+from pydantic import ValidationError
 from redis import Redis
 from sqlalchemy import text
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.db.create_admin import create_admin
 from app.db.install_release import SCORING_CSV, STATEMENTS
 from app.db.session import create_database_engine
 from app.modules.auth.schemas import RegistrationRequest
-from app.modules.inference.loader import load_model
+from app.modules.inference.loader import expected_model_sha256, load_bootstrap_model
 from app.modules.inference.schemas import AnnualStatement
 from app.modules.portfolio.service import CACHE_GENERATION_KEY
 from app.workers.celery_app import CLEANUP_OLD_REPORTS, RUN_BATCH_SCORING, create_celery_app
@@ -67,12 +68,14 @@ class Http:
 
 def register_alternate():
     artifact = VALIDATION / "alternate-model.joblib"
+    digest = expected_model_sha256(artifact)
+    assert sha256(artifact.read_bytes()).hexdigest() == digest
     result = subprocess.run(
         [sys.executable, "/app/scripts/register_model.py", "--model", str(artifact),
          "--metadata", str(VALIDATION / "alternate-run.json")],
         check=True, capture_output=True, text=True,
     )
-    return json.loads(result.stdout), sha256(artifact.read_bytes()).hexdigest()
+    return json.loads(result.stdout), digest
 
 
 def wait_for_job(http, task, admin, expected="SUCCESS"):
@@ -114,7 +117,7 @@ def verify_import(engine, model, scoring_csv):
         years = dict(connection.execute(text(
             "SELECT fiscal_year, COUNT(*) FROM financial_features GROUP BY fiscal_year"
         )).tuples().all())
-    assert revision == "0007", revision
+    assert revision == "0009", revision
     assert len(companies) == 693 and features == 9895 and len(rows) == len(expected) == 8984
     assert all(name.strip() and name.strip().upper() != ticker for ticker, name in companies.items())
     assert companies["AAA"] == "Công ty Cổ phần Nhựa An Phát Xanh"
@@ -189,9 +192,28 @@ def verify_auth(http, password):
     http.call("POST", f"{API}/auth/login", status=401, json={"email": ADMIN_EMAIL, "password": "invalid"})
     admin = http.login(ADMIN_EMAIL, password)
     analysts_email = "release-analyst@example.test"
-    http.json("POST", f"{API}/admin/users", token=admin, status=201, json={
+    http.call("POST", f"{API}/admin/users", token=admin, status=422, json={
         "email": analysts_email, "password": password, "role": "analyst",
     })
+    provisioned = http.json("POST", f"{API}/admin/users", token=admin, status=201, json={
+        "email": analysts_email, "role": "analyst", "full_name": "Release Analyst",
+    })
+    assert provisioned["password_set"] is False and provisioned["invite_token"]
+    http.call("POST", f"{API}/auth/login", status=401, json={"email": analysts_email, "password": password})
+    reissued = http.json("POST", f"{API}/admin/users/{provisioned['id']}/reissue-invite", token=admin,
+                         path=f"{API}/admin/users/{{id}}/reissue-invite")
+    assert reissued["invite_token"] and reissued["invite_token"] != provisioned["invite_token"]
+    http.call("POST", f"{API}/auth/activate-invite", status=400, json={
+        "token": provisioned["invite_token"], "new_password": password,
+    })
+    activated_analyst = http.json("POST", f"{API}/auth/activate-invite", status=200, json={
+        "token": reissued["invite_token"], "new_password": password,
+    })
+    assert activated_analyst["user_info"]["role"] == "analyst"
+    updated_me = http.json("PATCH", f"{API}/users/me", token=activated_analyst["access_token"],
+                           json={"full_name": "Release Analyst Verified"})
+    assert updated_me["full_name"] == "Release Analyst Verified"
+
     registration = f"{API}/auth/register"
     assert http.json("GET", registration) == {"enabled": True}
     credentials = {"email": f"viewer-{token_hex(6)}@example.test", "password": token_hex(18), "full_name": "Độc giả"}
@@ -202,7 +224,7 @@ def verify_auth(http, password):
     http.call("POST", registration, status=409, json=credentials)
     assert http.json("GET", f"{API}/auth/me", token=http.login(credentials["email"], credentials["password"])) == registered_viewer["user_info"]
     tokens = {
-        "admin": admin, "analyst": http.login(analysts_email, password), "viewer": registered_viewer["access_token"],
+        "admin": admin, "analyst": activated_analyst["access_token"], "viewer": registered_viewer["access_token"],
     }
     ids = {}
     for role, token in tokens.items():
@@ -230,10 +252,11 @@ def verify_inference(http, frame, model, analyst, year):
         assert isclose(result["score"], proba, rel_tol=1e-11)
         assert result["prediction"] == (proba >= model.threshold)
         assert result["threshold_used"] == model.threshold and result["model_version"] == info["model_version"]
-        assert [entry["feature"] for entry in result["feature_contributions"]] == list(model.explainer.feature_names)
+        expected_features = [name for name in model.explainer.feature_names if not name.startswith("missingindicator_")]
+        assert [entry["feature"] for entry in result["feature_contributions"]] == expected_features
     assert http.json("POST", f"{base}/predict", token=analyst, json=requests[0]) == results[0]
     http.call("POST", f"{base}/predict", token=analyst, status=422, json={"features": {}})
-    http.call("POST", f"{base}/predict/batch", token=analyst, status=400, json=[])
+    http.call("POST", f"{base}/predict/batch", token=analyst, status=422, json=[])
     return requests[0]
 
 
@@ -274,6 +297,7 @@ def verify_companies_portfolio(http, viewer, year, stock):
                           path=f"{companies}/{{ticker}}/score-breakdown", params={"year": year})
     values = [abs(row["contribution"]) for row in breakdown["contributions"]]
     assert values and values == sorted(values, reverse=True)
+    assert all(not row["feature"].startswith("missingindicator_") for row in breakdown["contributions"])
     trend = http.json("GET", f"{companies}/{ticker}/financial-trend", token=viewer,
                       path=f"{companies}/{{ticker}}/financial-trend", params={"metric": "debt_to_assets"})
     assert trend["items"][-1] == {"fiscal_year": year, "value": stock["features"]["debt_to_assets"]}
@@ -281,6 +305,7 @@ def verify_companies_portfolio(http, viewer, year, stock):
                       params={"year": year})
     assert peers["peer_count"] == len(peers["peers"]) > 0
     assert all(row["ticker"] != ticker and row["exchange"] == stock["exchange"] for row in peers["peers"])
+    assert "VCB" not in {row["ticker"] for row in peers["peers"]}
     http.call("GET", f"{companies}/NOT-A-TICKER", token=viewer, status=404)
 
     selected = {"year": year}
@@ -297,6 +322,11 @@ def verify_companies_portfolio(http, viewer, year, stock):
         assert all(isclose(row["delta"], row["score"] - row["previous_score"]) for row in movers["items"])
     risk_trend = http.json("GET", f"{portfolio}/trend", token=viewer)["items"]
     assert risk_trend[-1]["total_companies"] == summary["total_companies"]
+    transitions = http.json("GET", f"{portfolio}/transitions", token=viewer, params=selected | {"same_basis": True})
+    assert transitions["year"] == year and transitions["previous_year"] == year - 1
+    assert transitions["same_basis"] is True and transitions["total"] > 0
+    assert len(transitions["cells"]) == 9
+    assert sum(cell["count"] for cell in transitions["cells"]) == transitions["total"]
     heatmap = http.json("GET", f"{portfolio}/sector-heatmap", token=viewer, params=selected)
     assert heatmap["fallback_reason"] == "no_industry_data"
     assert sum(row["total_companies"] for row in heatmap["groups"]) == summary["total_companies"]
@@ -327,15 +357,18 @@ def verify_screening(http, analyst, viewer, year, expected_count):
                row["features"]["debt_to_assets"] >= stock["features"]["debt_to_assets"] for row in filtered)
     view = http.json("POST", f"{base}/views", token=analyst, status=201, json={"name": "Điều kiện tài chính E2E", "filters": filters})
     assert view in http.json("GET", f"{base}/views", token=analyst)
+    renamed = http.json("PATCH", f"{base}/views/{view['id']}", token=analyst, path=f"{base}/views/{{id}}",
+                        json={"name": "Điều kiện tài chính E2E (đã sửa)"})
+    assert renamed["name"] == "Điều kiện tài chính E2E (đã sửa)"
     run_route = f"{base}/views/{view['id']}/run"
     assert http.json("GET", run_route, token=analyst, path=f"{base}/views/{{id}}/run") == filtered
     http.call("GET", run_route, token=viewer, status=404)
     http.call("DELETE", f"{base}/views/{view['id']}", token=analyst, status=204, path=f"{base}/views/{{id}}")
-    assert view not in http.json("GET", f"{base}/views", token=analyst)
+    assert renamed not in http.json("GET", f"{base}/views", token=analyst)
     return stock, filters, filtered
 
 
-def verify_reports(http, analyst, viewer, stock, watchlist, filters, filtered, settings, celery, owner_id):
+def verify_reports(http, admin, analyst, viewer, stock, watchlist, filters, filtered, settings, celery, owner_id):
     base = f"{API}/reports"
     ticker = stock["ticker"]
     company = http.json("POST", f"{base}/company/{ticker}", token=analyst, status=201, path=f"{base}/company/{{ticker}}")
@@ -345,10 +378,15 @@ def verify_reports(http, analyst, viewer, stock, watchlist, filters, filtered, s
     for report, kind in ((company, "company"), (watch, "watchlist"), (screening, "screening")):
         assert listed[report["report_id"]]["report_type"] == kind
         assert listed[report["report_id"]]["model_versions"]
+    # Strict personal ownership: admin cannot see or download analyst's reports.
+    assert http.json("GET", base, token=admin) == []
+    http.call("GET", watch["download_url"], token=admin, status=404)
     pdf = http.call("GET", company["download_url"], token=analyst, path=f"{base}/{{id}}/download")
     assert pdf.headers["content-type"] == "application/pdf"
     pdf_text = "\n".join(page.extract_text() for page in PdfReader(BytesIO(pdf.content)).pages)
     assert ticker in pdf_text and f"Dự báo cho năm {filters['year'] + 1}" in pdf_text
+    assert stock["model_version"] in pdf_text and "UTC" in pdf_text
+    assert "missingindicator_" not in pdf_text
     assert stock["model_version"] in listed[company["report_id"]]["model_versions"]
     for report, sheet in ((watch, "Watchlist"), (screening, "Screening")):
         data = http.call("GET", report["download_url"], token=analyst, path=f"{base}/{{id}}/download")
@@ -366,6 +404,9 @@ def verify_reports(http, analyst, viewer, stock, watchlist, filters, filtered, s
         else:
             assert ticker in {row[0] for row in rows[1:]}
     http.call("GET", company["download_url"], token=viewer, status=404)
+    http.call("DELETE", f"{base}/{screening['report_id']}", token=admin, status=404)
+    http.call("DELETE", f"{base}/{screening['report_id']}", token=analyst, status=204, path=f"{base}/{{id}}")
+    assert screening["report_id"] not in {row["report_id"] for row in http.json("GET", base, token=analyst)}
     expired = settings.reports_storage_path / str(owner_id) / f"{company['report_id']}.pdf"
     then = time() - 31 * 86400
     os.utime(expired, (then, then))
@@ -401,18 +442,31 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     detail_path = f"{base}/{{id}}"
     assert watchlist in http.json("GET", base, token=analyst)
     assert http.json("PATCH", detail, token=analyst, path=detail_path, json={"description": "E2E 2025"})["description"]
-    http.call("GET", detail, token=viewer, status=404)
+    http.call("GET", detail, token=viewer, status=403)
     items = {}
     for symbol in dict.fromkeys((ticker, changing, missing)):
         items[symbol] = http.json("POST", f"{detail}/items", token=analyst, status=201,
                                   path=f"{detail_path}/items", json={"ticker": symbol})
     item_route = f"{detail}/items/{items[ticker]['company_id']}"
     item_path = f"{detail_path}/items/{{company_id}}"
+    http.call("PATCH", item_route, token=analyst, status=422, json={"assigned_to": ids["viewer"]})
     assert http.json("PATCH", item_route, token=analyst, path=item_path, json={
-        "status": "under_review", "note": "Đã đối chiếu", "assigned_to": ids["viewer"],
-    })["assigned_to"] == ids["viewer"]
-    first_view = http.json("GET", detail, token=analyst, path=detail_path)
+        "status": "under_review", "note": "Đã đối chiếu", "assigned_to": ids["admin"],
+    })["assigned_to"] == ids["admin"]
+    assert http.json("GET", base, token=admin) == []
+    http.call("GET", detail, token=admin, status=404)
+    assigned_for_admin = http.json("GET", f"{base}/assigned", token=admin)
+    assert any(row["watchlist_id"] == wid and row["ticker"] == ticker for row in assigned_for_admin)
+    first_get = http.json("GET", detail, token=analyst, path=detail_path)
+    first_get_repeat = http.json("GET", detail, token=analyst, path=detail_path)
+    assert first_get["previous_viewed_at"] is None and first_get_repeat["previous_viewed_at"] is None
+    first_view = http.json("POST", f"{detail}/ack-view", token=analyst, path=f"{detail_path}/ack-view")
     assert first_view["previous_viewed_at"] is None
+    assignable = http.json("GET", f"{API}/users/assignable", token=analyst)
+    assignable_ids = {user["id"] for user in assignable}
+    assert ids["admin"] in assignable_ids and ids["analyst"] in assignable_ids and ids["viewer"] not in assignable_ids
+    assert all("email" not in user for user in assignable)
+    http.call("GET", f"{API}/users/assignable", token=viewer, status=403)
     configs = {"score_threshold": {"threshold": 0.0}, "score_change": {"threshold": 0.0},
                "risk_level_change": {}, "missing_data": {}}
     rules = {}
@@ -426,19 +480,37 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     assert edited["config"] == {"threshold": 0.0, "severity": "warning"}
     assert len(http.json("GET", f"{alerts}/rules", token=analyst)) == len(configs)
     assert http.json("GET", alerts, token=analyst)["total"] == 0
+    empty_summary = http.json("GET", f"{alerts}/summary", token=analyst)
+    assert empty_summary["total"] == 0 and empty_summary["unread"] == 0 and empty_summary["unresolved"] == 0
+    assert empty_summary["active_rules"] == len(configs)
 
-    redis = Redis.from_url(settings.redis_url)
+    redis = Redis.from_url(settings.redis_url, decode_responses=True)
     try:
         generation = redis.get(CACHE_GENERATION_KEY)
         assert generation is not None
+        # Clear prior production scores for this fiscal year so the batch scores len(current) rows,
+        # rotates CACHE_GENERATION_KEY, and triggers alert rule evaluation cleanly.
+        with engine.begin() as connection:
+            connection.execute(text(
+                "DELETE FROM score_revisions WHERE model_version=:version AND fiscal_year=:year"
+            ), {"version": registered["version"], "year": year})
+            connection.execute(text(
+                "DELETE FROM scores WHERE model_version=:version AND fiscal_year=:year"
+            ), {"version": registered["version"], "year": year})
         result = queue(http, admin, year, overwrite=True)
         assert redis.get(CACHE_GENERATION_KEY) != generation
         assert result["scored"] == len(current) and result["skipped"] == 0
-        assert result["errors"] == result["total_companies"] - len(current)
+        assert result["ineligible_entity"] + result["errors"] == result["total_companies"] - len(current)
         alerts_created = result["alerts_created"]
         assert alerts_created > 0
         inbox = http.json("GET", alerts, token=analyst)
         assert inbox["total"] == alerts_created
+        alert_summary = http.json("GET", f"{alerts}/summary", token=analyst)
+        assert alert_summary["total"] == alerts_created
+        assert alert_summary["unread"] == alerts_created and alert_summary["unresolved"] == alerts_created
+        assert (alert_summary["critical_unresolved"] + alert_summary["warning_unresolved"] +
+                alert_summary["info_unresolved"]) == alerts_created
+        assert alert_summary["active_rules"] == len(configs)
         triggered = {}
         for alert in inbox["items"]:
             assert alert["payload"]["model_version"] == registered["version"] and alert["payload"]["fiscal_year"] == year
@@ -449,6 +521,9 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
         redis.delete(celery.backend.get_key_for_task(task))
         replay = celery.send_task(RUN_BATCH_SCORING, task_id=task, kwargs={"year": year, "overwrite": True})
         assert replay.get(timeout=60) == result
+        assert http.json("GET", alerts, token=analyst)["total"] == alerts_created
+        noop = queue(http, admin, year, overwrite=True)
+        assert noop["scored"] == 0 and noop["skipped"] == len(current) and noop["alerts_created"] == 0
         assert http.json("GET", alerts, token=analyst)["total"] == alerts_created
     finally:
         redis.close()
@@ -461,13 +536,15 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     assert any(item["new_alerts"] for item in second["items"])
     assert http.json("GET", alerts, token=viewer)["total"] == 0
     alert_id = next(alert["id"] for alert in inbox["items"] if alert["rule_id"] == rid)
+    http.call("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, status=422, json={"assigned_to": ids["viewer"]})
     assert http.json("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, path=f"{alerts}/{{id}}/assign",
-                     json={"assigned_to": ids["viewer"]})["assigned_to"] == ids["viewer"]
-    assert http.json("GET", alerts, token=viewer, params={"is_read": "false", "severity": "warning"})["total"] == 1
-    assert http.json("PATCH", f"{alerts}/{alert_id}/read", token=viewer, path=f"{alerts}/{{id}}/read")["is_read"]
-    ack = http.json("PATCH", f"{alerts}/{alert_id}/ack", token=viewer, path=f"{alerts}/{{id}}/ack")
-    assert ack["acknowledged_by"] == ids["viewer"] and ack["acknowledged_at"]
-    assert http.json("GET", alerts, token=viewer, params={"unresolved": "true"})["total"] == 0
+                     json={"assigned_to": ids["admin"]})["assigned_to"] == ids["admin"]
+    assert http.json("GET", alerts, token=admin, params={"is_read": "false", "severity": "warning"})["total"] == 1
+    assert http.json("PATCH", f"{alerts}/{alert_id}/read", token=admin, path=f"{alerts}/{{id}}/read")["is_read"]
+    ack = http.json("PATCH", f"{alerts}/{alert_id}/ack", token=admin, path=f"{alerts}/{{id}}/ack")
+    assert ack["acknowledged_by"] == ids["admin"] and ack["acknowledged_at"]
+    http.call("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, status=409, json={"assigned_to": ids["analyst"]})
+    assert http.json("GET", alerts, token=admin, params={"unresolved": "true"})["total"] == 0
     for rule in rules.values():
         http.call("DELETE", f"{alerts}/rules/{rule['id']}", token=analyst, status=204, path=f"{alerts}/rules/{{id}}")
     assert http.json("GET", f"{alerts}/rules", token=analyst) == []
@@ -481,12 +558,19 @@ def verify_admin(http, tokens, registered, alternate, sample, year, batch_task):
     users = f"{base}/users"
     password = token_hex(18)
     email = f"operator-{token_hex(6)}@example.test"
-    new_user = http.json("POST", users, token=admin, status=201,
-                         json={"email": email, "password": password, "role": "viewer"})
-    user_id = new_user["id"]
+    provisioned = http.json("POST", users, token=admin, status=201,
+                            json={"email": email, "role": "viewer"})
+    user_id = provisioned["id"]
+    assert provisioned["password_set"] is False and provisioned["invite_token"]
+    http.json("POST", f"{API}/auth/activate-invite", status=200,
+              json={"token": provisioned["invite_token"], "new_password": password})
     url = f"{users}/{user_id}"
     path = f"{users}/{{id}}"
-    assert new_user in http.json("GET", users, token=admin, params={"role": "viewer", "is_active": True})
+    new_user = next(
+        row for row in http.json("GET", users, token=admin, params={"role": "viewer", "is_active": True})
+        if row["id"] == user_id
+    )
+    assert new_user["password_set"] is True
     old_token = http.login(email, password)
     assert http.json("PATCH", url, token=admin, path=path, json={"role": "analyst"})["role"] == "analyst"
     http.call("GET", f"{API}/inference/model-info", token=old_token, status=401)
@@ -495,11 +579,47 @@ def verify_admin(http, tokens, registered, alternate, sample, year, batch_task):
     http.call("DELETE", url, token=admin, status=204, path=path)
     http.call("GET", f"{API}/auth/me", token=fresh_token, status=401)
 
+    request_id = f"e2e-reactivate-{token_hex(6)}"
+    reactivated = http.json("POST", f"{url}/reactivate", token=admin, path=f"{path}/reactivate",
+                            headers={"X-Request-ID": request_id})
+    assert reactivated == {**new_user, "role": "analyst", "is_active": True}
+    audit = http.json("GET", f"{base}/audit-logs", token=admin,
+                      params={"action": "admin.user.reactivate"})
+    event, = [entry for entry in audit["items"] if entry["request_id"] == request_id]
+    assert (event["entity_type"], event["entity_id"]) == ("user", str(user_id))
+    assert event["payload"] == {"before": {**reactivated, "is_active": False}, "after": reactivated}
+
+    reactivated_token = http.login(email, password)
+    profile = {key: reactivated[key] for key in ("id", "email", "full_name", "role")}
+    assert http.json("GET", f"{API}/auth/me", token=reactivated_token) == profile
+    http.call("POST", f"{API}/auth/change-password", token=reactivated_token, status=400,
+              json={"current_password": "wrong-current-password", "new_password": token_hex(18)})
+    new_password = token_hex(18)
+    http.call("POST", f"{API}/auth/change-password", token=reactivated_token, status=204,
+              json={"current_password": password, "new_password": new_password})
+    http.call("GET", f"{API}/auth/me", token=reactivated_token, status=401)
+    reset_link = http.json("POST", f"{url}/reset-link", token=admin, path=f"{path}/reset-link")
+    assert reset_link["reset_token"]
+    reset_pw = token_hex(18)
+    http.call("POST", f"{API}/auth/reset-password", status=204,
+              json={"token": reset_link["reset_token"], "new_password": reset_pw})
+    forgot = http.json("POST", f"{API}/auth/forgot-password", json={"email": email})
+    assert forgot["debug_reset_token"]
+    final_password = token_hex(18)
+    http.call("POST", f"{API}/auth/reset-password", status=204,
+              json={"token": forgot["debug_reset_token"], "new_password": final_password})
+    changed_token = http.login(email, final_password)
+    assert http.json("GET", f"{API}/auth/me", token=changed_token) == profile
+    http.call("POST", f"{API}/auth/logout", token=changed_token, status=204)
+    http.call("GET", f"{API}/auth/me", token=changed_token, status=401)
+
     prediction = f"{API}/inference/predict"
     explicit = http.json("POST", prediction, token=analyst, params={"model_version_id": alternate["id"]}, json=sample)
     active = http.json("POST", prediction, token=analyst, json=sample)
     assert explicit["model_version"] == alternate["version"] and active["model_version"] == registered["version"]
     assert explicit["threshold_used"] != active["threshold_used"]
+    shadow = queue(http, admin, year - 1, model_id=alternate["id"])
+    assert shadow["run_purpose"] == "shadow" and shadow["alerts_created"] == 0
     assert http.json("POST", f"{model_path}/{alternate['id']}/promote", token=admin,
                      path=f"{model_path}/{{id}}/promote")["stage"] == "production"
     reinstall = subprocess.run(
@@ -514,6 +634,24 @@ def verify_admin(http, tokens, registered, alternate, sample, year, batch_task):
                          path=f"{model_path}/{{id}}/rollback")
     assert rollback["id"] == registered["id"] and rollback["stage"] == "production"
     assert http.json("POST", prediction, token=analyst, json=sample) == active
+    us_versions = [row for row in http.json("GET", model_path, token=admin) if row["model_family"] == "us_bankruptcy"]
+    assert len(us_versions) == 1 and us_versions[0]["stage"] == "production"
+
+    # production mode fails closed without strong secret/URLs and disables self-registration.
+    try:
+        Settings(_env_file=None, env="production", jwt_secret="short")
+        raise AssertionError("production Settings must fail closed with weak JWT secret")
+    except ValidationError:
+        pass
+    prod_settings = Settings(
+        _env_file=None,
+        env="production",
+        database_url="mssql+pyodbc://sa:Strong!Pass@localhost:1433/db?driver=ODBC+Driver+18+for+SQL+Server",
+        redis_url="redis://:pass@localhost:6379/0",
+        jwt_secret="x" * 40,
+        cors_origins=["https://riskdesk.example.com"],
+    )
+    assert prod_settings.env == "production" and not prod_settings.self_registration_enabled
     audit = http.json("GET", f"{base}/audit-logs", token=admin, params={"action": "batch_scoring", "page_size": 100})
     events = [event for event in audit["items"] if event["entity_id"] == batch_task]
     assert len(events) == 1 and events[0]["payload"]["status"] == "success"
@@ -561,7 +699,7 @@ def main():
         assert connection.scalar(text("SELECT COUNT(*) FROM users")) == 0
     create_admin(engine, RegistrationRequest(email=ADMIN_EMAIL, full_name="Release operator", password=password))
     scoring_csv = RELEASE_ROOT / SCORING_CSV
-    bootstrap = load_model(settings.model_path)
+    bootstrap = load_bootstrap_model(settings.model_path)
     celery = create_celery_app(settings)
     with httpx.Client(base_url=os.environ.get("E2E_HTTP_URL", "http://web:8080"), timeout=40) as client:
         http = Http(client)
@@ -575,7 +713,13 @@ def main():
                  for method in item if method in HTTP_METHODS}
         assert http.json("GET", "/health")["status"] == "ok"
         ready = http.json("GET", "/ready")
-        assert ready["checks"] == {"database": "ok", "redis": "ok", "model": "ok"}
+        assert ready["checks"] == {
+            "database": "ok",
+            "redis": "ok",
+            "model": "ok",
+            "vn_distress_model": "ok",
+            "us_bankruptcy_model": "ok",
+        }
         preflight = http.call("OPTIONS", f"{API}/admin/jobs/batch-scoring", headers={
             "Origin": ORIGIN, "Access-Control-Request-Method": "POST",
             "Access-Control-Request-Headers": "Authorization,Content-Type,X-Request-ID",
@@ -587,20 +731,68 @@ def main():
         tokens, ids = verify_auth(http, password)
         admin, analyst, viewer = (tokens[role] for role in ("admin", "analyst", "viewer"))
         bankruptcy_info = http.json('GET', f'{API}/bankruptcy/model-info', token=viewer)
+        assert bankruptcy_info['metrics']['unseen_companies']['rows'] > 0
         bankruptcy_example = bankruptcy_info['examples'][0]
-        bankruptcy_body = dict(features=bankruptcy_example['features'], report_year=bankruptcy_example['report_year'],
-                               input_unit='dataset_native', market='VN')
+        bankruptcy_body = dict(
+            features=bankruptcy_example['features'],
+            report_year=bankruptcy_example['report_year'],
+            input_unit='dataset_native',
+            market='US',
+            display_name='E2E US Sample',
+        )
+        http.call('POST', f'{API}/bankruptcy/predict', token=viewer, json=bankruptcy_body | {'market': 'VN'}, status=422)
         bankruptcy_result = http.json('POST', f'{API}/bankruptcy/predict', token=viewer, json=bankruptcy_body)
         assert bankruptcy_result['prediction'] == int(bankruptcy_result['score'] >= bankruptcy_info['threshold'])
         assert bankruptcy_result['model_version'] == bankruptcy_info['model_version']
         assert bankruptcy_result['research_only'] and not bankruptcy_result['calibrated']
+        assert bankruptcy_result['altman_z_1968']['status'] == 'ok'
+        assessment_id = bankruptcy_result['assessment_id']
+        assert isinstance(assessment_id, int) and assessment_id > 0
         http.call('POST', f'{API}/bankruptcy/predict', json=bankruptcy_body, status=401)
         http.call('POST', f'{API}/bankruptcy/predict', token=viewer,
                   json=bankruptcy_body | {'input_unit': 'VND'}, status=422)
+
+        batch_payload = {
+            'rows': [
+                {'row_id': 'r1', 'display_name': 'US Batch Valid', 'report_year': bankruptcy_example['report_year'],
+                 'features': bankruptcy_example['features']},
+                {'row_id': 'r2', 'display_name': 'US Batch Invalid', 'report_year': bankruptcy_example['report_year'],
+                 'features': {**bankruptcy_example['features'], 'X10': -500.0}},
+            ],
+        }
+        http.call('POST', f'{API}/bankruptcy/predict/batch', token=viewer, json=batch_payload, status=403)
+        batch_resp = http.json('POST', f'{API}/bankruptcy/predict/batch', token=analyst, json=batch_payload)
+        assert (batch_resp['total'], batch_resp['succeeded'], batch_resp['failed']) == (2, 1, 1)
+        assessments_page = http.json('GET', f'{API}/bankruptcy/assessments', token=viewer)
+        assert any(item['id'] == assessment_id for item in assessments_page['items'])
+        http.call('GET', f'{API}/bankruptcy/assessments/{assessment_id}', token=admin, status=404)
+        detail_resp = http.json('GET', f'{API}/bankruptcy/assessments/{assessment_id}', token=viewer,
+                                path=f'{API}/bankruptcy/assessments/{{assessment_id}}')
+        assert detail_resp['id'] == assessment_id and detail_resp['altman_z_1968']['status'] == 'ok'
+        bk_report = http.json('POST', f'{API}/reports/bankruptcy/{assessment_id}', token=viewer, status=201,
+                              path=f'{API}/reports/bankruptcy/{{assessment_id}}')
+        bk_pdf = http.call('GET', bk_report['download_url'], token=viewer, path=f'{API}/reports/{{id}}/download')
+        assert bk_pdf.headers['content-type'] == 'application/pdf'
+        bk_pdf_text = "\n".join(page.extract_text() for page in PdfReader(BytesIO(bk_pdf.content)).pages)
+        assert bankruptcy_info['model_version'] in bk_pdf_text
+        assert 'Altman Z (1968)' in bk_pdf_text and 'unseen_companies' in bk_pdf_text and 'UTC' in bk_pdf_text
+        for item in assessments_page['items']:
+            http.call('DELETE', f"{API}/bankruptcy/assessments/{item['id']}", token=viewer, status=204,
+                      path=f'{API}/bankruptcy/assessments/{{assessment_id}}')
+        analyst_assessments = http.json('GET', f'{API}/bankruptcy/assessments', token=analyst)
+        for item in analyst_assessments['items']:
+            http.call('DELETE', f"{API}/bankruptcy/assessments/{item['id']}", token=analyst, status=204,
+                      path=f'{API}/bankruptcy/assessments/{{assessment_id}}')
+
         model_base = f"{API}/admin/model-versions"
-        registered, = http.json("GET", model_base, token=admin)
+        versions = http.json("GET", model_base, token=admin)
+        registered = next(row for row in versions if row["model_family"] == "vn_distress")
+        us_registered = next(row for row in versions if row["model_family"] == "us_bankruptcy")
+        assert len(versions) == 2
         assert registered["stage"] == "production" and registered["version"] == bootstrap.model_version
         assert registered["artifact_sha256"] == bootstrap.artifact_sha256
+        assert "baseline_delta_F2" in registered["metrics"]
+        assert us_registered["stage"] == "production" and us_registered["version"] == bankruptcy_info["model_version"]
         frame, years = verify_import(engine, bootstrap, scoring_csv)
         year = max(years)
         verify_analytics(http, viewer, year, frame, years[year])
@@ -612,19 +804,35 @@ def main():
         listed = {row["id"]: row for row in http.json("GET", model_base, token=admin)}
         assert listed[alternate["id"]]["artifact_sha256"] == checksum
         assert listed[alternate["id"]]["stage"] == "staging"
+        # Imported release rows have breakdown=None; first overwrite=True backfills breakdowns, second is a noop.
+        backfill_init = queue(http, admin, year, overwrite=True)
+        assert backfill_init["scored"] > 0 and backfill_init["alerts_created"] == 0
+        noop_init = queue(http, admin, year, overwrite=True)
+        assert noop_init["scored"] == 0 and noop_init["alerts_created"] == 0 and noop_init["skipped"] > 0
+        with engine.begin() as connection:
+            connection.execute(text(
+                "DELETE FROM score_revisions WHERE model_version=:version AND fiscal_year IN (:prev_year, :year)"
+            ), {"version": registered["version"], "prev_year": year - 1, "year": year})
+            connection.execute(text(
+                "DELETE FROM scores WHERE model_version=:version AND fiscal_year IN (:prev_year, :year)"
+            ), {"version": registered["version"], "prev_year": year - 1, "year": year})
         for selected_year in (year - 1, year):
             result = queue(http, admin, selected_year, overwrite=True)
             assert result["total_companies"] == years[selected_year]
-            assert result["model_version"] == registered["version"] and result["scored"] > 0
-            assert result["scored"] + result["errors"] == result["total_companies"]
+            assert result["model_version"] == registered["version"] and result["run_purpose"] == "production"
+            assert result["scored"] > 0
+            assert result["scored"] + result["skipped"] + result["ineligible_entity"] + result["errors"] == result["total_companies"]
             print(f"Worker persisted real scores: {result}", flush=True)
+        eligible_total = result["scored"] + result["skipped"]
         skipped = queue(http, admin, year)
-        assert skipped["scored"] == 0 and skipped["skipped"] == result["scored"]
+        assert skipped["scored"] == 0 and skipped["skipped"] == eligible_total
+        assert skipped["ineligible_entity"] == result["ineligible_entity"]
         assert skipped["errors"] == result["errors"]
         scheduled = celery.conf.beat_schedule["weekly-batch-scoring"]
         scheduled_task = celery.send_task(scheduled["task"], kwargs=scheduled["kwargs"])
         scheduled_result = wait_for_job(http, scheduled_task.id, admin)
-        assert scheduled_result["year"] == year and scheduled_result["scored"] == result["scored"]
+        assert scheduled_result["year"] == year and scheduled_result["scored"] == 0
+        assert scheduled_result["skipped"] == eligible_total
         stock, filters, filtered = verify_screening(http, analyst, viewer, year, years[year])
         verify_companies_portfolio(http, viewer, year, stock)
         print("Companies, portfolio and screening checked against the scored snapshot", flush=True)
@@ -632,7 +840,7 @@ def main():
             http, engine, settings, celery, tokens, ids, year, registered, stock,
         )
         print("Watchlists and all four real-data alert rules checked, including task replay", flush=True)
-        verify_reports(http, analyst, viewer, stock, watchlist, filters, filtered, settings, celery, ids["analyst"])
+        verify_reports(http, admin, analyst, viewer, stock, watchlist, filters, filtered, settings, celery, ids["analyst"])
         print("PDF, Excel, download permissions and report retention checked", flush=True)
         http.call("DELETE", item_route, token=analyst, status=204, path=item_path)
         http.call("DELETE", f"{API}/watchlists/{watchlist}", token=analyst, status=204, path=f"{API}/watchlists/{{id}}")

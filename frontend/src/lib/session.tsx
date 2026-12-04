@@ -1,37 +1,122 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { ApiError, fetchReport, readSession, request, saveSession, type RequestData, type RequestOptions, type Session } from './api'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  ApiError,
+  clearDraftStorage,
+  clearUserStorage,
+  fetchReport,
+  readSession,
+  request,
+  saveSession,
+  type RequestData,
+  type RequestOptions,
+  type Session,
+  type User,
+} from './api'
 import { downloadBlob } from './format'
 
 type SessionValue = {
   session: Session | null
   notice: string
+  expiryWarning: string
   setSession: (session: Session | null) => void
+  updateUser: (user: User) => void
+  logout: (message?: string) => Promise<void>
   api: RequestData
   downloadReport: (id: number) => Promise<void>
 }
 
 const Context = createContext<SessionValue | null>(null)
+const EXPIRY_WARNING_MS = 5 * 60 * 1000
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, updateSession] = useState(readSession)
   const [notice, updateNotice] = useState('')
+  const [expiryWarning, setExpiryWarning] = useState('')
+  const sessionRef = useRef(session)
+  sessionRef.current = session
 
   const setSession = useCallback((next: Session | null) => {
-    saveSession(next)
+    const previous = sessionRef.current
+    if (next === null) {
+      clearUserStorage()
+    } else {
+      if (previous && previous.user.id !== next.user.id) clearDraftStorage()
+      saveSession(next)
+    }
+    sessionRef.current = next
     updateSession(next)
     updateNotice('')
+    setExpiryWarning('')
+  }, [])
+
+  const updateUser = useCallback((user: User) => {
+    updateSession(current => {
+      if (!current) return null
+      const next = { ...current, user }
+      saveSession(next)
+      sessionRef.current = next
+      return next
+    })
   }, [])
 
   const expire = useCallback((token: string) => {
-    if (readSession()?.token === token) saveSession(null)
+    if (readSession()?.token === token) clearUserStorage()
     updateSession(active => active?.token === token ? null : active)
+    setExpiryWarning('')
     updateNotice('Phiên đăng nhập đã hết hạn. Đăng nhập lại để mở dữ liệu thật.')
   }, [])
 
+  const logout = useCallback(async (message?: string) => {
+    const activeToken = sessionRef.current?.token
+    try {
+      if (activeToken) await request<void>('/api/v1/auth/logout', activeToken, { method: 'POST' })
+    } catch {
+      // Fail-safe: local session & drafts must still be cleared even if logout request fails.
+    } finally {
+      clearUserStorage()
+      sessionRef.current = null
+      updateSession(null)
+      setExpiryWarning('')
+      updateNotice(message ?? '')
+      if (typeof location !== 'undefined') location.hash = '#/'
+    }
+  }, [])
+
+  // Verify cached session on initial mount so revoked/changed-password/deactivated users do not linger.
+  useEffect(() => {
+    const cached = sessionRef.current
+    if (!cached) return
+    const controller = new AbortController()
+    void request<User>('/api/v1/auth/me', cached.token, { signal: controller.signal })
+      .then(user => {
+        if (controller.signal.aborted) return
+        if (sessionRef.current?.token !== cached.token) return
+        updateUser(user)
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+        if (error instanceof ApiError && error.status === 401) {
+          expire(cached.token)
+        }
+      })
+    return () => controller.abort()
+  }, [expire, updateUser])
+
   useEffect(() => {
     if (!session) return
-    const timer = window.setTimeout(() => expire(session.token), Math.max(0, session.expiresAt - Date.now()))
-    return () => window.clearTimeout(timer)
+    const remaining = session.expiresAt - Date.now()
+    const timer = window.setTimeout(() => expire(session.token), Math.max(0, remaining))
+    const warningDelay = remaining - EXPIRY_WARNING_MS
+    const warningTimer = remaining > 0
+      ? window.setTimeout(
+          () => setExpiryWarning('Phiên làm việc sắp hết hạn trong vài phút. Hãy lưu công việc đang nhập.'),
+          Math.max(0, warningDelay),
+        )
+      : undefined
+    return () => {
+      window.clearTimeout(timer)
+      if (warningTimer !== undefined) window.clearTimeout(warningTimer)
+    }
   }, [expire, session])
 
   const api = useCallback(async <T,>(path: string, options?: RequestOptions) => {
@@ -54,7 +139,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [expire, session])
 
-  return <Context.Provider value={{ session, notice, setSession, api, downloadReport }}>{children}</Context.Provider>
+  return (
+    <Context.Provider value={{ session, notice, expiryWarning, setSession, updateUser, logout, api, downloadReport }}>
+      {children}
+    </Context.Provider>
+  )
 }
 
 export function useSession() {

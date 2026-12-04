@@ -3,7 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import DBSession, require_role
-from app.modules.portfolio.schemas import Direction, Distribution, GroupBy, Heatmap, Movers, Summary, Trend
+from app.modules.model_versions.runtime import active_production_version_name
+from app.modules.portfolio.schemas import (
+    Direction, Distribution, GroupBy, Heatmap, Movers, Summary, Transitions, Trend,
+)
 from app.modules.portfolio.service import PortfolioService
 
 
@@ -15,7 +18,11 @@ router = APIRouter(
 
 
 def get_service(request: Request, session: DBSession) -> PortfolioService:
-    return PortfolioService(session, request.app.state.redis)
+    return PortfolioService(
+        session,
+        request.app.state.redis,
+        model_version=active_production_version_name(request.app.state, session),
+    )
 
 
 Service = Annotated[PortfolioService, Depends(get_service)]
@@ -41,6 +48,15 @@ def movers(
     same_basis: bool = False,
 ) -> Movers:
     return service.movers(year, direction, limit, same_basis=same_basis)
+
+
+@router.get("/transitions")
+def transitions(
+    service: Service,
+    year: FiscalYear = None,
+    same_basis: bool = True,
+) -> Transitions:
+    return service.transitions(year, same_basis=same_basis)
 
 
 @router.get("/trend")

@@ -50,8 +50,16 @@ def build_explainer(model: Any, feature_names: tuple[str, ...], positive_index: 
         def explain(values):
             return orientation * tree_explainer.shap_values(values)
 
+    missing_indices = tuple(
+        idx for idx, name in enumerate(feature_names) if name.startswith("missingindicator_")
+    )
+
     def compute(frame):
         values = preprocessing.transform(frame) if preprocessing is not None else frame
-        return explain(values)
+        result = np.array(explain(values), dtype=float, copy=True)
+        for idx in missing_indices:
+            indicator = values[:, idx].toarray().ravel() if issparse(values) else np.asarray(values)[:, idx]
+            result[indicator == 0, idx] = 0.0
+        return result
 
     return FeatureExplainer(feature_names, compute)

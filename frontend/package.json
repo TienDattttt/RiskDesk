@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test --test-reporter=tap tests/*.test.mjs",
+    "test:e2e": "playwright test && node --input-type=module -e \"import fs from 'node:fs'; const {stats:s}=JSON.parse(fs.readFileSync('../artifacts/phase0/playwright-report.json','utf8')); if (!(s.expected>0 && s.unexpected===0 && s.skipped===0 && s.flaky===0)) { console.error('E2E requires passing tests, zero failures, zero skips and zero flaky tests',s); process.exit(1); } console.log('E2E gate: '+s.expected+' passed, 0 failed, 0 skipped, 0 flaky');\"",
     "generate:api": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/lib/generated-api.ts"
   },
   "engines": { "node": ">=22.12.0" },
@@ -25,6 +26,7 @@
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "^4.2.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",

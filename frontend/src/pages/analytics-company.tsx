@@ -11,8 +11,18 @@ export function AltmanZone({ zone }: { zone: Schema<'AltmanResult'>['zone'] }) {
 }
 
 export function Provenance({ source }: { source: Schema<'DataProvenance'> }) {
-  return <p className="analytics-source">Dữ liệu tổng hợp từ báo cáo tài chính năm.
-    {' '}<a href={'https://huggingface.co/datasets/' + source.dataset + '/tree/' + source.revision}
-      target="_blank" rel="noreferrer">Xem nguồn dữ liệu</a>
-  </p>
+  return (
+    <p className="analytics-source">
+      Dữ liệu tổng hợp từ báo cáo tài chính năm (tần suất {source.frequency === 'annual' ? 'thường niên' : source.frequency}, đơn vị {source.unit}).
+      {' '}Điểm dự báo là tín hiệu proxy kế toán hồi tố, không phải xác suất vỡ nợ hay khuyến nghị đầu tư.
+      {' '}
+      <a
+        href={'https://huggingface.co/datasets/' + source.dataset + '/tree/' + source.revision}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Xem nguồn dữ liệu
+      </a>
+    </p>
+  )
 }

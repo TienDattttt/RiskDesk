@@ -13,9 +13,9 @@ from sqlalchemy.exc import IntegrityError
 
 
 TABLES = {
-    "companies", "financial_features", "scores", "watchlists", "watchlist_items",
-    "alert_rules", "alerts", "screening_views", "reports", "users", "audit_logs",
-    "model_versions", "watchlist_views",
+    "companies", "financial_features", "scores", "score_revisions", "bankruptcy_assessments",
+    "watchlists", "watchlist_items", "alert_rules", "alerts", "screening_views", "reports",
+    "users", "account_tokens", "audit_logs", "model_versions", "watchlist_views",
 }
 
 
@@ -43,7 +43,7 @@ def test_migrations_round_trip(migration_database):
         config = migration_config(connection)
         command.upgrade(config, "head")
         assert set(inspect(connection).get_table_names()) == TABLES | {"alembic_version"}
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0007"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0009"
         connection.commit()
         command.check(config)
         connection.commit()
@@ -101,6 +101,11 @@ def test_migrations_round_trip(migration_database):
         assert ("reports", "model_version", "nvarchar", -1) in columns
         assert ("users", "auth_version", "int", None) in columns
         assert ("model_versions", "artifact_sha256", "nvarchar", 64) in columns
+        assert ("model_versions", "model_family", "nvarchar", 32) in columns
+        assert ("model_versions", "rolled_back_at", "datetime2", None) in columns
+        assert ("scores", "run_purpose", "nvarchar", 20) in columns
+        assert ("scores", "current_interest_shortfall", "bit", None) in columns
+        assert ("alerts", "trigger_fingerprint", "nvarchar", 128) in columns
         assert ("audit_logs", "id", "bigint", None) in columns
         assert connection.scalar(text("SELECT COLUMNPROPERTY(OBJECT_ID('audit_logs'), 'id', 'IsIdentity')")) == 1
         connection.commit()
@@ -151,7 +156,7 @@ def test_offline_mssql_ddl():
     ):
         assert expression in sql
     assert set(Base.metadata.tables) == TABLES
-    assert sql.count("ISJSON(") == 10
+    assert sql.count("ISJSON(") == 14
 
 
 def test_watchlist_migration_preserves_existing_lists(migration_database):
@@ -264,3 +269,171 @@ with Session(engine) as session, session.begin():
         )
     finally:
         Score.metadata.drop_all(database, tables=[Score.__table__, Company.__table__])
+
+
+def test_0008_governance_upgrade_constraints_and_downgrade(migration_database):
+    with migration_database.connect() as connection:
+        config = migration_config(connection)
+        command.upgrade(config, "0007")
+        connection.execute(text(
+            "INSERT INTO users (email, hashed_password, full_name, role) "
+            "VALUES ('gov@example.test', 'unused', 'Gov Owner', 'admin')"
+        ))
+        connection.execute(text("INSERT INTO companies (ticker, name, exchange) VALUES ('GOV', 'Gov Co', 'HOSE')"))
+        connection.execute(text("""
+            INSERT INTO model_versions (version, stage, artifact_path, artifact_sha256, metrics, feature_names, threshold, trained_at)
+            VALUES ('vn-prod-v1', 'production', 'vn/v1.joblib', NULL, '{}', '[]', 0.5, SYSUTCDATETIME())
+        """))
+        connection.execute(text("""
+            INSERT INTO scores (company_id, fiscal_year, score, prediction, threshold, model_version)
+            VALUES (1, 2025, 0.42, 0, 0.5, 'vn-prod-v1')
+        """))
+        connection.commit()
+
+        command.upgrade(config, "0008")
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        connection.commit()
+
+        family, digest = connection.execute(
+            text("SELECT model_family, artifact_sha256 FROM model_versions WHERE version = 'vn-prod-v1'")
+        ).one()
+        assert family == "vn_distress"
+        assert digest == "0" * 64
+        assert connection.execute(
+            text("SELECT run_purpose, current_interest_shortfall FROM scores WHERE model_version = 'vn-prod-v1'")
+        ).one() == ("production", None)
+
+        # Filtered unique index blocks a second production model in the same family,
+        # while allowing one production model in us_bankruptcy simultaneously.
+        with pytest.raises(IntegrityError):
+            connection.execute(text("""
+                INSERT INTO model_versions
+                    (version, model_family, stage, artifact_path, artifact_sha256, metrics, feature_names, threshold, trained_at)
+                VALUES
+                    ('vn-prod-v2', 'vn_distress', 'production', 'vn/v2.joblib', :sha, '{}', '[]', 0.5, SYSUTCDATETIME())
+            """), {"sha": "a" * 64})
+        connection.rollback()
+
+        connection.execute(text("""
+            INSERT INTO model_versions
+                (version, model_family, stage, artifact_path, artifact_sha256, metrics, feature_names, threshold, trained_at)
+            VALUES
+                ('us-prod-v1', 'us_bankruptcy', 'production', 'us/v1.joblib', :sha, '{}', '[]', 0.1, SYSUTCDATETIME())
+        """), {"sha": "b" * 64})
+        connection.commit()
+
+        with pytest.raises(IntegrityError):
+            connection.execute(text("""
+                INSERT INTO model_versions
+                    (version, model_family, stage, artifact_path, artifact_sha256, metrics, feature_names, threshold, trained_at)
+                VALUES
+                    ('bad-fam', 'invalid_family', 'staging', 'x.joblib', :sha, '{}', '[]', 0.5, SYSUTCDATETIME())
+            """), {"sha": "c" * 64})
+        connection.rollback()
+
+        with pytest.raises(IntegrityError):
+            connection.execute(text("""
+                INSERT INTO scores (company_id, fiscal_year, score, prediction, threshold, model_version, run_purpose)
+                VALUES (1, 2024, 0.3, 0, 0.5, 'vn-prod-v1', 'invalid_purpose')
+            """))
+        connection.rollback()
+
+        connection.execute(text("DELETE FROM model_versions WHERE version = 'us-prod-v1'"))
+        connection.commit()
+        command.downgrade(config, "0007")
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0007"
+        assert connection.scalar(text("SELECT COUNT(*) FROM scores WHERE model_version = 'vn-prod-v1'")) == 1
+        connection.commit()
+
+        command.upgrade(config, "0008")
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        connection.commit()
+
+
+def test_0009_account_lifecycle_upgrade_constraints_and_downgrade(migration_database):
+    with migration_database.connect() as connection:
+        config = migration_config(connection)
+        command.upgrade(config, "0008")
+        connection.execute(text(
+            "INSERT INTO users (email, hashed_password, full_name, role, created_at) "
+            "VALUES ('legacy09@example.test', 'unused', 'Legacy 09', 'analyst', '2025-02-01T12:00:00')"
+        ))
+        connection.execute(text("""
+            INSERT INTO model_versions
+                (version, model_family, stage, artifact_path, artifact_sha256, metrics, feature_names, threshold, trained_at)
+            VALUES
+                ('vn-09-v1', 'vn_distress', 'staging', 'vn/v1.joblib', :sha, '{}', '[]', 0.5, SYSUTCDATETIME())
+        """), {"sha": "a" * 64})
+        connection.commit()
+
+        command.upgrade(config, "head")
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0009"
+        connection.commit()
+        command.check(config)
+        connection.commit()
+
+        user_id, pw_set_at, created_at, must_change = connection.execute(
+            text("SELECT id, password_set_at, created_at, must_change_password FROM users WHERE email = 'legacy09@example.test'")
+        ).one()
+        assert pw_set_at == created_at
+        assert must_change is False
+
+        with pytest.raises(IntegrityError):
+            connection.execute(text(
+                "INSERT INTO users (email, hashed_password, full_name, role) "
+                "VALUES ('badrole@example.test', 'unused', 'Bad Role', 'superadmin')"
+            ))
+        connection.rollback()
+
+        with pytest.raises(IntegrityError):
+            connection.execute(text("""
+                INSERT INTO model_versions
+                    (version, model_family, stage, artifact_path, artifact_sha256, metrics, feature_names, threshold, trained_at)
+                VALUES
+                    ('bad-stage', 'vn_distress', 'development', 'x.joblib', :sha, '{}', '[]', 0.5, SYSUTCDATETIME())
+            """), {"sha": "b" * 64})
+        connection.rollback()
+
+        connection.execute(text("""
+            INSERT INTO account_tokens (user_id, purpose, token_hash, expires_at, created_by)
+            VALUES (:uid, 'invite', :th, DATEADD(day, 1, SYSUTCDATETIME()), :uid)
+        """), {"uid": user_id, "th": "c" * 64})
+        connection.commit()
+
+        with pytest.raises(IntegrityError):
+            connection.execute(text("""
+                INSERT INTO account_tokens (user_id, purpose, token_hash, expires_at)
+                VALUES (:uid, 'invalid_purpose', :th, DATEADD(day, 1, SYSUTCDATETIME()))
+            """), {"uid": user_id, "th": "d" * 64})
+        connection.rollback()
+
+        connection.execute(text("""
+            INSERT INTO bankruptcy_assessments
+                (user_id, report_year, target_year, model_version, artifact_sha256, score, prediction,
+                 threshold_used, features_json, contributions_json, base_value, explanation_space, data_warnings_json)
+            VALUES
+                (:uid, 2024, 2025, 'us-v1', :sha, 0.25, 0, 0.5, '{}', '[]', -1.2, 'log_odds', '["missing_x5"]')
+        """), {"uid": user_id, "sha": "e" * 64})
+        connection.commit()
+
+        with pytest.raises(IntegrityError):
+            connection.execute(text("""
+                INSERT INTO bankruptcy_assessments
+                    (user_id, report_year, target_year, model_version, artifact_sha256, score, prediction,
+                     threshold_used, features_json, contributions_json, data_warnings_json)
+                VALUES
+                    (:uid, 2024, 2025, 'us-v1', :sha, 0.25, 0, 0.5, '{}', '[]', 'not-json')
+            """), {"uid": user_id, "sha": "f" * 64})
+        connection.rollback()
+
+        indexes = {idx["name"] for idx in inspect(connection).get_indexes("audit_logs")}
+        assert "ix_audit_logs_user_created" in indexes
+
+        command.downgrade(config, "0008")
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        assert not inspect(connection).has_table("account_tokens")
+        connection.commit()
+
+        command.upgrade(config, "head")
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0009"
+        connection.commit()

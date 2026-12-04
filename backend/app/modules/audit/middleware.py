@@ -7,6 +7,9 @@ from typing import TypeVar
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.requests import Request
+
+from app.core.client_ip import client_ip
 
 from app.modules.audit.models import AuditLog
 
@@ -69,6 +72,10 @@ class AuditMiddleware:
             "status_code": status_code,
             "duration_ms": duration_ms,
         }
+        if action == "login":
+            if status_code >= 400:
+                payload.update(state.get("login_audit", {}))
+            payload["client_ip"] = client_ip(Request(scope), scope["app"].state.settings.trusted_proxies)
         try:
             # Persist failures even when the endpoint's transaction was rolled back.
             with scope["app"].state.session_factory.begin() as session:

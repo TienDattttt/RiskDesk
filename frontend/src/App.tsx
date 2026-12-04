@@ -1,10 +1,10 @@
 import {
-  ArrowSquareOut, ArrowsLeftRight, Bell, Buildings, Calculator, ChartBar, ChartLineUp, FileText, MagnifyingGlass,
+  ArrowSquareOut, ArrowsLeftRight, Bell, Buildings, Calculator, ChartBar, ChartLineUp, FileText, Gear, MagnifyingGlass,
   Moon, SignOut, SlidersHorizontal, SquaresFour, Star, Sun, UserCircle, Waveform,
 } from '@phosphor-icons/react'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { LoadState, PageHeading, State } from '@/components/common'
-import { LoginPage, SearchDialog } from '@/components/workspace-dialogs'
+import { Feedback, LoadState, PageHeading, State } from '@/components/common'
+import { AccountDialog, LoginPage, SearchDialog } from '@/components/workspace-dialogs'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { query, request, type User } from '@/lib/api'
-import { useLoad } from '@/lib/async'
+import { useLoad, useTask } from '@/lib/async'
 import { metricLabel } from '@/lib/format'
 import { decodeSegment, getFiscalYear, useRoute } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
@@ -32,16 +32,18 @@ const Bankruptcy = lazy(() => import('@/pages/bankruptcy'))
 const Admin = lazy(() => import('@/pages/admin'))
 
 const sections = [
-  { label: 'Phân tích', pages: [
+  { label: 'Kiệt quệ tài chính (VN)', pages: [
     { path: '/', label: 'Tổng quan', icon: SquaresFour },
     { path: '/analytics', label: 'Thị trường', icon: ChartBar },
     { path: '/companies', label: 'Doanh nghiệp', icon: Buildings },
     { path: '/screening', label: 'Sàng lọc', icon: SlidersHorizontal },
     { path: '/compare', label: 'So sánh', icon: ArrowsLeftRight },
     { path: '/scoring', label: 'Dự báo từ số liệu', icon: Calculator },
-    { path: '/bankruptcy', label: 'Dự báo phá sản', icon: ChartBar },
   ] },
-  { label: 'Theo dõi', pages: [
+  { label: 'Dự báo phá sản (US)', pages: [
+    { path: '/bankruptcy', label: 'Phá sản doanh nghiệp (US)', icon: ChartBar },
+  ] },
+  { label: 'Theo dõi & Báo cáo', pages: [
     { path: '/watchlists', label: 'Danh sách theo dõi', icon: Star },
     { path: '/alerts', label: 'Cảnh báo', icon: Bell },
     { path: '/reports', label: 'Báo cáo', icon: FileText },
@@ -61,12 +63,28 @@ function Brand({ onClick }: { onClick?: () => void }) {
     : <div className="brand">{content}</div>
 }
 
-function DeskSidebar({ path, connected, user }: { path: string; connected?: boolean; user: User }) {
-  const { setSession } = useSession()
+function DeskSidebar({
+  path,
+  connected,
+  user,
+  onOpenAccount,
+}: {
+  path: string
+  connected?: boolean
+  user: User
+  onOpenAccount: () => void
+}) {
+  const { logout } = useSession()
+  const logoutTask = useTask()
   const { isMobile, setOpenMobile } = useSidebar()
   const onNavigate = () => { if (isMobile) setOpenMobile(false) }
   const initials = user.full_name.trim().split(/\s+/).slice(-2).map(name => name[0]?.toUpperCase()).join('')
-  const groups = [...sections]
+  const groups = sections.map(group => ({
+    ...group,
+    pages: user.role === 'viewer'
+      ? group.pages.filter(page => page.path !== '/watchlists')
+      : group.pages,
+  }))
   if (user.role === 'admin') groups.push({ label: 'Hệ thống', pages: [
     { path: '/admin', label: 'Quản trị', icon: Waveform },
   ] })
@@ -95,22 +113,59 @@ function DeskSidebar({ path, connected, user }: { path: string; connected?: bool
       {connected === false && <div className="connection" role="status"><i className="down" aria-hidden />
         <span>Dữ liệu đang gián đoạn</span>
       </div>}
-      <Button variant="outline" type="button" className="account-button" onClick={() => {
-        onNavigate()
-        setSession(null)
-      }} aria-label="Đăng xuất">
+      <Feedback {...logoutTask} />
+      <Button
+        variant="outline"
+        type="button"
+        className="account-button"
+        onClick={() => {
+          onNavigate()
+          onOpenAccount()
+        }}
+        aria-label="Tài khoản và đổi mật khẩu"
+        title="Hồ sơ cá nhân và đổi mật khẩu"
+      >
         <span className="account-avatar">{initials || <UserCircle size={19} />}</span>
         <span className="account-text"><strong>{user.full_name}</strong><small>{metricLabel(user.role)}</small></span>
-        <SignOut size={16} />
+        <Gear size={16} aria-hidden />
+      </Button>
+      <Button
+        variant="outline"
+        type="button"
+        className="desk-button"
+        disabled={logoutTask.busy}
+        onClick={() => void logoutTask.run(async () => {
+          onNavigate()
+          await logout()
+        })}
+        aria-label="Đăng xuất"
+        title="Đăng xuất"
+      >
+        <SignOut size={16} aria-hidden />
+        <span className="account-text">Đăng xuất</span>
       </Button>
     </SidebarFooter>
   </Sidebar>
 }
 
-function Restricted() {
-  return <div className="page"><PageHeading title="Quản trị" /><div className="desk-panel">
-    <State title="Cần quyền quản trị">Tài khoản hiện tại chưa có quyền vào trang này.</State>
-  </div></div>
+function Restricted({
+  title = 'Quản trị',
+  heading = 'Cần quyền quản trị',
+  message = 'Tài khoản hiện tại chưa có quyền vào trang này.',
+}: {
+  title?: string
+  heading?: string
+  message?: string
+}) {
+  return <div className="page">
+    <PageHeading title={title} />
+    <div className="desk-panel">
+      <State title={heading}>
+        <p>{message}</p>
+        <p><a className="text-link" href="#/">Về tổng quan <ArrowSquareOut size={14} /></a></p>
+      </State>
+    </div>
+  </div>
 }
 
 export default function App() {
@@ -125,7 +180,7 @@ export default function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.classList.toggle('dark', theme === 'dark')
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171c19' : '#f1f2ed')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171c19' : '#f0f2ec')
     try { localStorage.setItem('riskdesk-appearance', theme) } catch { /* Theme still changes in memory. */ }
   }, [theme])
 
@@ -140,9 +195,11 @@ export default function App() {
 }
 
 function Workspace({ user, connected, themeControl }: { user: User; connected?: boolean; themeControl: ReactNode }) {
+  const { expiryWarning } = useSession()
   const route = useRoute()
   const { path, params } = route
   const [showSearch, setShowSearch] = useState(false)
+  const [showAccount, setShowAccount] = useState(false)
   const { isMobile, openMobile } = useSidebar()
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef(path)
@@ -184,7 +241,15 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
   else if (path === '/screening') content = <Screening key={year ?? 'latest'} initialYear={year} />
   else if (path === '/compare') content = <Compare />
   else if (path === '/companies' || ticker) content = <Companies key={ticker ?? 'list'} ticker={ticker} />
-  else if (path === '/watchlists' || listSegment) content = <Watchlists key={listSegment ?? 'list'} id={listSegment ? Number(listSegment) : undefined} />
+  else if (path === '/watchlists' || listSegment) {
+    content = user.role === 'viewer'
+      ? <Restricted
+          title="Danh sách theo dõi"
+          heading="Không có quyền truy cập"
+          message="Tài khoản Người xem không có quyền quản lý danh sách theo dõi."
+        />
+      : <Watchlists key={listSegment ?? 'list'} id={listSegment ? Number(listSegment) : undefined} />
+  }
   else if (path === '/alerts') content = <Alerts />
   else if (path === '/reports') content = <Reports userId={user.id} />
   else if (path === '/scoring') content = <Scoring />
@@ -194,7 +259,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
 
   return <>
     <a className="skip-link" href="#workspace-main" onClick={event => { event.preventDefault(); main.current?.focus() }}>Đến nội dung chính</a>
-    <DeskSidebar path={path} connected={connected} user={user} />
+    <DeskSidebar path={path} connected={connected} user={user} onOpenAccount={() => setShowAccount(true)} />
     <SidebarInset className="workspace-shell">
       <header className="topbar">
         <div className="topbar-start">
@@ -204,7 +269,17 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
             <BreadcrumbList>
               <BreadcrumbItem className="breadcrumb-parent"><BreadcrumbLink href="#/">Không gian làm việc</BreadcrumbLink></BreadcrumbItem>
               <BreadcrumbSeparator className="breadcrumb-parent" />
-              <BreadcrumbItem><BreadcrumbPage>{breadcrumb}</BreadcrumbPage></BreadcrumbItem>
+              {ticker ? <>
+                <BreadcrumbItem><BreadcrumbLink href="#/companies">Doanh nghiệp</BreadcrumbLink></BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem><BreadcrumbPage>{ticker}</BreadcrumbPage></BreadcrumbItem>
+              </> : listSegment && user.role !== 'viewer' ? <>
+                <BreadcrumbItem><BreadcrumbLink href="#/watchlists">Danh sách theo dõi</BreadcrumbLink></BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem><BreadcrumbPage>Danh sách #{listSegment}</BreadcrumbPage></BreadcrumbItem>
+              </> : (
+                <BreadcrumbItem><BreadcrumbPage>{breadcrumb}</BreadcrumbPage></BreadcrumbItem>
+              )}
             </BreadcrumbList>
           </Breadcrumb>
         </div>
@@ -215,6 +290,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
           {themeControl}
         </div>
       </header>
+      {expiryWarning && <div className="session-notice" role="status">{expiryWarning}</div>}
       <main id="workspace-main" ref={main} tabIndex={-1}>
         <Suspense fallback={<div className="page"><LoadState loading error={null} /></div>}>
           <div key={user.id}>{content}</div>
@@ -222,5 +298,6 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
       </main>
     </SidebarInset>
     <SearchDialog open={showSearch} onOpenChange={setShowSearch} />
+    <AccountDialog open={showAccount} onOpenChange={setShowAccount} />
   </>
 }

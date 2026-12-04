@@ -11,6 +11,7 @@ AltmanStatus = Literal[
 ]
 AltmanComponentKey = Literal["working_capital", "retained_earnings", "ebit", "book_equity"]
 RiskLevel = Literal["low", "medium", "high"]
+RegulatoryStatus = Literal["evaluated", "excluded_financial", "insufficient_data"]
 
 
 class AnalyticsOutput(BaseModel):
@@ -28,6 +29,7 @@ class ReportedFinancials(AnalyticsOutput):
     inventories: FiniteFloat | None = None
     fixed_assets: FiniteFloat | None = None
     equity: FiniteFloat | None = None
+    separate_noncontrolling_interest: FiniteFloat | None = None
     retained_earnings: FiniteFloat | None = None
     ebit: FiniteFloat | None = None
     revenue: FiniteFloat | None = None
@@ -60,7 +62,19 @@ class AltmanResult(AnalyticsOutput):
     value: FiniteFloat | None = None
     zone: AltmanZone | None = None
     fields: list[str] = Field(default_factory=list)
+    flags: list[str] = Field(default_factory=list)
     components: list[AltmanComponent] = Field(default_factory=list)
+
+
+class RegulatoryFlags(AnalyticsOutput):
+    status: RegulatoryStatus = "evaluated"
+    evaluated_year: int | None = None
+    negative_equity: bool = False
+    accumulated_loss: bool = False
+    consecutive_losses_2y: bool = False
+    consecutive_losses_3y: bool = False
+    decree_155_delisting_risk: bool = False
+    notes: list[str] = Field(default_factory=list)
 
 
 class AltmanMethod(AnalyticsOutput):
@@ -109,6 +123,8 @@ class AnalyticsCompanyPoint(CompanySummary):
     model_version: str | None
     altman_z: float | None
     altman_zone: AltmanZone | None
+    entity_type: str | None = None
+    altman_status: str | None = None
 
 
 class MarketAnalytics(AnalyticsOutput):
@@ -118,6 +134,8 @@ class MarketAnalytics(AnalyticsOutput):
     exchange_history: list[ExchangeYear]
     histogram: list[HistogramBin]
     companies: list[AnalyticsCompanyPoint]
+    ml_threshold: float | None = None
+    model_version: str | None = None
     altman: AltmanMethod = Field(default_factory=AltmanMethod)
     source: DataProvenance = Field(default_factory=DataProvenance)
 
@@ -128,7 +146,10 @@ class CompanyFinancialYear(BaseModel):
     ml_score: float | None
     risk_level: RiskLevel | None
     model_version: str | None
+    threshold: float | None = None
+    current_interest_shortfall: bool | None = None
     altman: AltmanResult
+    regulatory_flags: RegulatoryFlags | None = None
 
 
 class CompanyAnalytics(AnalyticsOutput):
@@ -136,3 +157,4 @@ class CompanyAnalytics(AnalyticsOutput):
     years: list[CompanyFinancialYear]
     altman: AltmanMethod = Field(default_factory=AltmanMethod)
     source: DataProvenance = Field(default_factory=DataProvenance)
+    regulatory: RegulatoryFlags = Field(default_factory=RegulatoryFlags)

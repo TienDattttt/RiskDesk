@@ -1,0 +1,460 @@
+/* Cluster 1 (market-overview): Operate mode styling for Dashboard & Market Analytics.
+   Uses Light/Dark CSS semantic tokens only; flat by default (no gradients, no resting shadows). */
+
+/* Spotlight clickable risk rows */
+.risk-summary-link {
+  display: grid;
+  gap: 5px;
+  padding: 5px 7px;
+  margin: -5px -7px;
+  border-radius: 7px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+
+.risk-summary-link:hover {
+  background: var(--secondary);
+}
+
+.risk-summary-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.coverage-meta b.positive {
+  color: var(--positive);
+}
+
+.coverage-meta b.negative {
+  color: var(--negative);
+}
+
+.coverage-meta b.muted {
+  color: var(--muted);
+}
+
+/* Trend panel controls & callouts */
+.market-trend-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.trend-callout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.trend-callout strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.trend-callout-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Groups panel honest note */
+.group-note {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Movers transition pill & footer actions */
+.transition-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 21px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+}
+
+.transition-pill--upgrade {
+  color: var(--negative);
+  background: var(--high-soft);
+}
+
+.transition-pill--worsen {
+  color: var(--risk-medium);
+  background: var(--medium-soft);
+}
+
+.transition-pill--improve-high,
+.transition-pill--improve {
+  color: var(--positive);
+  background: var(--low-soft);
+}
+
+.transition-pill--same {
+  color: var(--muted);
+  background: var(--secondary);
+  border-color: var(--line);
+}
+
+.movers-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.movers-footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+/* Spotlight model & agreement readout on /analytics */
+.spotlight-model-meta {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.spotlight-model-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.spotlight-model-row strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.spotlight-boundary-note {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Exchange heatmap legend */
+.heatmap-wrapper {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.heatmap-legend-stops {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.heatmap-legend-stops li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+}
+
+.heatmap-legend-stops i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+
+.heatmap th[data-active="true"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.heatmap-cell[data-column-active="true"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.heatmap-cell[data-active="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Histogram threshold context strip & active filter chips */
+.threshold-context-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.threshold-context-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.threshold-context-item strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.active-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 4px 2px 9px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.active-filter-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.active-filter-chip button:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* Quadrant card & guide (single consolidated filter bar on /analytics) */
+.analytics .quadrant-chips {
+  display: none;
+}
+
+.quadrant-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quadrant-guide-card {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: left;
+  transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
+}
+
+button.quadrant-guide-card:hover {
+  background: var(--hover);
+  border-color: var(--line-strong);
+}
+
+.quadrant-guide-card strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.quadrant-guide-card strong b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.quadrant-guide-card small {
+  font-size: 10px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.quadrant-guide-card--high {
+  border-color: color-mix(in srgb, var(--risk-high) 38%, var(--line));
+  background: color-mix(in srgb, var(--high-soft) 48%, var(--surface));
+}
+
+.quadrant-guide-card--medium {
+  border-color: color-mix(in srgb, var(--risk-medium) 38%, var(--line));
+  background: color-mix(in srgb, var(--medium-soft) 48%, var(--surface));
+}
+
+.quadrant-guide-card--low {
+  border-color: color-mix(in srgb, var(--risk-low) 36%, var(--line));
+  background: color-mix(in srgb, var(--low-soft) 45%, var(--surface));
+}
+
+.quadrant-guide-card--neutral {
+  border-color: var(--line);
+  background: var(--secondary);
+}
+
+button.quadrant-guide-card[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Reconciliation signal pill in analytics table */
+.signal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 21px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+}
+
+.signal-pill--consensus-high {
+  color: var(--negative);
+  background: var(--high-soft);
+}
+
+.signal-pill--consensus-safe {
+  color: var(--positive);
+  background: var(--low-soft);
+}
+
+.signal-pill--contrast {
+  color: var(--risk-medium);
+  background: var(--medium-soft);
+}
+
+.signal-pill--grey {
+  color: var(--muted);
+  background: var(--secondary);
+  border-color: var(--line);
+}
+
+/* Comparison selection tray in analytics table */
+.market-compare-tray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 19px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.market-compare-tray strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-compare-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.market-compare-check {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  margin: -4px;
+  cursor: pointer;
+}
+
+.market-compare-check:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.market-compare-check .comparison-checkbox {
+  margin: 0;
+  cursor: inherit;
+}
+
+@container (width < 1040px) {
+  .quadrant-guide-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .quadrant-guide-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .market-compare-tray {
+    padding-inline: 14px;
+  }
+}

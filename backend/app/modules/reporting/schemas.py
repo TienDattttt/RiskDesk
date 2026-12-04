@@ -6,7 +6,7 @@ from app.modules.screening.schemas import FilterRequest
 from app.modules.watchlist.schemas import UtcTimestamp
 
 
-ReportType = Literal["company", "watchlist", "screening"]
+ReportType = Literal["company", "watchlist", "screening", "bankruptcy"]
 
 
 class ScreeningReportRequest(BaseModel):
@@ -23,6 +23,12 @@ class ReportCreated(BaseModel):
 class ReportSummary(ReportCreated):
     report_type: str
     company_id: int | None
+    ticker: str | None = None
+    fiscal_year: int | None = None
+    watchlist_id: int | None = None
+    assessment_id: int | None = None
+    display_name: str | None = None
+    file_available: bool = True
     generated_by: int
     model_version: str
     model_versions: list[str]
