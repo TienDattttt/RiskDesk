@@ -28,3 +28,8 @@ storage/
 *.key
 .DS_Store
 Thumbs.db
+**/.cache/
+.agent/
+.agents/
+.impeccable/
+.superpowers/
