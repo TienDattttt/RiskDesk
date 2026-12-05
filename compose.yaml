@@ -7,6 +7,7 @@ x-backend: &backend
 
 x-runtime-env: &runtime-env
   ENV: ${APP_ENV:-production}
+  ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
   DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL or run the local launcher}
   REDIS_URL: ${REDIS_URL:?Set REDIS_URL or run the local launcher}
   JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET or run the local launcher}
@@ -17,6 +18,15 @@ x-runtime-env: &runtime-env
   MODEL_PATH: /app/release/runtime/financial_distress_model.joblib
   BANKRUPTCY_RELEASE_PATH: ${BANKRUPTCY_RELEASE_PATH:-/app/release/bankruptcy}
   MODEL_ARTIFACTS_DIR: /model-artifacts
+  APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+  SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+  SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+  SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-10.0}
   OPENBLAS_NUM_THREADS: "1"
   OMP_NUM_THREADS: "1"
 
