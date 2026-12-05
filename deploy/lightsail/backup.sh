@@ -53,11 +53,11 @@ echo "[${STAMP}] Archiving Docker volumes (model-artifacts, reports-data)..."
 for vol_suffix in model-artifacts reports-data; do
   vol_name="${PROJECT_NAME}_${vol_suffix}"
   if docker volume inspect "${vol_name}" >/dev/null 2>&1; then
+    # Stream archive via stdout so the host user owns the file (never root-owned) under umask 077.
     docker run --rm \
       -v "${vol_name}:/source:ro" \
-      -v "${TARGET_DIR}:/backup" \
       alpine:3.21 \
-      tar -czf "/backup/${vol_suffix}.tar.gz" -C /source .
+      tar -cz -C /source . > "${TARGET_DIR}/${vol_suffix}.tar.gz"
     chmod 600 "${TARGET_DIR}/${vol_suffix}.tar.gz"
   fi
 done
