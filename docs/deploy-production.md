@@ -203,7 +203,9 @@ Vào **GitHub Repository → Settings → Secrets and variables → Actions → 
 
 | Secret | Giá trị |
 | --- | --- |
-| `LIGHTSAIL_HOST` | Static IP của AWS Lightsail (VD: `52.77.1.54`) |
+| `LIGHTSAIL_HOST` | Static IP của AWS Lightsail (VD: `<LIGHTSAIL_STATIC_IP>`) |
 | `LIGHTSAIL_USER` | `ubuntu` |
 | `LIGHTSAIL_SSH_KEY` | Toàn bộ nội dung file khóa `.pem` (`-----BEGIN RSA PRIVATE KEY----- ...`) |
 | `VERCEL_TOKEN` | Personal Access Token tạo tại https://vercel.com/account/tokens |
+| `VERCEL_ORG_ID` | Vercel Team / Org ID (trong Vercel Project/Team Settings) |
+| `VERCEL_PROJECT_ID` | Vercel Project ID (trong Vercel Project Settings → General) |

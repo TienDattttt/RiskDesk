@@ -116,11 +116,11 @@ jobs:
         working-directory: frontend
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID || 'team_fYcLCKXCMl7ZaoaEkK7l4Cyi' }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID || 'prj_vWEYz0pRP6ucwjEy5zNjWfDCT3BI' }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          if [[ -z "${VERCEL_TOKEN}" ]]; then
-            echo "::error::Missing GitHub Secret VERCEL_TOKEN. Create a token at https://vercel.com/account/tokens and add it to Repository Settings -> Secrets and variables -> Actions."
+          if [[ -z "${VERCEL_TOKEN}" || -z "${VERCEL_ORG_ID}" || -z "${VERCEL_PROJECT_ID}" ]]; then
+            echo "::error::Missing GitHub Secrets VERCEL_TOKEN, VERCEL_ORG_ID, and/or VERCEL_PROJECT_ID. Configure them in Repository Settings -> Secrets and variables -> Actions."
             exit 1
           fi
           npx --yes vercel@latest pull --yes --environment=production --token="${VERCEL_TOKEN}"
