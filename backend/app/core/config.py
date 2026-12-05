@@ -39,6 +39,7 @@ class Settings(BaseSettings):
         default="development", validation_alias=AliasChoices("ENV", "APP_ENV"),
     )
     enable_api_docs: bool = False
+    enable_self_registration: bool | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     trusted_proxies: list[str] = Field(default_factory=list)
     smtp_host: str | None = None
@@ -63,8 +64,17 @@ class Settings(BaseSettings):
     def validate_trusted_proxies(cls, values: list[str]) -> list[str]:
         return [str(ip_network(value, strict=False)) for value in values]
 
+    @field_validator("enable_self_registration", mode="before")
+    @classmethod
+    def normalize_enable_self_registration(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @property
     def self_registration_enabled(self) -> bool:
+        if self.enable_self_registration is not None:
+            return self.enable_self_registration
         return self.env in {"development", "test"}
 
     @field_validator("database_url")

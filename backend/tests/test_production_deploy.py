@@ -265,3 +265,13 @@ def test_setup_host_restore_and_runbook_fix_ubuntu24_fail2ban_recovery_and_cron_
     runbook = (REPO_ROOT / "docs/deploy-production.md").read_text(encoding="utf-8")
     assert "/var/log/riskdesk-backup.log" not in runbook
     assert "/opt/riskdesk/deploy/lightsail/backups/backup.log" in runbook
+
+
+def test_enable_self_registration_override_and_blank_fallback():
+    assert _prod_settings().self_registration_enabled is False
+    assert _prod_settings(enable_self_registration="").self_registration_enabled is False
+    assert _prod_settings(enable_self_registration=True).self_registration_enabled is True
+    assert _prod_settings(enable_self_registration=False).self_registration_enabled is False
+
+    compose = (REPO_ROOT / "compose.yaml").read_text(encoding="utf-8")
+    assert "ENABLE_SELF_REGISTRATION:" in compose

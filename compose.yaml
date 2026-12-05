@@ -8,6 +8,7 @@ x-backend: &backend
 x-runtime-env: &runtime-env
   ENV: ${APP_ENV:-production}
   ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+  ENABLE_SELF_REGISTRATION: ${ENABLE_SELF_REGISTRATION:-}
   DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL or run the local launcher}
   REDIS_URL: ${REDIS_URL:?Set REDIS_URL or run the local launcher}
   JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET or run the local launcher}
