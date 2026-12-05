@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.modules.screening.schemas import FilterRequest
+from app.modules.screening.schemas import BaseFilterRequest
 from app.modules.watchlist.schemas import UtcTimestamp
 
 
@@ -12,7 +12,7 @@ ReportType = Literal["company", "watchlist", "screening", "bankruptcy"]
 class ScreeningReportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    filters: FilterRequest
+    filters: BaseFilterRequest
 
 
 class ReportCreated(BaseModel):

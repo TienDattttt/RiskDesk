@@ -27,7 +27,7 @@ from app.modules.reporting.excel import write_workbook
 from app.modules.reporting.models import Report
 from app.modules.reporting.pdf import write_bankruptcy_pdf, write_company_pdf
 from app.modules.reporting.schemas import ReportType
-from app.modules.screening.schemas import FilterRequest
+from app.modules.screening.schemas import BaseFilterRequest
 from app.modules.screening.service import ScreeningService
 from app.modules.users.models import User
 from app.modules.watchlist.service import WatchlistService
@@ -116,7 +116,7 @@ class ReportingService:
             lambda path: write_workbook(path, "Watchlist", headers, rows),
         )
 
-    def screening(self, filters: FilterRequest, model: LoadedModel) -> Report:
+    def screening(self, filters: BaseFilterRequest, model: LoadedModel) -> Report:
         items = ScreeningService(self.session, self.user.id).filter(filters, model)
         headers = ("Ticker", "Company", "Exchange", "Fiscal year", "Score", "Model version", *model.feature_names)
         rows = (

@@ -33,7 +33,7 @@ class FilterCondition(BaseModel):
         return self
 
 
-class FilterRequest(BaseModel):
+class BaseFilterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     year: Annotated[int, Field(strict=True, ge=1, le=9999)]
@@ -46,6 +46,19 @@ class FilterRequest(BaseModel):
 
     @model_validator(mode="after")
     def limit_parameters(self) -> Self:
+        # Leave room for feature paths and universe parameters under SQL Server's bind limit.
+        parameters = sum(
+            1 + (len(condition.value) if isinstance(condition.value, list) else 1)
+            for condition in self.conditions.values()
+        )
+        if parameters > MAX_FILTER_VALUES:
+            raise ValueError("Too many filter conditions or values")
+        return self
+
+
+class FilterRequest(BaseFilterRequest):
+    @model_validator(mode="after")
+    def require_criterion(self) -> Self:
         if (
             not self.conditions
             and self.exchange is None
@@ -54,13 +67,6 @@ class FilterRequest(BaseModel):
             and self.transition is None
         ):
             raise ValueError("Select an exchange, risk level, or at least one financial condition")
-        # Leave room for feature paths and universe parameters under SQL Server's bind limit.
-        parameters = sum(
-            1 + (len(condition.value) if isinstance(condition.value, list) else 1)
-            for condition in self.conditions.values()
-        )
-        if parameters > MAX_FILTER_VALUES:
-            raise ValueError("Too many filter conditions or values")
         return self
 
 

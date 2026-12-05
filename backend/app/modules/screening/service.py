@@ -16,6 +16,7 @@ from app.modules.screening.models import ScreeningView
 from app.modules.screening.schemas import (
     Direction,
     Exchange,
+    BaseFilterRequest,
     FilterCondition,
     FilterRequest,
     RankingPage,
@@ -297,7 +298,7 @@ class ScreeningService:
             summary=summary,
         )
 
-    def filter(self, body: FilterRequest, model: LoadedModel) -> list[ScreeningCompany]:
+    def filter(self, body: BaseFilterRequest, model: LoadedModel) -> list[ScreeningCompany]:
         _validate_features(body.conditions, model)
         if (body.from_risk_level is not None or body.transition is not None) and body.year <= 1:
             return []

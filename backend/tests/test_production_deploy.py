@@ -285,3 +285,22 @@ def test_github_actions_production_deploy_workflow_is_valid_and_hardened():
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["concurrency"]["cancel-in-progress"] is False
     assert {"changes", "deploy-lightsail", "deploy-vercel"}.issubset(workflow["jobs"].keys())
+
+
+def test_screening_report_allows_default_unfiltered_year_and_heading_wraps_cleanly():
+    from pydantic import ValidationError
+    from app.modules.reporting.schemas import ScreeningReportRequest
+    from app.modules.screening.schemas import FilterRequest
+
+    empty_year_filter = {"year": 2025, "logic": "AND", "conditions": {}}
+    # Screening filter/saved-view still requires an explicit criterion.
+    with pytest.raises(ValidationError):
+        FilterRequest.model_validate(empty_year_filter)
+    # Screening Excel report accepts default unfiltered year export.
+    report_req = ScreeningReportRequest.model_validate({"filters": empty_year_filter})
+    assert report_req.filters.year == 2025
+    assert report_req.filters.conditions == {}
+
+    css = (REPO_ROOT / "frontend/src/styles.css").read_text(encoding="utf-8")
+    assert ".page-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap;" in css
+    assert ".page-heading > div:first-child { flex: 1 1 320px; min-width: 0; }" in css
