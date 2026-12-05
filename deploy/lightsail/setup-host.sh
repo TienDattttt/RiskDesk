@@ -19,6 +19,7 @@ apt-get install -y --no-install-recommends \
   lsb-release \
   ufw \
   fail2ban \
+  python3-systemd \
   unattended-upgrades \
   apt-listchanges
 
@@ -89,11 +90,13 @@ echo "[6/6] Enabling fail2ban SSH protection and automatic security updates..."
 cat > /etc/fail2ban/jail.d/riskdesk-sshd.local <<'EOF'
 [sshd]
 enabled = true
+backend = systemd
 maxretry = 5
 bantime = 1h
 findtime = 10m
 EOF
-systemctl enable --now fail2ban
+systemctl enable fail2ban
+systemctl restart fail2ban
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
 echo "Host setup complete. Log out and back in if you added ${SUDO_USER:-your user} to the docker group."

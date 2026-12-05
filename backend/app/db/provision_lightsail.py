@@ -65,10 +65,14 @@ def build_principal_statements(
     app_literal = quote_tsql_literal(app_user)
     db_statements = [
         f"IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = {migrator_literal}) "
-        f"CREATE USER [{migrator}] FOR LOGIN [{migrator}];",
+        f"CREATE USER [{migrator}] FOR LOGIN [{migrator}]; "
+        f"ELSE "
+        f"ALTER USER [{migrator}] WITH LOGIN = [{migrator}];",
         f"ALTER ROLE [db_owner] ADD MEMBER [{migrator}];",
         f"IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = {app_literal}) "
-        f"CREATE USER [{app_user}] FOR LOGIN [{app_user}];",
+        f"CREATE USER [{app_user}] FOR LOGIN [{app_user}]; "
+        f"ELSE "
+        f"ALTER USER [{app_user}] WITH LOGIN = [{app_user}];",
         f"ALTER ROLE [db_datareader] ADD MEMBER [{app_user}];",
         f"ALTER ROLE [db_datawriter] ADD MEMBER [{app_user}];",
     ]

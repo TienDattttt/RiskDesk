@@ -123,7 +123,8 @@ ls -la /opt/riskdesk/deploy/lightsail/backups/
 Cài cron chạy tự động lúc **02:00 sáng hằng ngày** (giữ 14 ngày gần nhất, nén `gzip` + tạo `SHA256SUMS`, hỗ trợ đồng bộ lên S3 nếu điền `BACKUP_S3_URI` trong `.env.lightsail`):
 
 ```bash
-(crontab -l 2>/dev/null; echo "0 2 * * * /bin/bash /opt/riskdesk/deploy/lightsail/backup.sh >> /var/log/riskdesk-backup.log 2>&1") | crontab -
+mkdir -p /opt/riskdesk/deploy/lightsail/backups
+(crontab -l 2>/dev/null; echo "0 2 * * * /bin/bash /opt/riskdesk/deploy/lightsail/backup.sh >> /opt/riskdesk/deploy/lightsail/backups/backup.log 2>&1") | crontab -
 ```
 
 ### Khôi phục khi có sự cố (Disaster Recovery)

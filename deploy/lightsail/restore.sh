@@ -53,8 +53,9 @@ fi
 
 COMPOSE=(docker compose --env-file "${ENV_FILE}" -f "${REPO_ROOT}/compose.yaml" -f "${REPO_ROOT}/compose.lightsail.yaml" -p "${PROJECT_NAME}")
 
-echo "Stopping application containers before database restore..."
-"${COMPOSE[@]}" stop beat worker api
+echo "Ensuring SQL Server is running and stopping application containers before restore..."
+"${COMPOSE[@]}" stop beat worker api || true
+"${COMPOSE[@]}" up -d --wait mssql
 
 TMP_BAK="$(mktemp /tmp/riskdesk-restore-XXXXXX.bak)"
 trap 'rm -f "${TMP_BAK}"' EXIT
@@ -83,6 +84,9 @@ for vol_suffix in model-artifacts reports-data; do
   fi
 done
 
-echo "Re-provisioning least-privilege principals and starting stack..."
+echo "Re-linking SQL Server logins/users and applying migrations..."
+"${COMPOSE[@]}" run --rm --no-deps db-init
+
+echo "Starting production stack..."
 "${COMPOSE[@]}" up -d --wait --wait-timeout 420
 echo "Restore complete."

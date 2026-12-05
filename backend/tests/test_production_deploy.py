@@ -242,3 +242,26 @@ def test_lightsail_scripts_have_lf_endings_valid_bash_syntax_and_working_preflig
     )
     assert rejected_perm.returncode != 0
     assert "chmod 600" in rejected_perm.stderr
+
+
+def test_compose_override_enables_api_docs_by_default_while_prod_disables_it():
+    prod_compose = yaml.safe_load((REPO_ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    override_compose = yaml.safe_load((REPO_ROOT / "compose.override.yaml").read_text(encoding="utf-8"))
+
+    assert prod_compose["services"]["api"]["environment"]["ENABLE_API_DOCS"] == "${ENABLE_API_DOCS:-false}"
+    assert override_compose["services"]["api"]["environment"]["ENABLE_API_DOCS"] == "${ENABLE_API_DOCS:-true}"
+
+
+def test_setup_host_restore_and_runbook_fix_ubuntu24_fail2ban_recovery_and_cron_log():
+    setup_host = (REPO_ROOT / "deploy/lightsail/setup-host.sh").read_text(encoding="utf-8")
+    assert "python3-systemd" in setup_host
+    assert "backend = systemd" in setup_host
+    assert "systemctl restart fail2ban" in setup_host
+
+    restore = (REPO_ROOT / "deploy/lightsail/restore.sh").read_text(encoding="utf-8")
+    assert "up -d --wait mssql" in restore
+    assert "run --rm --no-deps db-init" in restore
+
+    runbook = (REPO_ROOT / "docs/deploy-production.md").read_text(encoding="utf-8")
+    assert "/var/log/riskdesk-backup.log" not in runbook
+    assert "/opt/riskdesk/deploy/lightsail/backups/backup.log" in runbook

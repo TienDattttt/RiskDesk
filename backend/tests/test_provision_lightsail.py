@@ -66,3 +66,16 @@ def test_build_principal_statements_rejects_weak_or_conflicting_credentials(
 ):
     with pytest.raises(ValueError):
         build_principal_statements("fin_distress", migrator_login, migrator_pw, app_login, app_pw)
+
+
+def test_build_principal_statements_relinks_orphaned_users_after_restore():
+    _, db_sql = build_principal_statements(
+        "fin_distress",
+        "riskdesk_migrator",
+        "MigratorPass123!A",
+        "riskdesk_app",
+        "AppRuntimePass456!B",
+    )
+    db_joined = "\n".join(db_sql)
+    assert "ALTER USER [riskdesk_migrator] WITH LOGIN = [riskdesk_migrator]" in db_joined
+    assert "ALTER USER [riskdesk_app] WITH LOGIN = [riskdesk_app]" in db_joined

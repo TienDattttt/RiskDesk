@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Daily hot backup of SQL Server 2022 Express DB + RiskDesk Docker volumes (cron-safe).
 # Example crontab (02:00 daily):
-#   0 2 * * * /bin/bash /opt/riskdesk/deploy/lightsail/backup.sh >> /var/log/riskdesk-backup.log 2>&1
+#   0 2 * * * /bin/bash /opt/riskdesk/deploy/lightsail/backup.sh >> /opt/riskdesk/deploy/lightsail/backups/backup.log 2>&1
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

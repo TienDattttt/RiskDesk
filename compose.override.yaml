@@ -1,6 +1,7 @@
 # Local dependencies. Deploy with -f compose.yaml for an externally managed database and broker.
 x-local-env: &local-env
   ENV: ${LOCAL_APP_ENV:-development}
+  ENABLE_API_DOCS: ${ENABLE_API_DOCS:-true}
   DATABASE_URL: 'mssql+pyodbc://sa:${MSSQL_SA_PASSWORD:?Run the local launcher}@mssql:1433/${LOCAL_DATABASE_NAME:-fin_distress}?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes'
   REDIS_URL: redis://redis:6379/0
 
