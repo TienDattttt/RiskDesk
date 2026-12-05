@@ -275,3 +275,13 @@ def test_enable_self_registration_override_and_blank_fallback():
 
     compose = (REPO_ROOT / "compose.yaml").read_text(encoding="utf-8")
     assert "ENABLE_SELF_REGISTRATION:" in compose
+
+
+def test_github_actions_production_deploy_workflow_is_valid_and_hardened():
+    workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/deploy-production.yml").read_text(encoding="utf-8"))
+    # PyYAML parses top-level YAML key `on:` as boolean True.
+    triggers = workflow.get("on") or workflow.get(True)
+    assert "main" in triggers["push"]["branches"]
+    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["concurrency"]["cancel-in-progress"] is False
+    assert {"changes", "deploy-lightsail", "deploy-vercel"}.issubset(workflow["jobs"].keys())

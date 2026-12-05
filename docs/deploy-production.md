@@ -187,3 +187,23 @@ Thực hiện đủ các bước kiểm tra sau:
    - Thử đăng nhập sai mật khẩu liên tiếp 6 lần từ 1 trình duyệt → kỳ vọng nhận thông báo HTTP `429` kèm số giây chờ (xác nhận `TRUSTED_PROXIES` + Redis rate-limit + `Retry-After` hoạt động đúng).
 5. **Kiểm tra cách ly cổng dịch vụ:**
    Từ máy cá nhân (bên ngoài Lightsail), kiểm tra port `1433`, `6379`, `8000` đều bị chặn (timeout/refused).
+
+---
+
+## 9. Tự động cập nhật Production khi push lên `main` (CI/CD)
+
+Workflow [.github/workflows/deploy-production.yml](../.github/workflows/deploy-production.yml) tự động phát hiện thay đổi mỗi khi push lên nhánh `main` (hoặc kích hoạt tay bằng **Actions → Deploy Production → Run workflow**):
+
+- Nếu có thay đổi Backend / Docker / ML release → SSH vào AWS Lightsail Singapore và chạy `deploy/lightsail/deploy.sh`.
+- Nếu có thay đổi `frontend/` → chạy `npm test` rồi deploy bản production mới lên Vercel.
+
+### Khai báo Secrets trên GitHub
+
+Vào **GitHub Repository → Settings → Secrets and variables → Actions → New repository secret** và thêm 3 secret sau:
+
+| Secret | Giá trị |
+| --- | --- |
+| `LIGHTSAIL_HOST` | Static IP của AWS Lightsail (VD: `52.77.1.54`) |
+| `LIGHTSAIL_USER` | `ubuntu` |
+| `LIGHTSAIL_SSH_KEY` | Toàn bộ nội dung file khóa `.pem` (`-----BEGIN RSA PRIVATE KEY----- ...`) |
+| `VERCEL_TOKEN` | Personal Access Token tạo tại https://vercel.com/account/tokens |

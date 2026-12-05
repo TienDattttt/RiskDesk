@@ -1,0 +1,128 @@
+name: Deploy Production
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  workflow_dispatch:
+    inputs:
+      deploy_backend:
+        description: "Deploy backend to AWS Lightsail Singapore"
+        type: boolean
+        default: true
+      deploy_frontend:
+        description: "Deploy frontend to Vercel"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+
+      - name: Detect changed deploy targets
+        id: detect
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "backend=${{ inputs.deploy_backend }}" >> "$GITHUB_OUTPUT"
+            echo "frontend=${{ inputs.deploy_frontend }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            CHANGED="$(git diff --name-only HEAD~1 HEAD)"
+          else
+            CHANGED="$(git ls-files)"
+          fi
+
+          BACKEND=false
+          FRONTEND=false
+          if echo "$CHANGED" | grep -qE '^(backend/|compose\.yaml|compose\.lightsail\.yaml|deploy/lightsail/|release/runtime/|release/bankruptcy/|data/raw/)'; then
+            BACKEND=true
+          fi
+          if echo "$CHANGED" | grep -qE '^frontend/'; then
+            FRONTEND=true
+          fi
+
+          echo "backend=${BACKEND}" >> "$GITHUB_OUTPUT"
+          echo "frontend=${FRONTEND}" >> "$GITHUB_OUTPUT"
+          echo "Detected changes -> backend=${BACKEND}, frontend=${FRONTEND}"
+
+  deploy-lightsail:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Validate Lightsail secrets
+        env:
+          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+        run: |
+          if [[ -z "${LIGHTSAIL_HOST}" || -z "${LIGHTSAIL_SSH_KEY}" ]]; then
+            echo "::error::Missing GitHub Secrets LIGHTSAIL_HOST and/or LIGHTSAIL_SSH_KEY. Configure them in Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Deploy backend to AWS Lightsail Singapore over SSH
+        env:
+          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          LIGHTSAIL_USER: ${{ secrets.LIGHTSAIL_USER || 'ubuntu' }}
+          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${LIGHTSAIL_SSH_KEY}" > ~/.ssh/lightsail_deploy
+          chmod 600 ~/.ssh/lightsail_deploy
+          ssh-keyscan -H "${LIGHTSAIL_HOST}" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/lightsail_deploy -o BatchMode=yes "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}" \
+            "cd /opt/riskdesk && git fetch origin main && git reset --hard origin/main && bash deploy/lightsail/deploy.sh"
+
+  deploy-vercel:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e5dc5ba9c38 # v6
+        with:
+          node-version: "24.14.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Run frontend tests before deploy
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+
+      - name: Deploy frontend to Vercel Production
+        working-directory: frontend
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID || 'team_fYcLCKXCMl7ZaoaEkK7l4Cyi' }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID || 'prj_vWEYz0pRP6ucwjEy5zNjWfDCT3BI' }}
+        run: |
+          if [[ -z "${VERCEL_TOKEN}" ]]; then
+            echo "::error::Missing GitHub Secret VERCEL_TOKEN. Create a token at https://vercel.com/account/tokens and add it to Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          npx --yes vercel@latest pull --yes --environment=production --token="${VERCEL_TOKEN}"
+          npx --yes vercel@latest build --prod --token="${VERCEL_TOKEN}"
+          npx --yes vercel@latest deploy --prebuilt --prod --token="${VERCEL_TOKEN}"
