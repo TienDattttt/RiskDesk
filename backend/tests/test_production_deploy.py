@@ -1,7 +1,9 @@
 """Production deployment configuration and cross-origin security guards."""
 
+import json
 from pathlib import Path
 
+import yaml
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
@@ -55,3 +57,117 @@ def test_compose_wires_enable_api_docs_and_smtp_env():
     compose = (REPO_ROOT / "compose.yaml").read_text(encoding="utf-8")
     for key in ("ENABLE_API_DOCS:", "APP_PUBLIC_URL:", "SMTP_HOST:", "TRUSTED_PROXIES:", "CORS_ORIGINS:"):
         assert key in compose
+
+
+def test_vercel_config_enforces_security_and_cache_headers():
+    config = json.loads((REPO_ROOT / "frontend/vercel.json").read_text(encoding="utf-8"))
+    assert config["framework"] == "vite"
+    assert config["buildCommand"] == "npm run build"
+    assert config["outputDirectory"] == "dist"
+
+    headers_by_source = {
+        rule["source"]: {entry["key"].lower(): entry["value"] for entry in rule["headers"]}
+        for rule in config["headers"]
+    }
+
+    global_headers = headers_by_source["/(.*)"]
+    hsts = global_headers["strict-transport-security"]
+    assert "max-age=63072000" in hsts
+    assert "includeSubDomains" in hsts
+    assert "preload" in hsts
+    assert global_headers["x-content-type-options"] == "nosniff"
+    assert global_headers["x-frame-options"] == "DENY"
+    assert global_headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert global_headers["cross-origin-opener-policy"] == "same-origin"
+    for blocked in ("camera=()", "microphone=()", "geolocation=()"):
+        assert blocked in global_headers["permissions-policy"]
+
+    csp = global_headers["content-security-policy"]
+    for directive in (
+        "default-src 'self'",
+        "script-src 'self'",
+        "object-src 'none'",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "upgrade-insecure-requests",
+    ):
+        assert directive in csp
+    assert "unsafe-eval" not in csp
+
+    assets_cache = headers_by_source["/assets/(.*)"]["cache-control"]
+    assert "immutable" in assets_cache
+    assert "max-age=31536000" in assets_cache
+
+    assert "no-cache" in headers_by_source["/"]["cache-control"]
+    assert "no-cache" in headers_by_source["/index.html"]["cache-control"]
+
+
+def test_caddyfile_enforces_https_headers_body_limit_and_api_allowlist():
+    caddyfile = (REPO_ROOT / "deploy/lightsail/Caddyfile").read_text(encoding="utf-8")
+    for required in (
+        "{$API_DOMAIN}",
+        "{$ACME_EMAIL}",
+        "encode zstd gzip",
+        "max_size 10MB",
+        "Strict-Transport-Security",
+        "X-Content-Type-Options",
+        "X-Frame-Options",
+        "Referrer-Policy",
+        "-Server",
+        "/api/*",
+        "/health",
+        "/ready",
+        "reverse_proxy api:8000",
+        "respond 404",
+    ):
+        assert required in caddyfile, f"Missing {required!r} in Caddyfile"
+
+
+def test_lightsail_compose_hardening_and_secret_isolation():
+    raw_compose = (REPO_ROOT / "compose.lightsail.yaml").read_text(encoding="utf-8")
+    compose = yaml.safe_load(raw_compose)
+    services = compose["services"]
+
+    # SQL Server 2022 Express only, internal network only
+    assert services["mssql"]["environment"]["MSSQL_PID"] == "Express"
+    assert "ports" not in services["mssql"]
+
+    # Authenticated non-evicting Redis, internal network only
+    redis_cmd = " ".join(services["redis"]["command"])
+    for flag in ("--requirepass", "--maxmemory-policy", "noeviction", "--appendonly"):
+        assert flag in redis_cmd
+    assert "ports" not in services["redis"]
+
+    # Bundled Nginx frontend disabled via profile on Lightsail
+    assert "bundled-web" in services["web"]["profiles"]
+
+    # db-init runs least-privilege bootstrap before alembic
+    db_init_cmd = " ".join(services["db-init"]["command"])
+    assert "app.db.provision_lightsail" in db_init_cmd
+    assert "alembic upgrade head" in db_init_cmd
+
+    # MSSQL_SA_PASSWORD never leaked to runtime containers
+    for runtime_service in ("api", "worker", "beat", "release-init", "caddy"):
+        env_dump = json.dumps(services[runtime_service].get("environment", {}))
+        assert "MSSQL_SA_PASSWORD" not in env_dump, f"SA password leaked to {runtime_service}"
+
+    # Fixed Docker subnet for TRUSTED_PROXIES
+    subnet = compose["networks"]["riskdesk-internal"]["ipam"]["config"][0]["subnet"]
+    assert subnet == "172.28.0.0/24"
+
+    # Memory limits and JSON log rotation on all long-running services
+    for svc in ("caddy", "api", "worker", "beat", "mssql", "redis"):
+        assert "mem_limit" in services[svc], f"Missing mem_limit on {svc}"
+        assert services[svc]["logging"]["driver"] == "json-file", f"Missing log driver on {svc}"
+        assert "max-size" in services[svc]["logging"]["options"], f"Missing log max-size on {svc}"
+        assert "max-file" in services[svc]["logging"]["options"], f"Missing log max-file on {svc}"
+
+    # Production template sanity
+    env_example = (REPO_ROOT / ".env.lightsail.example").read_text(encoding="utf-8")
+    for line in (
+        "APP_ENV=production",
+        "ENABLE_API_DOCS=false",
+        'TRUSTED_PROXIES=\'["172.28.0.0/24"]\'',
+    ):
+        assert line in env_example
