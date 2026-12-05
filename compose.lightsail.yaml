@@ -1,0 +1,209 @@
+# AWS Lightsail Singapore all-in-one production overlay.
+# Usage:
+#   docker compose --env-file .env.lightsail -f compose.yaml -f compose.lightsail.yaml -p riskdesk-prod up -d --build --wait
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app-security: &app-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env.lightsail}
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-1400}
+    volumes:
+      - mssql-data:/var/opt/mssql
+    networks:
+      - riskdesk-internal
+    mem_limit: 1600m
+    logging: *default-logging
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          SQLCMDPASSWORD="$${MSSQL_SA_PASSWORD}" /opt/mssql-tools18/bin/sqlcmd
+          -S localhost -U sa -C -b -l 3 -t 3 -Q "SELECT 1" >/dev/null
+      interval: 10s
+      timeout: 8s
+      retries: 30
+      start_period: 25s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.lightsail}
+    command:
+      - sh
+      - -ec
+      - >-
+        exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+        --maxmemory 256mb --maxmemory-policy noeviction
+        --save 900 1 --save 300 10
+    volumes:
+      - redis-data:/data
+    networks:
+      - riskdesk-internal
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 320m
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  db-init:
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env.lightsail}
+      DB_MIGRATION_USER: ${DB_MIGRATION_USER:-riskdesk_migrator}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?Set DB_MIGRATION_PASSWORD in .env.lightsail}
+      DB_APP_USER: ${DB_APP_USER:-riskdesk_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env.lightsail}
+      DATABASE_NAME: ${DATABASE_NAME:-fin_distress}
+      MSSQL_HOST: mssql
+      MSSQL_PORT: "1433"
+    command: ["sh", "-ec", "python -m app.db.provision_lightsail && alembic upgrade head"]
+    depends_on:
+      mssql:
+        condition: service_healthy
+    networks:
+      - riskdesk-internal
+    <<: *app-security
+    mem_limit: 512m
+    logging: *default-logging
+
+  release-init:
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks:
+      - riskdesk-internal
+    <<: *app-security
+    mem_limit: 768m
+    logging: *default-logging
+
+  api:
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "${UVICORN_WORKERS:-2}"
+      - --limit-concurrency
+      - "100"
+      - --timeout-keep-alive
+      - "5"
+      - --no-access-log
+      - --no-proxy-headers
+    depends_on:
+      release-init:
+        condition: service_completed_successfully
+      mssql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - riskdesk-internal
+    <<: *app-security
+    mem_limit: 1024m
+    logging: *default-logging
+
+  worker:
+    command:
+      - celery
+      - -A
+      - app.workers.celery_app:celery_app
+      - worker
+      - --concurrency=${CELERY_CONCURRENCY:-2}
+      - --max-tasks-per-child=200
+      - --max-memory-per-child=350000
+    depends_on:
+      release-init:
+        condition: service_completed_successfully
+      mssql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - riskdesk-internal
+    <<: *app-security
+    mem_limit: 900m
+    logging: *default-logging
+
+  beat:
+    networks:
+      - riskdesk-internal
+    <<: *app-security
+    mem_limit: 256m
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2.9-alpine
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env.lightsail}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env.lightsail}
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/lightsail/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - riskdesk-internal
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    mem_limit: 128m
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  # Disabled on Lightsail because the frontend is hosted on Vercel.
+  web:
+    profiles:
+      - bundled-web
+
+networks:
+  riskdesk-internal:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  mssql-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
