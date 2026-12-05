@@ -49,6 +49,8 @@ Từ thư mục gốc, chạy `pwsh -File backend/tests/run-real-data-e2e.ps1 -B
 
 ## Triển khai production
 
+> **Triển khai Vercel + AWS Lightsail Singapore (All-in-one khuyến nghị):** Xem hướng dẫn chi tiết từng bước (setup server, firewall, SSL tự động qua Caddy, SQL Server 2022 Express, Redis có mật khẩu, backup tự động và cấu hình Vercel) tại [docs/deploy-production.md](docs/deploy-production.md).
+
 1. Cấp database SQL Server 2022+ và Redis riêng. Dùng tài khoản ứng dụng có quyền đọc, ghi dữ liệu và tài khoản chạy Alembic có quyền DDL trên cùng database. Dùng kết nối SQL mã hóa có xác thực chứng chỉ. URL Redis dùng TLS có dạng `rediss://username:encoded-password@host:6379/0?ssl_cert_reqs=required`. [Cấu hình Redis của Celery](https://docs.celeryq.dev/en/stable/userguide/configuration.html#redis-backend-settings).
 2. Sao chép `.env.production.example` thành `.env.production`, giới hạn quyền đọc file và điền URL kết nối cùng khóa JWT ngẫu nhiên riêng cho môi trường. URL-encode mật khẩu có ký tự dành riêng. Giữ `APP_ENV=production` để chỉ quản trị viên cấp tài khoản.
 3. Chạy các lệnh sau trên máy triển khai. Đặt reverse proxy HTTPS trước cổng loopback của frontend. Chuẩn bị sao lưu database và các volume model, báo cáo trước khi nâng cấp.

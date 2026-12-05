@@ -1,8 +1,12 @@
 """Production deployment configuration and cross-origin security guards."""
 
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 
@@ -171,3 +175,70 @@ def test_lightsail_compose_hardening_and_secret_isolation():
         'TRUSTED_PROXIES=\'["172.28.0.0/24"]\'',
     ):
         assert line in env_example
+
+
+def test_lightsail_scripts_have_lf_endings_valid_bash_syntax_and_working_preflight_guards(tmp_path):
+    scripts_dir = REPO_ROOT / "deploy/lightsail"
+    scripts = sorted(scripts_dir.glob("*.sh"))
+    assert len(scripts) == 5
+
+    for asset in [*scripts, scripts_dir / "Caddyfile"]:
+        assert b"\r" not in asset.read_bytes(), f"CRLF line ending found in {asset.name}"
+
+    bash = shutil.which("bash")
+    assert bash is not None, "bash is required in the Linux test container"
+
+    for script in scripts:
+        result = subprocess.run([bash, "-n", str(script)], capture_output=True, text=True)
+        assert result.returncode == 0, f"{script.name}: {result.stderr}"
+
+    # 1) Placeholder env must fail preflight
+    placeholder_env = tmp_path / ".env.placeholder"
+    placeholder_env.write_text((REPO_ROOT / ".env.lightsail.example").read_text(encoding="utf-8"), encoding="utf-8")
+    placeholder_env.chmod(0o600)
+    rejected_placeholder = subprocess.run(
+        [bash, str(scripts_dir / "deploy.sh"), "--check-only", "--env-file", str(placeholder_env)],
+        capture_output=True,
+        text=True,
+    )
+    assert rejected_placeholder.returncode != 0
+    assert "placeholder" in rejected_placeholder.stderr.lower()
+
+    # 2) Generated env has mode 600 and passes preflight
+    generated_env = tmp_path / ".env.generated"
+    gen = subprocess.run(
+        [
+            bash,
+            str(scripts_dir / "generate-env.sh"),
+            "--force",
+            "--output",
+            str(generated_env),
+            "--api-domain",
+            "api.riskdesk-live.vn",
+            "--web-domain",
+            "app.riskdesk-live.vn",
+            "--acme-email",
+            "ops@riskdesk-live.vn",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert gen.returncode == 0, gen.stderr
+    assert (os.stat(generated_env).st_mode & 0o777) == 0o600
+
+    accepted = subprocess.run(
+        [bash, str(scripts_dir / "deploy.sh"), "--check-only", "--env-file", str(generated_env)],
+        capture_output=True,
+        text=True,
+    )
+    assert accepted.returncode == 0, accepted.stderr
+
+    # 3) Loose file permissions must fail preflight
+    generated_env.chmod(0o644)
+    rejected_perm = subprocess.run(
+        [bash, str(scripts_dir / "deploy.sh"), "--check-only", "--env-file", str(generated_env)],
+        capture_output=True,
+        text=True,
+    )
+    assert rejected_perm.returncode != 0
+    assert "chmod 600" in rejected_perm.stderr
