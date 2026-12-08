@@ -50,10 +50,14 @@ export default function CompanyProfile({
   ticker,
   onTrack,
   trackSuccess = '',
+  following = false,
+  followPending = false,
 }: {
   ticker: string
   onTrack: () => void
   trackSuccess?: string
+  following?: boolean
+  followPending?: boolean
 }) {
   const { session, api, downloadReport } = useSession()
   const { params } = useRoute()
@@ -141,7 +145,7 @@ export default function CompanyProfile({
         <a className="text-link company-heading-link" href={compareHref}>
           <ArrowsLeftRight size={17} /> {topPeers.length ? 'So sánh với nhóm quy mô' : 'So sánh'}
         </a>
-        {session?.user.role !== 'viewer' && <ActionButton onAction={onTrack}><Plus size={16} /> Theo dõi</ActionButton>}
+        {Boolean(session) && <ActionButton disabled={followPending} onAction={onTrack}><Plus size={16} /> {followPending ? 'Đang kiểm tra theo dõi…' : following ? 'Đang theo dõi' : 'Theo dõi'}</ActionButton>}
         {current?.ml_score != null && (
           <ActionButton disabled={report.busy} onAction={exportReport}>
             <DownloadSimple size={16} /> Tải báo cáo PDF

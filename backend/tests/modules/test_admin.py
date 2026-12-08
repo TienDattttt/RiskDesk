@@ -64,6 +64,13 @@ def test_non_admin_cannot_access_any_admin_route(admin, login):
         assert client.request(method, url, headers=analyst, json=body).status_code == 403
 
 
+def test_member_filter_includes_legacy_members_without_admins(admin):
+    client, headers, _ = admin
+    result = client.get(ACCOUNTS, headers=headers, params={"role": "analyst"})
+    assert result.status_code == 200
+    assert {row["role"] for row in result.json()} == {"viewer", "analyst"}
+
+
 @pytest.mark.parametrize("changes", [
     {},
     {"password": RESET}, {"is_active": False},
@@ -185,7 +192,7 @@ def test_user_lifecycle_permissions_and_audit(admin):
         return client.post(LOGIN, json={"email": account["email"], "password": password})
 
     user_headers = bearer(activated.json()["access_token"])
-    # Create an active alert rule owned by this analyst to verify deactivation on demotion.
+    # Changing legacy member codes retains rules; disabling the account still deactivates them.
     with client.app.state.session_factory.begin() as session:
         rule = AlertRule(
             name="Analyst rule", rule_type="score_threshold", config="{}", owner_id=account["id"], is_active=True,
@@ -206,10 +213,10 @@ def test_user_lifecycle_permissions_and_audit(admin):
     assert changed.json()["password_set"] is True
     assert client.get(MODEL_INFO, headers=user_headers).status_code == 401
     with client.app.state.session_factory() as session:
-        assert session.get(AlertRule, rule_id).is_active is False
+        assert session.get(AlertRule, rule_id).is_active is True
 
     user_headers = bearer(sign_in(PASSWORD).json()["access_token"])
-    assert client.get(MODEL_INFO, headers=user_headers).status_code == 403
+    assert client.get(MODEL_INFO, headers=user_headers).status_code == 200
     reset = client.patch(url, headers=tracked, json={"password": RESET})
     assert reset.status_code == 422
     assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 200

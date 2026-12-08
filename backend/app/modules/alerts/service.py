@@ -156,7 +156,7 @@ class AlertService:
 
     def _row_response(self, row) -> AlertResponse:
         alert, rule_name, rule_owner_id, ticker, company_name = row
-        can_assign = self.user.role in ("analyst", "admin") and rule_owner_id == self.user.id
+        can_assign = self.user.role in ("viewer", "analyst", "admin") and rule_owner_id == self.user.id
         return alert_response(alert, rule_name, ticker, company_name, can_assign=can_assign)
 
     def summary(self) -> AlertSummary:
@@ -260,9 +260,9 @@ class AlertService:
         if row[0].acknowledged_at is not None:
             raise HTTPException(status_code=409, detail="Cannot assign an acknowledged alert")
         if assignee_id is not None and self.session.scalar(select(User.id).where(
-            User.id == assignee_id, User.is_active == true(), User.role.in_(("analyst", "admin")),
+            User.id == assignee_id, User.is_active == true(), User.role.in_(("viewer", "analyst", "admin")),
         )) is None:
-            raise HTTPException(status_code=422, detail="Assignee must be an active analyst or admin")
+            raise HTTPException(status_code=422, detail="Assignee must be an active member or admin")
         row[0].assigned_to = assignee_id
         result = self._row_response(row)
         self._audit("alert.assign", "alert", row[0].id, {"assigned_to": assignee_id})

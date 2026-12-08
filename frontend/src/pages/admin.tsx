@@ -39,7 +39,7 @@ const auditEntityOptions = [
   { value: 'job', label: 'Tác vụ nền' },
   { value: 'endpoint', label: 'Điểm truy cập API' },
 ] as const
-const roles = ['viewer', 'analyst', 'admin'] as const
+const roles = ['analyst', 'admin'] as const
 type Role = typeof roles[number]
 type FamilyFilter = typeof familyFilters[number]['value']
 type ModelFamily = typeof compareFamilyOptions[number]['value']
@@ -491,8 +491,7 @@ function Users() {
 
   const usersList = result.data ?? []
   const adminCount = usersList.filter(u => u.role === 'admin').length
-  const analystCount = usersList.filter(u => u.role === 'analyst').length
-  const viewerCount = usersList.filter(u => u.role === 'viewer').length
+  const memberCount = usersList.filter(u => u.role === 'analyst' || u.role === 'viewer').length
   const activeCount = usersList.filter(u => u.is_active).length
 
   function toggleActive(row: Schema<'UserSummary'>) {
@@ -554,8 +553,7 @@ function Users() {
       items={[
         { key: 'total', label: 'Tổng tài khoản khớp lọc', value: count(usersList.length), detail: `${count(activeCount)} đang hoạt động` },
         { key: 'admin', label: 'Quản trị viên', value: count(adminCount), tone: 'accent' },
-        { key: 'analyst', label: 'Chuyên viên', value: count(analystCount), tone: 'low' },
-        { key: 'viewer', label: 'Người xem', value: count(viewerCount) },
+        { key: 'member', label: 'Thành viên', value: count(memberCount), tone: 'low' },
       ]}
     />}
     <Panel title="Tài khoản hệ thống" className="table-panel" action={<ActionButton primary onAction={() => { setBanner(''); setEditing('new') }}><Plus size={16} /> Tạo tài khoản</ActionButton>}>
@@ -636,7 +634,8 @@ function UserForm({
   const { api, session, logout } = useSession()
   const [email, setEmail] = useState(item?.email ?? '')
   const [name, setName] = useState(item?.full_name ?? '')
-  const [role, setRole] = useState<Role>((item?.role as Role) ?? 'viewer')
+  const [role, setRole] = useState<Role>(item?.role === 'admin' ? 'admin' : 'analyst')
+  const savedRole: Schema<'UserSummary'>['role'] = item?.role === 'viewer' && role === 'analyst' ? 'viewer' : role
   const [errors, setErrors] = useState<{ email?: string; name?: string }>({})
   const emailRef = useRef<HTMLInputElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
@@ -663,7 +662,7 @@ function UserForm({
         return
       }
       const nameChanged = trimmedName !== item.full_name
-      const roleChanged = role !== item.role
+      const roleChanged = savedRole !== item.role
       if (!nameChanged && !roleChanged) {
         onUpdated('')
         return
@@ -686,11 +685,11 @@ function UserForm({
         onCreated(provisioned)
       } else {
         const patch: Schema<'UserPatch'> = {
-          ...(role !== item.role ? { role } : {}),
+          ...(savedRole !== item.role ? { role: savedRole } : {}),
           ...(trimmedName !== item.full_name ? { full_name: trimmedName } : {}),
         }
         await api<Schema<'UserSummary'>>(base + '/users/' + item.id, { method: 'PATCH', body: patch })
-        if (session && item.id === session.user.id && role !== item.role) {
+        if (session && item.id === session.user.id && savedRole !== item.role) {
           await logout('Vai trò tài khoản của bạn đã được cập nhật. Vui lòng đăng nhập lại.')
           return
         }

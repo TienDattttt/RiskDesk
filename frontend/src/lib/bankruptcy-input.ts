@@ -14,6 +14,12 @@ export const BANKRUPTCY_FEATURE_KEYS = Array.from({ length: 18 }, (_, index) => 
 export const NONNEGATIVE_BANKRUPTCY_FEATURES = new Set(['X2', 'X3', 'X5', 'X8', 'X10', 'X11', 'X14', 'X17'])
 export const MAX_BANKRUPTCY_BATCH_ROWS = 200
 
+export function bankruptcyFeatureLabel(label: string): string {
+  if(label === 'EBITDA') return 'Lợi nhuận trước lãi vay, thuế và khấu hao (EBITDA)'
+  if(label === 'EBIT') return 'Lợi nhuận trước lãi vay và thuế (EBIT)'
+  return label
+}
+
 export function parseBankruptcyAmount(text: string): number | null {
   const parsed = parseStrictViNumber(text, { allowAccountingParens: false, maxAbs: 1e18 })
   return parsed === null || Number.isNaN(parsed) ? null : parsed

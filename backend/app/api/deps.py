@@ -61,7 +61,9 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 def require_role(*roles: str) -> Callable[[User], User]:
     def authorize(user: CurrentUser) -> User:
-        if user.role not in roles:
+        # Historical viewers are members; stored role codes remain rollback compatible.
+        effective_role = "analyst" if user.role == "viewer" else user.role
+        if user.role not in roles and effective_role not in roles:
             raise HTTPException(status_code=403, detail="Insufficient permissions")
         return user
 

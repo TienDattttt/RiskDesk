@@ -56,7 +56,7 @@ class AuthService:
             self.session,
             email=registration.email,
             full_name=registration.full_name,
-            role="viewer",
+            role="analyst",
             hashed_password=hashed,
             password_set_at=utc_now(),
         )

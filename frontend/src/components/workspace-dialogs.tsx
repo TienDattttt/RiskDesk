@@ -20,6 +20,7 @@ import { useLoad, useTask } from '@/lib/async'
 import { metricLabel } from '@/lib/format'
 import { useRoute } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
+import { safeNext } from '@/lib/mobile-access'
 import { Feedback, LoadState, Segmented, State } from './common'
 
 function PasswordField({
@@ -76,15 +77,16 @@ function PasswordField({
 }
 
 export function LoginPage({ header, connected }: { header: ReactNode; connected?: boolean }) {
-  const { notice } = useSession()
+  const { notice, setSession } = useSession()
   const route = useRoute()
   const heading = useRef<HTMLHeadingElement>(null)
-  const [registering, setRegistering] = useState(false)
+  const [registering, setRegistering] = useState(route.path === '/register')
   const [forgotMode, setForgotMode] = useState(false)
   const [localNotice, setLocalNotice] = useState('')
   const registration = useLoad('auth/register', signal =>
     request<Schema<'RegistrationStatus'>>('/api/v1/auth/register', undefined, { signal }))
 
+  useEffect(() => { setRegistering(route.path === '/register'); setForgotMode(false) }, [route.path])
   const isActivateRoute = route.path === '/activate'
   const isResetRoute = route.path === '/reset-password'
   const isForgotRoute = route.path === '/forgot-password'
@@ -113,7 +115,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
     },
     register: {
       title: 'Tạo tài khoản RiskDesk',
-      desc: 'Tạo tài khoản Người xem để tra cứu báo cáo và xem biểu đồ phân tích.',
+      desc: 'Tạo tài khoản thành viên để phân tích, theo dõi doanh nghiệp và xem cảnh báo.',
     },
     forgot: {
       title: 'Quên mật khẩu',
@@ -155,7 +157,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
             token={routeToken}
             onBackToLogin={() => {
               setLocalNotice('')
-              location.hash = '#/'
+              location.hash = '#/login'
             }}
           />
         )}
@@ -164,13 +166,14 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
           <ResetPasswordForm
             token={routeToken}
             onSuccess={() => {
+              setSession(null)
               setRegistering(false)
               setForgotMode(false)
               setLocalNotice('Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.')
-              location.hash = '#/'
+              location.hash = '#/login'
             }}
             onBackToLogin={() => {
-              location.hash = '#/'
+              location.hash = '#/login'
             }}
           />
         )}
@@ -179,7 +182,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
           <ForgotPasswordForm
             onBackToLogin={() => {
               setForgotMode(false)
-              if (isForgotRoute) location.hash = '#/'
+              if (isForgotRoute) location.hash = '#/login'
             }}
           />
         )}
@@ -187,7 +190,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
         {(viewMode === 'login' || viewMode === 'register') && (
           <>
             <AuthForm
-              key={String(registering)}
+              key={viewMode}
               registering={registering}
               onForgot={() => {
                 setLocalNotice('')
@@ -195,7 +198,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
               }}
               onSwitch={registration.data?.enabled ? () => {
                 setLocalNotice('')
-                setRegistering(value => !value)
+                location.hash = (registering ? '#/login' : '#/register') + '?next=' + encodeURIComponent(safeNext(route.params.get('next')))
               } : undefined}
             />
             {registration.data?.enabled === false && <p>Liên hệ quản trị viên để được cấp tài khoản.</p>}
@@ -221,6 +224,7 @@ function AuthForm({
   onSwitch?: () => void
 }) {
   const { setSession } = useSession()
+  const route = useRoute()
   const task = useTask()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -243,7 +247,7 @@ function AuthForm({
       const result = registering
         ? await register({ full_name: fullName.trim(), email: email.trim(), password }, controller.signal)
         : await login(email.trim(), password, controller.signal)
-      if (!controller.signal.aborted) setSession(result)
+      if (!controller.signal.aborted) { setSession(result); location.hash = '#' + safeNext(route.params.get('next')) }
     })
   }
 

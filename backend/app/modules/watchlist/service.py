@@ -112,8 +112,6 @@ class WatchlistService:
         self.model_version = model_version
 
     def _watchlist(self, watchlist_id: int, *, owner_only: bool = False, lock: bool = False) -> Watchlist:
-        if self.user.role == "viewer":
-            raise HTTPException(status_code=404, detail="Watchlist not found")
         query = select(Watchlist).where(
             Watchlist.id == watchlist_id,
             Watchlist.is_active == true(),
@@ -142,10 +140,10 @@ class WatchlistService:
             select(User.id).where(
                 User.id == user_id,
                 User.is_active == true(),
-                User.role.in_(("analyst", "admin")),
+                User.role.in_(("viewer", "analyst", "admin")),
             )
         ) is None:
-            raise HTTPException(status_code=422, detail="Assignee must be an active analyst or admin")
+            raise HTTPException(status_code=422, detail="Assignee must be an active member or admin")
 
     def _commit_mutation(
         self,
@@ -291,13 +289,9 @@ class WatchlistService:
         ]
 
     def list_watchlists(self) -> list[WatchlistSummary]:
-        if self.user.role == "viewer":
-            return []
         return self._watchlist_summaries()
 
     def list_assigned(self) -> list[AssignedWatchlistItem]:
-        if self.user.role == "viewer":
-            return []
         observed_at = self.session.execute(select(utc_timestamp())).scalar_one()
         latest = aliased(Score)
         owner = aliased(User)
@@ -377,8 +371,6 @@ class WatchlistService:
         return result
 
     def update_item(self, watchlist_id: int, company_id: int, body: WatchlistItemPatch) -> WatchlistItemResponse:
-        if self.user.role == "viewer":
-            raise HTTPException(status_code=404, detail="Watchlist not found")
         watchlist = self.session.scalar(
             select(Watchlist)
             .where(Watchlist.id == watchlist_id, Watchlist.is_active == true())

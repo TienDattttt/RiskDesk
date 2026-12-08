@@ -59,7 +59,7 @@ function targetHref(row: Schema<'ReportSummary'>): string | null {
 
 export default function Reports({ userId }: { userId: number }) {
   const { api, downloadReport, session } = useSession()
-  const canWatchlist = session?.user.role !== 'viewer'
+  const canWatchlist = Boolean(session)
   const [typeFilter, setTypeFilter] = useState<ReportFilter>('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)

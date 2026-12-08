@@ -45,7 +45,7 @@ export default function Alerts() {
 
 function Inbox() {
   const { api, session } = useSession()
-  const canWrite = session?.user.role !== 'viewer'
+  const canWrite = Boolean(session)
   const rulesRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<'all' | 'unread' | 'unresolved'>('all')
   const [severity, setSeverity] = useState('')

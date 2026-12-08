@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { useLoad, useTask } from '@/lib/async'
 import {
   BANKRUPTCY_FEATURE_KEYS,
+  bankruptcyFeatureLabel,
   bankruptcyCsvTemplate,
   parseBankruptcyAmount,
   parseBankruptcyCsv,
@@ -450,7 +451,7 @@ export default function Bankruptcy() {
               <legend><span>{String(index + 1).padStart(2, '0')}</span>{group}</legend>
               <div className="bk-fields">
                 {data.features.filter(f => f.group === index).map(field => <label key={field.key} htmlFor={'bk-' + field.key}>
-                  {field.key === 'X10' ? `${field.label} (> 0)` : `${field.label}${field.nonnegative ? ' (≥ 0)' : ''}`}
+                  {field.key === 'X10' ? `${bankruptcyFeatureLabel(field.label)} (> 0)` : `${bankruptcyFeatureLabel(field.label)}${field.nonnegative ? ' (≥ 0)' : ''}`}
                   <Input
                     id={'bk-' + field.key}
                     inputMode="decimal"
@@ -466,7 +467,7 @@ export default function Bankruptcy() {
                     }}
                   />
                   <small id={'bk-help-' + field.key} className={errors[field.key] ? 'bk-error' : 'bk-hint'}>
-                    {errors[field.key] || hints[field.key] || `${field.key} · ${data.unit_label}`}
+                    {errors[field.key] || hints[field.key] || data.unit_label}
                   </small>
                 </label>)}
               </div>
@@ -537,7 +538,6 @@ export default function Bankruptcy() {
                 rowKey={f => f.key}
                 caption="Bảng số liệu X1–X18 đã nhập"
                 columns={[
-                  { key: 'key', label: 'Mã', className: 'mono', cell: f => f.key },
                   { key: 'label', label: 'Chỉ tiêu', cell: f => f.label },
                   { key: 'value', label: 'Giá trị', className: 'numeric', cell: f => submitted[f.key] ?? '—' },
                 ]}

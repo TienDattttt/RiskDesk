@@ -102,7 +102,7 @@ function WatchlistIndex() {
 
   return <div className="page">
     <PageHeading title="Danh sách theo dõi" description="Quản lý nhóm doanh nghiệp đang xem xét và theo dõi thay đổi điểm rủi ro."
-      actions={session?.user.role !== 'viewer' && <ActionButton primary onAction={() => setShowCreate(true)}><Plus size={16} /> Tạo danh sách</ActionButton>} />
+      actions={Boolean(session) && <ActionButton primary onAction={() => setShowCreate(true)}><Plus size={16} /> Tạo danh sách</ActionButton>} />
     {!result.loading && !result.error && lists.length > 0 && <KpiStrip
       label="Tổng hợp các danh sách theo dõi"
       items={[
@@ -198,13 +198,13 @@ function WatchlistDetail({ id }: { id: number }) {
   const task = useTask()
   const path = base + '/' + id
   const result = useLoad<WatchlistDetailView>(path, signal => api<WatchlistDetailView>(path, { signal }))
-  const users = useLoad(session?.user.role === 'viewer' ? '' : 'assignable-users', signal =>
-    session?.user.role === 'viewer' ? Promise.resolve([]) : api<Schema<'AssignableUser'>[]>('/api/v1/users/assignable', { signal }))
+  const users = useLoad(!session ? '' : 'assignable-users', signal =>
+    !session ? Promise.resolve([]) : api<Schema<'AssignableUser'>[]>('/api/v1/users/assignable', { signal }))
   const changes = useLoad(path + '/' + activeSince, signal => activeSince
     ? api<Schema<'WatchlistChanges'>>(path + '/changes' + query({ since: activeSince }), { signal })
     : Promise.resolve(null))
   const list = result.data
-  const owned = session?.user.role !== 'viewer' && list?.owner_id === session?.user.id
+  const owned = Boolean(session) && list?.owner_id === session?.user.id
   const assignableUsers = users.data ?? []
   const userNames = new Map(assignableUsers.map(user => [user.id, user.full_name]))
 

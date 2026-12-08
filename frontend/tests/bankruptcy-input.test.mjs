@@ -5,7 +5,14 @@ import {
   parseBankruptcyAmount,
   parseBankruptcyCsv,
   validateBankruptcyFeatures,
+  bankruptcyFeatureLabel,
 } from '../src/lib/bankruptcy-input.ts'
+
+test('financial abbreviations have understandable end-user labels',()=>{
+  assert.equal(bankruptcyFeatureLabel('EBITDA'),'Lợi nhuận trước lãi vay, thuế và khấu hao (EBITDA)')
+  assert.equal(bankruptcyFeatureLabel('EBIT'),'Lợi nhuận trước lãi vay và thuế (EBIT)')
+  assert.equal(bankruptcyFeatureLabel('Tài sản ngắn hạn'),'Tài sản ngắn hạn')
+})
 
 function sampleFeatures() {
   return {

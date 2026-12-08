@@ -209,14 +209,14 @@ def test_concurrent_password_changes_cannot_both_use_the_same_current_password(c
         assert session.get(User, profile["user_info"]["id"]).auth_version == 1
 
 
-def test_registration_creates_a_viewer_with_a_reusable_login(client):
+def test_registration_creates_a_member_with_a_reusable_login(client):
     credentials = {"email": " New.User@example.test ", "password": "registration-password", "full_name": " Nguyễn An "}
     assert client.get(REGISTER).json() == {"enabled": True}
     response = client.post(REGISTER, json=credentials)
     assert response.status_code == 201
     account = response.json()
     profile = account["user_info"]
-    assert profile == {"id": profile["id"], "email": "new.user@example.test", "full_name": "Nguyễn An", "role": "viewer"}
+    assert profile == {"id": profile["id"], "email": "new.user@example.test", "full_name": "Nguyễn An", "role": "analyst"}
     headers = bearer(account["access_token"])
     assert client.get(ME, headers=headers).json() == profile
     assert client.get("/api/v1/admin/users", headers=headers).status_code == 403
@@ -296,12 +296,12 @@ def test_invalid_token_returns_401(client):
     ("POST", "/predict/batch", [SCORING_INPUT]),
     ("GET", "/model-info", None),
 ])
-def test_technical_inference_routes_reject_missing_token_and_viewer(client, login, method, path, body):
+def test_technical_inference_routes_require_auth_and_allow_legacy_members(client, login, method, path, body):
     viewer = login(client, "viewer")["access_token"]
 
     url = INFERENCE + path
     assert client.request(method, url, json=body).status_code == 401
-    assert client.request(method, url, json=body, headers=bearer(viewer)).status_code == 403
+    assert client.request(method, url, json=body, headers=bearer(viewer)).status_code == 200
     assert client.get(ME, headers=bearer(viewer)).status_code == 200
 
 
@@ -327,7 +327,7 @@ def test_inference_uses_current_role_and_rejects_inactive_user(client, login):
     assert client.post(url, json=SCORING_INPUT, headers=headers).status_code == 200
     with client.app.state.session_factory.begin() as session:
         session.get(User, auth["user_info"]["id"]).role = "viewer"
-    assert client.post(url, json=SCORING_INPUT, headers=headers).status_code == 403
+    assert client.post(url, json=SCORING_INPUT, headers=headers).status_code == 200
     with client.app.state.session_factory.begin() as session:
         session.get(User, auth["user_info"]["id"]).is_active = False
     assert client.get(ME, headers=headers).status_code == 401
@@ -343,7 +343,7 @@ def test_audit_records_only_marked_routes_including_denied_requests(client, logi
     assert client.get(f"{INFERENCE}/model-info", headers=headers).status_code == 200
     assert client.post(LOGIN, json={"email": "analyst@example.test", "password": "bad"}).status_code == 401
     assert client.post(url, json=SCORING_INPUT).status_code == 401
-    assert client.post(url, json=SCORING_INPUT, headers=bearer(viewer["access_token"])).status_code == 403
+    assert client.post(url, json=SCORING_INPUT, headers=bearer(viewer["access_token"])).status_code == 200
     assert client.post(url, json=SCORING_INPUT, headers={**headers, "X-Request-ID": "audit-test"}).status_code == 200
     assert client.post(f"{url}/batch", json=[SCORING_INPUT], headers=headers).status_code == 200
 
@@ -358,7 +358,7 @@ def test_audit_records_only_marked_routes_including_denied_requests(client, logi
         ("login", analyst_id, LOGIN, 200),
         ("login", None, LOGIN, 401),
         ("predict", None, url, 401),
-        ("predict", viewer_id, url, 403),
+        ("predict", viewer_id, url, 200),
         ("predict", analyst_id, url, 200),
         ("predict", analyst_id, f"{url}/batch", 200),
     ]
@@ -497,7 +497,7 @@ def test_forgot_password_hides_debug_token_in_production_and_expired_tokens_fail
     }).status_code == 400
 
 
-def test_users_me_profile_patch_and_assignable_excludes_viewers(client, login):
+def test_users_me_profile_patch_and_assignable_includes_legacy_members(client, login):
     viewer = login(client, "viewer")
     analyst = login(client, "analyst")
     viewer_headers = bearer(viewer["access_token"])
@@ -508,11 +508,11 @@ def test_users_me_profile_patch_and_assignable_excludes_viewers(client, login):
     assert res.json()["full_name"] == "Updated Viewer"
     assert client.patch(USERS_ME, headers=viewer_headers, json={"role": "admin"}).status_code == 422
 
-    assert client.get(USERS_ASSIGNABLE, headers=viewer_headers).status_code == 403
+    assert client.get(USERS_ASSIGNABLE, headers=viewer_headers).status_code == 200
     assignable = client.get(USERS_ASSIGNABLE, headers=analyst_headers)
     assert assignable.status_code == 200
     roles = {row["role"] for row in assignable.json()}
-    assert roles == {"admin", "analyst"}
+    assert roles == {"admin", "analyst", "viewer"}
 
 
 def test_cli_reset_password_updates_password_and_revokes_sessions(client, login, database):

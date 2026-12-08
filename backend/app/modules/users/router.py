@@ -14,7 +14,7 @@ from app.modules.users.service import user_lock_name
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 
 AnySignedInUser = Annotated[User, Depends(require_role("viewer", "analyst", "admin"))]
-AssignableRequester = Annotated[User, Depends(require_role("analyst", "admin"))]
+AssignableRequester = Annotated[User, Depends(require_role("viewer", "analyst", "admin"))]
 
 
 @router.patch("/me")
@@ -39,7 +39,7 @@ def update_my_profile(
 def list_assignable_users(session: DBSession, _actor: AssignableRequester) -> list[AssignableUser]:
     users = session.scalars(
         select(User)
-        .where(User.is_active == true(), User.role.in_(("analyst", "admin")))
+        .where(User.is_active == true(), User.role.in_(("viewer", "analyst", "admin")))
         .order_by(User.full_name, User.id)
     ).all()
     return [AssignableUser.model_validate(user) for user in users]

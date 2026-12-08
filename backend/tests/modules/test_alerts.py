@@ -470,7 +470,7 @@ def test_rule_validation_and_owner_boundaries(alerts_app):
     scope = {"watchlist_id": watchlist}
     create_body = {"name": "Cảnh báo", "rule_type": "score_threshold", "config": {"threshold": 0.5}, "scope": scope}
     assert client.post(RULES, headers=colleague, json=create_body).status_code == 404
-    assert client.post(RULES, headers=headers["viewer"], json=create_body).status_code == 403
+    assert client.post(RULES, headers=headers["viewer"], json=create_body).status_code == 404
     assert client.post(RULES, headers=owner, json={**create_body, "config": {"threshold": True}}).status_code == 422
     invalid_missing = {**create_body, "rule_type": "missing_data", "config": {}, "scope": "all"}
     assert client.post(RULES, headers=owner, json=invalid_missing).status_code == 422
@@ -628,7 +628,7 @@ def test_inbox_exposes_can_assign_by_rule_ownership_and_role(alerts_app):
     assert viewer_item["can_assign"] is False
 
 
-def test_evaluator_skips_rules_owned_by_demoted_viewer(alerts_app):
+def test_evaluator_keeps_rules_owned_by_legacy_member(alerts_app):
     client, sessions, headers, watchlist, companies, users = alerts_app
     owner = headers["owner"]
     create_rule(client, owner, "score_threshold", {"threshold": 0.5}, {"watchlist_id": watchlist})
@@ -640,7 +640,7 @@ def test_evaluator_skips_rules_owned_by_demoted_viewer(alerts_app):
     from app.modules.alerts.evaluator import evaluate_alert_rules
 
     with sessions.begin() as session:
-        assert evaluate_alert_rules(session, str(uuid4()), 2025, "v1") == 0
+        assert evaluate_alert_rules(session, str(uuid4()), 2025, "v1") == 1
 
 
 def test_rule_response_exposes_watchlist_metadata_and_blocks_reenabling_deleted_watchlist_rule(alerts_app):
@@ -672,7 +672,7 @@ def test_rule_response_exposes_watchlist_metadata_and_blocks_reenabling_deleted_
     assert rebound.json()["watchlist_name"] is None
 
 
-def test_assign_rejects_viewer_and_acknowledged_alerts_and_suppresses_noop_audits(alerts_app):
+def test_assign_accepts_legacy_member_but_rejects_acknowledged_alerts_and_noops(alerts_app):
     client, sessions, headers, _, companies, users = alerts_app
     owner = headers["owner"]
     rule = create_rule(client, owner, "score_threshold", {"threshold": 0.5})
@@ -684,7 +684,7 @@ def test_assign_rejects_viewer_and_acknowledged_alerts_and_suppresses_noop_audit
 
     assert client.patch(
         f"{INBOX}/{alert_id}/assign", headers=owner, json={"assigned_to": users["viewer"].id},
-    ).status_code == 422
+    ).status_code == 200
     assert client.patch(
         f"{INBOX}/{alert_id}/assign", headers=owner, json={"assigned_to": users["colleague"].id},
     ).status_code == 200
@@ -727,9 +727,9 @@ def test_alerts_router_audits_failures_only(alerts_app):
     assert client.post(
         RULES,
         headers={**headers["viewer"], "X-Request-ID": fail_rid},
-        json={"name": "Nope", "rule_type": "score_threshold", "config": {"threshold": 0.5}, "scope": "all"},
-    ).status_code == 403
+        json={"name": "Nope", "rule_type": "score_threshold", "config": {"threshold": 0.5}, "scope": {"watchlist_id": 2147483647}},
+    ).status_code == 404
     events = t008_events(client, fail_rid)
     assert len(events) == 1
     assert events[0][1] == "endpoint"
-    assert events[0][3]["status_code"] == 403
+    assert events[0][3]["status_code"] == 404

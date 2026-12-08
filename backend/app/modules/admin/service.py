@@ -99,7 +99,7 @@ class AdminService:
     def list_users(self, role: Role | None, is_active: bool | None) -> list[UserSummary]:
         query = select(User).order_by(User.id)
         if role is not None:
-            query = query.where(User.role == role)
+            query = query.where(User.role.in_(("analyst", "viewer"))) if role == "analyst" else query.where(User.role == role)
         if is_active is not None:
             query = query.where(User.is_active == is_active)
         users = [UserSummary.model_validate(user) for user in self.session.scalars(query)]
@@ -259,7 +259,7 @@ class AdminService:
         user.full_name = new_full_name
         user.is_active = new_active
 
-        if (role_changed and new_role == "viewer") or (active_changed and not new_active):
+        if active_changed and not new_active:
             self.session.execute(
                 update(AlertRule)
                 .where(AlertRule.owner_id == user.id, AlertRule.is_active == true())

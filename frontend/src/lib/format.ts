@@ -104,7 +104,7 @@ export const labels: Record<string, string> = {
   info: 'Thông tin', warning: 'Cảnh báo', critical: 'Nghiêm trọng',
   new: 'Mới', under_review: 'Đang xem xét', resolved: 'Đã xử lý', monitoring: 'Đang theo dõi',
   company: 'Hồ sơ doanh nghiệp', watchlist: 'Danh sách theo dõi', screening: 'Kết quả sàng lọc', bankruptcy: 'Phá sản US',
-  admin: 'Quản trị viên', analyst: 'Chuyên viên', viewer: 'Người xem',
+  admin: 'Quản trị viên', analyst: 'Thành viên', viewer: 'Thành viên',
 }
 
 export function metricLabel(key: string): string {

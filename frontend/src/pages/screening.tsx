@@ -663,7 +663,7 @@ export default function Screening({ initialYear }: { initialYear?: number }) {
             {selected.length > 1
               ? <a className="text-link" href={comparisonPath}><ArrowsLeftRight size={16} /> So sánh (<span className="mono">{selected.length}/{maxComparisonCompanies}</span> mã)</a>
               : <span className="muted">Chọn thêm ít nhất 1 mã để so sánh.</span>}
-            {session?.user.role !== 'viewer' && <Button className="desk-button" type="button" variant="outline" onClick={() => setWatchlistOpen(true)}>
+            {Boolean(session) && <Button className="desk-button" type="button" variant="outline" onClick={() => setWatchlistOpen(true)}>
               <BookmarkSimple size={16} /> Thêm vào Danh sách theo dõi
             </Button>}
             <Button className="desk-button" type="button" variant="outline" onClick={exportSelectedCsv}>

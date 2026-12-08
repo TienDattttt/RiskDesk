@@ -27,7 +27,7 @@ function ScoringWorkspace() {
   const [inputMode, setInputMode] = useState<'statements' | 'ratios'>('statements')
   if (model.loading || model.error || !model.data) return <LoadState {...model} />
   const supportsStatements = model.data.statement_input_supported
-  if (!supportsStatements && session?.user.role === 'viewer') {
+  if (!supportsStatements && !session) {
     return (
       <State title="Chưa thể chấm điểm từ báo cáo tài chính trên mô hình hiện tại.">
         Mô hình đang kích hoạt chỉ hỗ trợ nhập trực tiếp bộ tỷ số tài chính. Tài khoản Người xem không sử dụng chế độ nhập tỷ số thủ công.

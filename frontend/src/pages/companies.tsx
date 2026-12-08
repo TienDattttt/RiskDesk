@@ -15,6 +15,7 @@ import { companyTypes, maxComparisonCompanies } from '@/lib/financial'
 import { count, percent, score } from '@/lib/format'
 import { exposureRate } from '@/lib/risk'
 import { useSession } from '@/lib/session'
+import { membershipsFor } from '@/lib/mobile-access'
 import '@/styles/company.css'
 
 const base = '/api/v1/companies'
@@ -277,18 +278,26 @@ function CompanyDirectory() {
 }
 
 function Profile({ ticker }: { ticker: string }) {
+  const { api, session } = useSession()
   const [addOpen, setAddOpen] = useState(false)
   const [trackSuccess, setTrackSuccess] = useState('')
+  const memberships = useLoad(`memberships/${session?.user.id}/${ticker}`, async signal => {
+    const lists = await api<Schema<'WatchlistSummary'>[]>('/api/v1/watchlists', {signal})
+    const details = await Promise.all(lists.filter(list=>list.owner_id===session?.user.id).map(list=>api<Schema<'WatchlistDetail'>>('/api/v1/watchlists/'+list.id,{signal})))
+    return membershipsFor(details, session!.user.id, ticker)
+  })
 
   useEffect(() => {
     setTrackSuccess('')
   }, [ticker])
 
   return <>
-    <CompanyProfile ticker={ticker} trackSuccess={trackSuccess} onTrack={() => { setTrackSuccess(''); setAddOpen(true) }} />
+    <CompanyProfile ticker={ticker} following={Boolean(memberships.data?.length)} followPending={memberships.loading} trackSuccess={trackSuccess} onTrack={() => { setTrackSuccess(''); setAddOpen(true) }} />
+    {memberships.error != null && <div role="status" className="page"><p>Chưa kiểm tra được trạng thái theo dõi.</p><Button variant="outline" onClick={memberships.reload}>Thử lại</Button></div>}
     <Dialog open={addOpen} onOpenChange={setAddOpen}>
       {addOpen && <AddToList ticker={ticker} onDone={message => {
         setAddOpen(false)
+        memberships.reload()
         if (message) setTrackSuccess(message)
       }} />}
     </Dialog>
@@ -299,8 +308,13 @@ function AddToList({ ticker, onDone }: { ticker: string; onDone: (message?: stri
   const { api, session } = useSession()
   const [list, setList] = useState('')
   const task = useTask()
-  const result = useLoad('my-lists', signal => api<Schema<'WatchlistSummary'>[]>('/api/v1/watchlists', { signal }))
+  const result = useLoad('my-lists', async signal => {
+    const lists=await api<Schema<'WatchlistSummary'>[]>('/api/v1/watchlists',{signal})
+    return Promise.all(lists.filter(item=>item.owner_id===session?.user.id).map(item=>api<Schema<'WatchlistDetail'>>('/api/v1/watchlists/'+item.id,{signal})))
+  })
   const owned = (result.data ?? []).filter(item => item.owner_id === session?.user.id)
+  const following = membershipsFor(owned,session!.user.id,ticker)
+  const available = owned.filter(item=>!following.some(member=>member.id===item.id))
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -314,14 +328,20 @@ function AddToList({ ticker, onDone }: { ticker: string; onDone: (message?: stri
 
   return <DialogContent className="workspace-dialog">
     <DialogHeader><DialogTitle>Theo dõi {ticker}</DialogTitle><DialogDescription>Chọn danh sách bạn sở hữu.</DialogDescription></DialogHeader>
-    {result.loading || result.error ? <LoadState {...result} /> : owned.length ? <form className="form-stack" onSubmit={submit}>
+    {following.map(item=><div className="follow-membership" key={item.id}><span>Đang theo dõi trong “{item.name}”</span><Button disabled={task.busy} variant="outline" onClick={()=>void task.run(async()=>{
+      const company=item.items.find(row=>row.ticker===ticker)!
+      await api(`/api/v1/watchlists/${item.id}/items/${company.company_id}`,{method:'DELETE'})
+      onDone(`Đã bỏ ${ticker} khỏi “${item.name}”.`)
+    })}>Bỏ theo dõi</Button></div>)}
+    {result.loading || result.error ? <LoadState {...result} /> : available.length ? <form className="form-stack" onSubmit={submit}>
       <SelectField label="Danh sách theo dõi" value={list} onChange={event => setList(event.target.value)} required>
-        <option value="">Chọn danh sách</option>{owned.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        <option value="">Chọn danh sách</option>{available.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </SelectField>
       <Feedback {...task} /><Button className="desk-button" disabled={task.busy || !list} type="submit">Thêm vào danh sách</Button>
     </form> : <div className="form-stack">
-      <p className="field-hint">Bạn chưa có danh sách theo dõi nào thuộc quyền sở hữu để thêm {ticker}.</p>
+      <p className="field-hint">{following.length?'Đã theo dõi trong tất cả danh sách của bạn.':'Bạn chưa có danh sách theo dõi nào.'}</p>
       <a className="text-link" href="#/watchlists" onClick={() => onDone()}>Tạo danh sách theo dõi</a>
     </div>}
+    <Feedback {...task}/>
   </DialogContent>
 }
