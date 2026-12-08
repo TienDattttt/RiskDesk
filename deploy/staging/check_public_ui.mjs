@@ -152,7 +152,7 @@ try{
   }
   {
     const ua=devices['iPhone 13'].userAgent.replace(/Version\/[\d.]+/,'CriOS/130.0.0.0')
-    const {context,page}=await make(preview,{role:'analyst',mobile:true,ua})
+    const {context,page}=await make(preview,{role:'analyst',mobile:true,width:390,ua})
     await visit(page,preview,'/more');assert.equal(await page.locator('main a[href="#/install"]').count(),0)
     await visit(page,preview,'/install');assert.equal(await page.locator('.mobile-install-steps').count(),0)
     results.push({kind:'unsupported-ios-browser',guidanceHidden:true});await context.close()
