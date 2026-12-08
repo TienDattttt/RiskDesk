@@ -44,7 +44,7 @@ async function make(origin,{width=393,height=852,role='analyst',theme='light',mo
   await dialog.waitFor()
   return {context,page,dialog,writes,accept:()=>{acceptPassword=true}}
 }
-async function shot(page,name){return page.screenshot({path:out+'/'+name+'.png',fullPage:true,animations:'disabled',scale:'css'})}
+async function shot(page,name){return page.screenshot({path:out+'/'+name+'.png',fullPage:false,animations:'disabled',scale:'css'})}
 async function password(dialog){await dialog.locator('.segmented').getByRole('button',{name:'Đổi mật khẩu',exact:true}).click()}
 async function geometry(dialog){return dialog.evaluate(el=>{
   const box=el.getBoundingClientRect()
@@ -103,7 +103,13 @@ try{
     mobileAligned(await geometry(run.dialog),'long identity '+role)
     await password(run.dialog);mobileAligned(await geometry(run.dialog),'large text '+role)
     for(const [width,height]of [[393,360],[852,393]]){
-      await run.page.setViewportSize({width,height});fits(await geometry(run.dialog),'short/landscape '+role)
+      await run.page.setViewportSize({width,height})
+      // WebKit reports innerWidth before recalculating mobile viewport units; wait for that layout.
+      await run.page.waitForFunction(()=>{
+        const el=document.querySelector('[role="dialog"]'),box=el.getBoundingClientRect()
+        return Math.abs(box.width-Math.min(innerWidth-32,440))<1&&box.height<=innerHeight-23
+      },null,{timeout:5000})
+      fits(await geometry(run.dialog),'short/landscape '+role)
       const submit=run.dialog.locator('.form-stack button[type="submit"]')
       await submit.scrollIntoViewIfNeeded();assert(await submit.isVisible())
       const box=await submit.boundingBox();assert(box.y>=0&&box.y+box.height<=height+1,'Footer remains reachable')
