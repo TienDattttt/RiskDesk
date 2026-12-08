@@ -195,7 +195,7 @@ try{
     await shot(run.page,'us-result-after')
     await visit(run,after,'/scoring')
     await run.page.getByRole('button',{name:'Chỉ số có sẵn',exact:true}).click()
-    const inputs=run.page.locator('input[inputmode="decimal"]')
+    const inputs=run.page.locator('.scoring-period input[inputmode="decimal"]:visible:not([readonly]):not([disabled])')
     assert(await inputs.count()>0)
     for(const input of await inputs.all())await input.fill('10')
     await run.page.getByRole('button',{name:'Xem dự báo',exact:true}).click()
