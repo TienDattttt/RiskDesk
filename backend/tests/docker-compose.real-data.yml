@@ -2,6 +2,8 @@ services:
   # Cold SQL/MLflow starts on Docker Desktop can exceed the production probes.
   # Keep real readiness checks, allowing a longer disposable-stack warm-up.
   mssql:
+    # Disposable E2E only: pin the MCR OCI manifest, not the catalog's config digest.
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
     healthcheck:
       start_period: 60s
       retries: 72
