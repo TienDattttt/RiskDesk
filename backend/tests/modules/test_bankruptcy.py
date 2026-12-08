@@ -195,7 +195,9 @@ def test_assessments_pagination_rbac_and_delete(bankruptcy_app):
     batch_payload = {
         "rows": [{"row_id": "r1", "display_name": "Batch Co", "report_year": base["report_year"], "features": base["features"]}],
     }
-    assert client.post("/api/v1/bankruptcy/predict/batch", headers=headers["viewer"], json=batch_payload).status_code == 403
+    # Both stored legacy member codes retain the same batch permissions as analysts.
+    for role in ("viewer", "analyst"):
+        assert client.post("/api/v1/bankruptcy/predict/batch", headers=headers[role], json=batch_payload).status_code == 200
     assert client.post("/api/v1/bankruptcy/predict/batch", headers=headers["admin"], json=batch_payload).status_code == 200
 
 

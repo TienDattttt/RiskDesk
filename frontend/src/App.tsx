@@ -18,6 +18,7 @@ import { useLoad, useTask } from '@/lib/async'
 import { metricLabel } from '@/lib/format'
 import { decodeSegment, getFiscalYear, useRoute } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
+import { routeAccess } from '@/lib/access-policy'
 import { GuestWorkspace, InstallPage, MobileNav } from '@/components/mobile-shell'
 import { PwaStatus } from '@/pwa/status'
 import '@/styles/mobile.css'
@@ -86,7 +87,7 @@ function DeskSidebar({
     ...group,
     pages: group.pages,
   }))
-  if (user.role === 'admin') groups.push({ label: 'Hệ thống', pages: [
+  if (routeAccess(user.role, '/admin') === 'allowed') groups.push({ label: 'Hệ thống', pages: [
     { path: '/admin', label: 'Quản trị', icon: Waveform },
   ] })
 
@@ -187,8 +188,8 @@ export default function App() {
   }, [theme])
 
   const header=<><Brand />{themeControl}</>
-  const accountRoute = ['/login','/register','/activate','/reset-password','/forgot-password'].includes(route.path)
-  if (!session || accountRoute) return <><PwaStatus />{accountRoute
+  const access = routeAccess(session?.user.role, route.path)
+  if (!session || access === 'account' || access === 'public' || access === 'login') return <><PwaStatus />{access === 'account'
     ? <LoginPage header={<>{header}<a className="text-link" href="#/">Tổng quan</a></>} connected={connected} />
     : <GuestWorkspace header={header}/>}</>
 
@@ -245,7 +246,8 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
   }, [isMobile, openMobile])
 
   let content
-  if (path === '/') content = <Dashboard />
+  if (routeAccess(user.role, path) === 'forbidden') content = <Restricted />
+  else if (path === '/') content = <Dashboard />
   else if (path === '/analytics') content = oldTicker || oldDirectory ? <div className="page"><LoadState loading error={null} /></div> : <Analytics />
   else if (path === '/screening') content = <Screening key={year ?? 'latest'} initialYear={year} />
   else if (path === '/compare') content = <Compare />
@@ -259,7 +261,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
   else if (path === '/bankruptcy') content = <Bankruptcy />
   else if (path === '/install') content = <InstallPage />
   else if (path === '/more') content = <div className="page"><PageHeading title="Thêm" /><div className="mobile-more-links">{sections.flatMap(section=>section.pages).filter(page=>!['/','/companies','/watchlists','/alerts'].includes(page.path)).map(page=><a key={page.path} href={'#'+page.path}>{page.label}<ArrowSquareOut size={16}/></a>)}<a href="#/install">Cài ứng dụng trên iPhone</a><Button variant="outline" onClick={()=>setShowAccount(true)}>Tài khoản và đổi mật khẩu</Button>{user.role==='admin'&&<a href="#/admin">Quản trị</a>}<Button variant="outline" disabled={logoutTask.busy} onClick={()=>void logoutTask.run(()=>logout())}><SignOut size={18}/>Đăng xuất</Button><Feedback {...logoutTask}/></div></div>
-  else if (path === '/admin') content = user.role === 'admin' ? <Admin /> : <Restricted />
+  else if (path === '/admin') content = <Admin />
   else content = <div className="page"><PageHeading title="Không tìm thấy trang" /><a className="text-link" href="#/">Về tổng quan <ArrowSquareOut size={14} /></a></div>
 
   return <>

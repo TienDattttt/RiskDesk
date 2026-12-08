@@ -216,15 +216,22 @@ def verify_auth(http, password):
 
     registration = f"{API}/auth/register"
     assert http.json("GET", registration) == {"enabled": True}
-    credentials = {"email": f"viewer-{token_hex(6)}@example.test", "password": token_hex(18), "full_name": "Độc giả"}
+    credentials = {"email": f"member-{token_hex(6)}@example.test", "password": token_hex(18), "full_name": "Thành viên mới"}
     http.call("POST", registration, status=422, json={**credentials, "role": "admin"})
-    registered_viewer = http.json("POST", registration, status=201, json=credentials)
-    assert registered_viewer["user_info"]["role"] == "viewer"
-    http.call("GET", f"{API}/admin/users", token=registered_viewer["access_token"], status=403)
+    registered_member = http.json("POST", registration, status=201, json=credentials)
+    assert registered_member["user_info"]["role"] == "analyst"
+    http.call("GET", f"{API}/admin/users", token=registered_member["access_token"], status=403)
     http.call("POST", registration, status=409, json=credentials)
-    assert http.json("GET", f"{API}/auth/me", token=http.login(credentials["email"], credentials["password"])) == registered_viewer["user_info"]
+    assert http.json("GET", f"{API}/auth/me", token=http.login(credentials["email"], credentials["password"])) == registered_member["user_info"]
+    # Retain a real legacy viewer code to check backwards compatibility, independently of signup.
+    legacy = http.json("POST", f"{API}/admin/users", token=admin, status=201, json={
+        "email": f"legacy-viewer-{token_hex(6)}@example.test", "role": "viewer", "full_name": "Legacy member",
+    })
+    activated_viewer = http.json("POST", f"{API}/auth/activate-invite", json={
+        "token": legacy["invite_token"], "new_password": password,
+    })
     tokens = {
-        "admin": admin, "analyst": activated_analyst["access_token"], "viewer": registered_viewer["access_token"],
+        "admin": admin, "analyst": activated_analyst["access_token"], "viewer": activated_viewer["access_token"],
     }
     ids = {}
     for role, token in tokens.items():
@@ -232,7 +239,7 @@ def verify_auth(http, password):
         assert user["role"] == role
         ids[role] = user["id"]
     viewer = tokens["viewer"]
-    http.call("GET", f"{API}/inference/model-info", token=viewer, status=403)
+    http.call("GET", f"{API}/inference/model-info", token=viewer, status=200)
     http.call("GET", f"{API}/admin/users", token=viewer, status=403)
     return tokens, ids
 
@@ -442,7 +449,7 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     detail_path = f"{base}/{{id}}"
     assert watchlist in http.json("GET", base, token=analyst)
     assert http.json("PATCH", detail, token=analyst, path=detail_path, json={"description": "E2E 2025"})["description"]
-    http.call("GET", detail, token=viewer, status=403)
+    http.call("GET", detail, token=viewer, status=404)
     items = {}
     for symbol in dict.fromkeys((ticker, changing, missing)):
         items[symbol] = http.json("POST", f"{detail}/items", token=analyst, status=201,
@@ -464,9 +471,9 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     assert first_view["previous_viewed_at"] is None
     assignable = http.json("GET", f"{API}/users/assignable", token=analyst)
     assignable_ids = {user["id"] for user in assignable}
-    assert ids["admin"] in assignable_ids and ids["analyst"] in assignable_ids and ids["viewer"] not in assignable_ids
+    assert ids["admin"] in assignable_ids and ids["analyst"] in assignable_ids and ids["viewer"] in assignable_ids
     assert all("email" not in user for user in assignable)
-    http.call("GET", f"{API}/users/assignable", token=viewer, status=403)
+    http.call("GET", f"{API}/users/assignable", token=viewer, status=200)
     configs = {"score_threshold": {"threshold": 0.0}, "score_change": {"threshold": 0.0},
                "risk_level_change": {}, "missing_data": {}}
     rules = {}
@@ -760,7 +767,7 @@ def main():
                  'features': {**bankruptcy_example['features'], 'X10': -500.0}},
             ],
         }
-        http.call('POST', f'{API}/bankruptcy/predict/batch', token=viewer, json=batch_payload, status=403)
+        http.call('POST', f'{API}/bankruptcy/predict/batch', token=viewer, json=batch_payload, status=200)
         batch_resp = http.json('POST', f'{API}/bankruptcy/predict/batch', token=analyst, json=batch_payload)
         assert (batch_resp['total'], batch_resp['succeeded'], batch_resp['failed']) == (2, 1, 1)
         assessments_page = http.json('GET', f'{API}/bankruptcy/assessments', token=viewer)
