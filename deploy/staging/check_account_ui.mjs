@@ -54,7 +54,7 @@ async function geometry(dialog){return dialog.evaluate(el=>{
     closeWidth:el.querySelector('[data-slot="dialog-close"]').getBoundingClientRect().width}
 })}
 function fits(g,label){assert(g.left>=-1&&g.right<=g.width+1&&g.top>=-1&&g.bottom<=g.height+1&&g.scrollWidth<=g.clientWidth+1,label+' '+JSON.stringify(g))}
-function mobileAligned(g,label){fits(g,label);assert(g.fields.every(f=>f.height===48&&f.font>=16),label+' fields '+JSON.stringify(g));assert(g.closeWidth>=44,label+' close target');assert(g.eyes.every(e=>e.width>=44&&e.height===48&&e.center<1),label+' password alignment')}
+function mobileAligned(g,label){fits(g,label);assert(g.fields.every(f=>Math.abs(f.height-48)<0.1&&f.font>=16),label+' fields '+JSON.stringify(g));assert(g.closeWidth>=44,label+' close target');assert(g.eyes.every(e=>e.width>=44&&Math.abs(e.height-48)<0.1&&e.center<1),label+' password alignment')}
 try{
   for(const theme of ['light','dark']){
     const baseline=await make(before,{theme})
