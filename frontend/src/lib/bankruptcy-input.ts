@@ -42,6 +42,14 @@ export function bankruptcyFeatureLabel(label: string): string {
   return label
 }
 
+const modelLimitLabels:Record<string,string>={
+  'Inferred event years; not independently verified legal events':'Năm xảy ra sự kiện được suy ra từ dữ liệu, chưa được đối chiếu độc lập với hồ sơ pháp lý.',
+  'No publication timestamps; not a point-in-time or 12-month backtest':'Dữ liệu không có thời điểm công bố, nên kiểm định chưa mô phỏng thông tin có sẵn tại từng thời điểm và không phải kiểm định dự báo trước 12 tháng.',
+  'Currency scale not independently verified':'Đơn vị và thang tiền tệ chưa được xác minh độc lập.',
+  'Not validated for Vietnam':'Mô hình chưa được kiểm định cho doanh nghiệp Việt Nam.',
+}
+export function bankruptcyLimitLabel(message:string){return modelLimitLabels[message]??message}
+
 export function parseBankruptcyAmount(text: string): number | null {
   const parsed = parseStrictViNumber(text, { allowAccountingParens: false, maxAbs: 1e18 })
   return parsed === null || Number.isNaN(parsed) ? null : parsed

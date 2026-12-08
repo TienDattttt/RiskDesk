@@ -19,6 +19,7 @@ import { useLoad, useTask } from '@/lib/async'
 import {
   BANKRUPTCY_FEATURE_KEYS,
   bankruptcyFeatureLabel,
+  bankruptcyLimitLabel,
   bankruptcyCsvTemplate,
   parseBankruptcyAmount,
   parseBankruptcyCsv,
@@ -353,16 +354,16 @@ export default function Bankruptcy() {
       <div className="bk-research-banner" role="note" aria-label="Phạm vi mô hình nghiên cứu Hoa Kỳ">
         <Flask size={22} aria-hidden />
         <div>
-          <strong>Phạm vi: Doanh nghiệp niêm yết Hoa Kỳ (NYSE/NASDAQ · US GAAP · đơn vị gốc của bộ dữ liệu nghiên cứu)</strong>
+          <strong>Lưu ý trước khi nhập số liệu Hoa Kỳ</strong>
           <p>
-            {data.unit_notice} Không tự động quy đổi VND↔USD; điểm mô hình thang 0–1 chưa hiệu chuẩn xác suất phá sản và không phải dự báo 12 tháng từ thời điểm nhập.{' '}
+            {data.unit_notice} Điểm mô hình thang 0–1 chưa hiệu chuẩn xác suất phá sản và không phải dự báo 12 tháng từ thời điểm nhập.{' '}
             Với doanh nghiệp niêm yết tại Việt Nam (HOSE/HNX · Chuẩn VAS), vui lòng chuyển sang{' '}
             <a className="text-link" href="#/scoring">Dự báo từ số liệu Việt Nam</a>.
           </p>
+          {!!data.limitations?.length&&<details className="bk-details"><summary>Giới hạn cần biết về mô hình</summary><ul>{data.limitations.map(item=><li key={item}>{bankruptcyLimitLabel(item)}</li>)}</ul></details>}
         </div>
         <div className="bk-research-badges">
           {data.research_only && <span className="bk-research-tag">Mô hình nghiên cứu</span>}
-          <span className="bk-pill">US GAAP · đơn vị gốc của bộ dữ liệu nghiên cứu</span>
         </div>
       </div>
 

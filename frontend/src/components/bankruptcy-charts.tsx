@@ -407,7 +407,7 @@ export function EvaluationByYearChart({
         caption="Chỉ số kiểm định theo năm mục tiêu"
         columns={[
           { key: 'year', label: 'Năm mục tiêu', className: 'numeric', cell: row => row.year },
-          { key: 'n', label: 'Quan sát / Dương', className: 'numeric', cell: row => `${count(row.n)} / ${count(row.positives)}` },
+          { key: 'n', label: 'Hồ sơ / Có sự kiện', className: 'numeric', cell: row => `${count(row.n)} / ${count(row.positives)}` },
           { key: 'ap', label: 'Chính xác trung bình (AP)', className: 'numeric', cell: row => percent(row.ap) },
           { key: 'recall', label: 'Nhận diện rủi ro', className: 'numeric', cell: row => percent(row.recall) },
         ]}
@@ -439,7 +439,7 @@ export function BatchScatterChart({
   })
 
   if (!points.length) {
-    return <State title="Không có hồ sơ hợp lệ đủ cả điểm ML và Altman Z (1968) để vẽ phân tán." />
+    return <State title="Không có hồ sơ hợp lệ đủ cả điểm mô hình và Altman Z (1968) để vẽ phân tán." />
   }
 
   const threshold = points[0].threshold
@@ -461,7 +461,7 @@ export function BatchScatterChart({
       <ScatterChart
         margin={{ top: 10, right: 16, bottom: 4, left: 0 }}
         accessibilityLayer
-        aria-label="Biểu đồ phân tán đối chiếu điểm ML và Altman Z của lô CSV"
+        aria-label="Biểu đồ phân tán đối chiếu điểm mô hình và Altman Z của lô CSV"
       >
         <CartesianGrid stroke="var(--grid)" strokeDasharray="3 4" />
         <XAxis
@@ -478,7 +478,7 @@ export function BatchScatterChart({
         <YAxis
           type="number"
           dataKey="y"
-          name="Điểm ML"
+          name="Điểm mô hình"
           tick={axisTick}
           tickLine={false}
           axisLine={false}
@@ -497,8 +497,8 @@ export function BatchScatterChart({
             if (!active || !pt) return null
             return <div className="chart-tooltip" role="status" aria-atomic="true">
               <strong>{pt.name}</strong>
-              <span><span>Điểm ML</span><b>{score(pt.y)}</b></span>
-              <span><span>Kết luận ML (ngưỡng {score(pt.threshold)})</span><b>{pt.prediction === 1 ? 'Vượt ngưỡng cảnh báo' : 'Dưới ngưỡng cảnh báo'}</b></span>
+              <span><span>Điểm mô hình</span><b>{score(pt.y)}</b></span>
+              <span><span>Kết luận mô hình (ngưỡng {score(pt.threshold)})</span><b>{pt.prediction === 1 ? 'Vượt ngưỡng cảnh báo' : 'Dưới ngưỡng cảnh báo'}</b></span>
               <span><span>Altman Z (1968)</span><b>{number(pt.altmanZ)}</b></span>
               {pt.zone && <span><span>Vùng Altman Z</span><b>{altmanZoneLabels[pt.zone] ?? pt.zone}</b></span>}
             </div>
@@ -523,15 +523,15 @@ export function BatchScatterChart({
     <p className="bk-chart-note">
       Trục ngang nén các giá trị quá lớn hoặc nhỏ để dễ đối chiếu, giữ các mốc Altman Z (1,81 và 2,99); đường ngang đứt là ngưỡng mô hình {score(threshold)}.
     </p>
-    <ChartDisclosure summary="Xem bảng đối chiếu điểm ML và Altman Z lô CSV">
+    <ChartDisclosure summary="Xem bảng đối chiếu điểm mô hình và Altman Z lô CSV">
       <DataTable
         items={points}
         rowKey={pt => pt.rowId}
-        caption="Bảng đối chiếu điểm ML và Altman Z (1968) của các hồ sơ hợp lệ trong lô CSV"
+        caption="Bảng đối chiếu điểm mô hình và Altman Z (1968) của các hồ sơ hợp lệ trong lô CSV"
         columns={[
           { key: 'name', label: 'Hồ sơ', cell: pt => pt.name },
-          { key: 'score', label: 'Điểm ML', className: 'numeric', cell: pt => score(pt.y) },
-          { key: 'ml', label: 'Kết luận ML', cell: pt => pt.prediction === 1 ? 'Vượt ngưỡng cảnh báo' : 'Dưới ngưỡng cảnh báo' },
+          { key: 'score', label: 'Điểm mô hình', className: 'numeric', cell: pt => score(pt.y) },
+          { key: 'ml', label: 'Kết luận mô hình', cell: pt => pt.prediction === 1 ? 'Vượt ngưỡng cảnh báo' : 'Dưới ngưỡng cảnh báo' },
           { key: 'z', label: 'Altman Z (1968)', className: 'numeric', cell: pt => number(pt.altmanZ) },
           { key: 'zone', label: 'Vùng Altman Z', cell: pt => pt.zone ? (altmanZoneLabels[pt.zone] ?? pt.zone) : '—' },
         ]}

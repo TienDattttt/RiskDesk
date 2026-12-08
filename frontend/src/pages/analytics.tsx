@@ -123,8 +123,8 @@ function Market({ year, years, exchange }: { year?: number; years: number; excha
 
 const QUADRANT_FILTER_LABELS: Record<QuadrantKey, string> = {
   consensus_high: 'Đồng thuận cảnh báo',
-  ml_early: 'ML cao, Z″ an toàn',
-  z_warn: 'Z″ cảnh báo, ML dưới ngưỡng',
+  ml_early: 'Điểm cao, Z″ an toàn',
+  z_warn: 'Z″ cảnh báo, điểm dưới ngưỡng',
   consensus_safe: 'Đồng thuận chưa cảnh báo',
   grey: 'Vùng xám Z″',
 }
@@ -401,7 +401,7 @@ function MarketStory({
             aria-pressed={quadrant === 'ml_early'}
             onClick={() => pickQuadrant('ml_early')}
           >
-            <strong><span>ML cao, Z″ an toàn</span><b>{count(quadSummary.counts.ml_early)}</b></strong>
+            <strong><span>Điểm cao, Z″ an toàn</span><b>{count(quadSummary.counts.ml_early)}</b></strong>
             <small>{mlThreshold != null ? `ML ≥ ${score(mlThreshold)}` : 'ML mức Cao'} · Z″ &gt; {number(zHigh)}</small>
           </button>
           <button
@@ -410,7 +410,7 @@ function MarketStory({
             aria-pressed={quadrant === 'z_warn'}
             onClick={() => pickQuadrant('z_warn')}
           >
-            <strong><span>Z″ cảnh báo, ML dưới ngưỡng</span><b>{count(quadSummary.counts.z_warn)}</b></strong>
+            <strong><span>Z″ cảnh báo, điểm dưới ngưỡng</span><b>{count(quadSummary.counts.z_warn)}</b></strong>
             <small>{mlThreshold != null ? `ML < ${score(mlThreshold)}` : 'ML Thấp/Trung bình'} · Z″ &lt; {number(zLow)}</small>
           </button>
           <button

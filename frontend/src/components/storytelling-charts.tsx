@@ -56,16 +56,16 @@ const COMPANY_SERIES_COLORS = [
 
 const QUADRANT_META: Array<{ key: QuadrantKey; label: string }> = [
   { key: 'consensus_high', label: 'Đồng thuận cảnh báo' },
-  { key: 'ml_early', label: 'ML cao, Z″ an toàn' },
-  { key: 'z_warn', label: 'Z″ cảnh báo, ML dưới ngưỡng' },
+  { key: 'ml_early', label: 'Điểm cao, Z″ an toàn' },
+  { key: 'z_warn', label: 'Z″ cảnh báo, điểm dưới ngưỡng' },
   { key: 'consensus_safe', label: 'Đồng thuận chưa cảnh báo' },
   { key: 'grey', label: 'Vùng xám Z″' },
 ]
 
 const QUADRANT_LABEL_MAP: Record<QuadrantKey, string> = {
   consensus_high: 'Đồng thuận cảnh báo',
-  ml_early: 'ML cao, Z″ an toàn',
-  z_warn: 'Z″ cảnh báo, ML dưới ngưỡng',
+  ml_early: 'Điểm cao, Z″ an toàn',
+  z_warn: 'Z″ cảnh báo, điểm dưới ngưỡng',
   consensus_safe: 'Đồng thuận chưa cảnh báo',
   grey: 'Vùng xám Z″',
 }

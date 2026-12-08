@@ -4,6 +4,8 @@ import {httpErrorText,userErrorText} from '../src/lib/user-messages.ts'
 import {ApiError,errorMessage,request} from '../src/lib/api.ts'
 import {metricLabel} from '../src/lib/format.ts'
 import {formatAuditPayloadEntries} from '../src/components/ops/helpers.ts'
+import {bankruptcyFeatureLabel,bankruptcyLimitLabel} from '../src/lib/bankruptcy-input.ts'
+import {readFileSync} from 'node:fs'
 
 test('infrastructure details, stack traces, field names and unknown errors never become UI copy',()=>{
   for(const input of ['SQL Server localhost:1433: Traceback','Lỗi backend Redis cache','new_password value_error','TypeError: Cannot read properties of undefined','Lỗi tại https://example.test/api/v1/users']){
@@ -65,4 +67,16 @@ test('translated audit conditions preserve which financial metric changed and ha
   assert(!/debt_to_assets|operator|conditions/.test(rows[0].value))
   const additional=formatAuditPayloadEntries({unknown_a:1,unknown_b:2})
   assert.equal(new Set(additional.map(row=>row.sourceKey)).size,2)
+})
+test('all current research limitations and input names have Vietnamese presentation without removing a warning',()=>{
+  const metadata=JSON.parse(readFileSync(new URL('../../release/bankruptcy/metadata.json',import.meta.url),'utf8'))
+  const contract=JSON.parse(readFileSync(new URL('../../release/bankruptcy/feature_contract.json',import.meta.url),'utf8'))
+  const translated=metadata.limitations.map(bankruptcyLimitLabel)
+  assert.equal(translated.length,metadata.limitations.length)
+  for(const text of translated)assert.match(text,/[À-ỹĐđ]/)
+  assert(translated.some(text=>/pháp lý/.test(text)))
+  assert(translated.some(text=>/không phải kiểm định dự báo trước 12 tháng/.test(text)))
+  assert(translated.some(text=>/tiền tệ/.test(text)))
+  assert(translated.some(text=>/Việt Nam/.test(text)))
+  for(const feature of contract.features)assert(!/^X\d+$/.test(bankruptcyFeatureLabel(feature.key)))
 })
