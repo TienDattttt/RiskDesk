@@ -25,7 +25,10 @@ assert deployment['url'] == HOST
 assert deployment.get('target') in (None, 'preview'), 'Refuse a Production deployment'
 assert deployment['projectId'] == os.environ['VERCEL_PROJECT_ID']
 assert deployment['readyState'] == 'READY'
-vercel('/aliases/' + HOST + '/protection-bypass', {'override': {'scope': 'alias-protection-override', 'action': 'create'}})
+with urllib.request.urlopen('https://' + HOST + '/', timeout=30) as response:
+    already_public = urllib.parse.urlsplit(response.url).hostname == HOST
+if not already_public:
+    vercel('/aliases/' + HOST + '/protection-bypass', {'override': {'scope': 'alias-protection-override', 'action': 'create'}})
 # The exception propagates asynchronously to the edge.
 for attempt in range(20):
     with urllib.request.urlopen('https://' + HOST + '/', timeout=30) as response:
