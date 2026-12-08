@@ -56,7 +56,12 @@ async function visit(page,origin,path='/'){
   await page.waitForFunction(()=>!document.querySelector('.data-state.loading,.widget-placeholder'))
 }
 async function fits(page,label){assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' overflow')}
-async function shot(page,name){return page.screenshot({path:dir+'/'+name+'.png',fullPage:true,animations:'disabled'})}
+async function shot(page,name){
+  // SW is intentionally blocked in mock contexts. Dismiss its test-only notice through the UI.
+  const notice=page.locator('.pwa-notice').filter({hasText:'Chưa bật được chế độ mở lại khi mất mạng'})
+  if(await notice.count())await notice.getByRole('button',{name:'Đóng',exact:true}).click()
+  return page.screenshot({path:dir+'/'+name+'.png',fullPage:true,animations:'disabled',scale:'css'})
+}
 async function searchGeometry(page,selector){return page.locator(selector).evaluate(el=>{
   const icon=el.querySelector('svg').getBoundingClientRect(),input=el.querySelector('input'),box=input.getBoundingClientRect()
   return {inset:icon.left-box.left,center:Math.abs(icon.top+icon.height/2-box.top-box.height/2),padding:parseFloat(getComputedStyle(input).paddingLeft),height:box.height}
