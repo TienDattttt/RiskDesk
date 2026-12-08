@@ -20,7 +20,7 @@ settings = get_settings()
 assert settings.env == 'staging'
 assert 'riskdesk_pwa_stage_20261208' in settings.database_url
 base = os.environ['STAGING_API_URL'].rstrip('/')
-assert base.startswith('https://') and '.trycloudflare.com' in base
+assert base == 'https://idol-convicted-define-blogs.trycloudflare.com', 'Refuse any API origin other than the audited Staging endpoint'
 engine = create_database_engine(settings.database_url)
 with engine.connect() as connection:
     assert connection.scalar(text('SELECT DB_NAME()')) == 'riskdesk_pwa_stage_20261208'
