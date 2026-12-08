@@ -125,7 +125,7 @@ def test_financial_entities_are_outside_the_model_scope(client, statements):
     assert response.json()["detail"][0]["type"] == "unsupported_entity_type"
 
 
-def test_viewer_can_score_own_reports_and_ratios_but_cannot_use_legacy_batch(client, statements):
+def test_historical_viewer_member_can_score_reports_ratios_and_legacy_batch(client, statements):
     client.app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(role="viewer")
     info = client.get(f"{BASE_URL}/company/model-info")
     assert info.status_code == 200
@@ -139,7 +139,11 @@ def test_viewer_can_score_own_reports_and_ratios_but_cannot_use_legacy_batch(cli
     })
     assert ratios.status_code == 200, ratios.text
     assert ratios.json() == {k: v for k, v in statement.items() if k != "features"}
-    assert client.post(f"{BASE_URL}/predict/batch", json=[]).status_code == 403
+    # viewer is a stored compatibility code for Member, including batch inference.
+    batch = client.post(f"{BASE_URL}/predict/batch", json=[{"features": statement["features"]}])
+    assert batch.status_code == 200, batch.text
+    assert len(batch.json()) == 1 and 0 <= batch.json()[0]["score"] <= 1
+    assert client.post(f"{BASE_URL}/predict/batch", json=[]).status_code == 422
 
 
 @pytest.mark.parametrize(("key", "value"), [

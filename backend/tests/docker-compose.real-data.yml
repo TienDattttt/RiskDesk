@@ -49,6 +49,16 @@ services:
       - ./release:/workspace/release:ro
       - ./research:/workspace/research:ro
       - ./frontend/nginx.conf:/workspace/frontend/nginx.conf:ro
+      # Configuration guards read source files; expose only their non-secret inputs.
+      - ./compose.yaml:/workspace/compose.yaml:ro
+      - ./compose.override.yaml:/workspace/compose.override.yaml:ro
+      - ./compose.lightsail.yaml:/workspace/compose.lightsail.yaml:ro
+      - ./.env.lightsail.example:/workspace/.env.lightsail.example:ro
+      - ./frontend/vercel.json:/workspace/frontend/vercel.json:ro
+      - ./frontend/src/styles.css:/workspace/frontend/src/styles.css:ro
+      - ./deploy/lightsail:/workspace/deploy/lightsail:ro
+      - ./docs/deploy-production.md:/workspace/docs/deploy-production.md:ro
+      - ./.github/workflows/deploy-production.yml:/workspace/.github/workflows/deploy-production.yml:ro
       - model-artifacts:/model-artifacts
       - reports-data:/app/storage/reports
     depends_on:
