@@ -78,3 +78,7 @@ Không tuyên bố tương thích mọi phiên bản iOS. WebKit mô phỏng kh�
 ## Cập nhật desktop công khai và sửa nhỏ PWA09/12
 
 Preview hiện tại: https://riskdesk-ilybq19vy-pth-aimy04s-projects.vercel.app/ — [phạm vi và kiểm thử](public-desktop-pwa-ui-2026-12-09.md). Preview này dùng rewrite frontend không cache tới Staging hiện có; không cần thay CORS/backend. Các URL trước vẫn được giữ để đối chiếu/quay lại.
+
+## Cập nhật căn chỉnh tài khoản PWA09/12
+
+Preview mới nhất: https://riskdesk-6ds7asdvn-pth-aimy04s-projects.vercel.app/ — [thay đổi và18 nhóm kiểm tra](pwa-account-ui-2026-12-09.md). Chỉ căn chỉnh hộp thoại tài khoản trên mobile; desktop sau đăng nhập giữ nguyên.
