@@ -41,6 +41,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
+      - name: Use bounded downloads from the Ubuntu mirror
+        run: |
+          sudo sed -i -E 's|http://[^ ]*archive.ubuntu.com/ubuntu/?|https://archive.ubuntu.com/ubuntu/|g' /etc/apt/sources.list.d/ubuntu.sources
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "2";\n' | sudo tee /etc/apt/apt.conf.d/80-riskdesk-preview >/dev/null
       - run: npx playwright install --with-deps webkit
         working-directory: frontend
       - run: node deploy/staging/check_preview.mjs
