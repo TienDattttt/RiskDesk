@@ -1032,3 +1032,15 @@ html {
   .mobile-company-value .risk-badge.low { color:var(--accent); }
   .mobile-company-value .risk-badge.unknown { color:var(--muted); background:var(--secondary); }
 }
+
+/* Final comparison pass: compact filters and readable headings on narrow screens. */
+@media (width < 900px) {
+  .topbar .brand-text small { display:none; }
+  .mobile-risk-hero h2 { font-size:clamp(20px,5.5vw,23px); text-wrap:balance; }
+  .page .group-panel .panel-header { flex-wrap:wrap; }
+  .page .group-panel .panel-header > div:first-child { flex:1 1 100%; }
+  .page .group-panel .panel-header .select-field { width:100%; }
+  .company-directory .panel-toolbar .search-input { order:0; width:100%; max-width:none; }
+  .company-directory .panel-toolbar > .select-field { order:1; }
+  .company-directory .panel-toolbar > .segmented { order:2; }
+}

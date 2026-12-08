@@ -125,7 +125,7 @@ function CompanyDirectory() {
   return <div className="page company-directory">
     <PageHeading
       title="Doanh nghiệp"
-      description="Tra cứu báo cáo tài chính, điểm dự báo mới nhất, biến động YoY và xu hướng 5 năm của doanh nghiệp niêm yết HOSE/HNX."
+      description={mobile?"Tra cứu hồ sơ và tín hiệu tài chính.":"Tra cứu báo cáo tài chính, điểm dự báo mới nhất, biến động YoY và xu hướng 5 năm của doanh nghiệp niêm yết HOSE/HNX."}
       actions={<a className="text-link company-heading-link" href={'#/compare' + (compareTickers.length ? query({ companies: compareTickers.join(',') }) : '')}><ArrowsLeftRight size={17} /> So sánh doanh nghiệp</a>}
     />
     {kpiItems.length > 0 && <KpiStrip items={kpiItems} label={isPaginated ? `Tóm tắt tổng bộ lọc và ${pageScope}` : 'Tóm tắt danh mục khớp bộ lọc'} />}
@@ -153,10 +153,10 @@ function CompanyDirectory() {
           onChange={value => { setRiskLevel(value); setPage(1) }}
         />
         <SelectField label="Sắp xếp danh mục" value={sortBy} onChange={event => { setSortBy(event.target.value as SortOption); setPage(1) }}>
-          <option value="ticker">Sắp xếp: Mã chứng khoán</option>
-          <option value="score_desc">Điểm rủi ro cao nhất</option>
-          <option value="score_asc">Điểm rủi ro thấp nhất</option>
-          <option value="delta_desc">Biến động YoY tăng mạnh nhất</option>
+          <option value="ticker">{mobile?'Mã A–Z':'Sắp xếp: Mã chứng khoán'}</option>
+          <option value="score_desc">{mobile?'Điểm cao nhất':'Điểm rủi ro cao nhất'}</option>
+          <option value="score_asc">{mobile?'Điểm thấp nhất':'Điểm rủi ro thấp nhất'}</option>
+          <option value="delta_desc">{mobile?'YoY tăng mạnh':'Biến động YoY tăng mạnh nhất'}</option>
         </SelectField>
       </div>
       <p className="company-directory-note">
