@@ -1,5 +1,7 @@
 # RiskDesk PWA HTTPS Staging — 08/12/2026
 
+Giao diện mobile đã có bản chỉnh theo mẫu v4 ngày09/12: xem [kết quả đối chiếu và link Preview mới](pwa-mobile-visual-review.md). Phần dưới ghi lại đợt triển khai ban đầu.
+
 ## Link thực tế
 
 - Frontend Preview: https://riskdesk-7ybbeunza-pth-aimy04s-projects.vercel.app/
@@ -72,3 +74,7 @@ Không tuyên bố tương thích mọi phiên bản iOS. WebKit mô phỏng kh�
 - Preview có thể gỡ riêng trên Vercel; không promote, không dùng `--prod`.
 - Không merge/push main. Không ghi đè checkout, image tag, cấu hình, dữ liệu hoặc tài khoản Production. Backup trước PWA và tag rollback cũ vẫn giữ nguyên.
 - Muốn link backend ổn định lâu dài: cấu hình named tunnel/domain Staging riêng sau khi có tài khoản/domain phù hợp; không tự mua dịch vụ hoặc thay proxy Production.
+
+## Cập nhật desktop công khai và sửa nhỏ PWA09/12
+
+Preview hiện tại: https://riskdesk-ilybq19vy-pth-aimy04s-projects.vercel.app/ — [phạm vi và kiểm thử](public-desktop-pwa-ui-2026-12-09.md). Preview này dùng rewrite frontend không cache tới Staging hiện có; không cần thay CORS/backend. Các URL trước vẫn được giữ để đối chiếu/quay lại.
