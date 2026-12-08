@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "browser": "Chromium",
+  "origin": "isolated localhost mirror",
+  "preview": "https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app",
+  "realServiceWorker": true,
+  "realProductUpdateUI": true,
+  "api": "real GET proxy; no writes",
+  "updatePrompt": true,
+  "cancelPreservesDraft": true,
+  "acceptActivatesAndReloads": true,
+  "previousCacheRemoved": true,
+  "offlineShellAfterUpdate": true,
+  "resources": 57,
+  "apiNeverCached": true,
+  "physicalIPhone": false,
+  "errors": []
+}

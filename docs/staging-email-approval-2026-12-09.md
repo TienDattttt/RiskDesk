@@ -38,4 +38,4 @@ Các mục dưới đây là **yêu cầu triển khai sau phê duyệt**, chưa
 
 Đã kiểm tra từ container API Staging tới `smtp.gmail.com:587`: EHLO → STARTTLS → EHLO → QUIT thành công với TLS 1.3 và xác minh chứng chỉ. Không thực hiện AUTH, MAIL FROM, RCPT TO hay DATA; không gửi thư, không thay cấu hình SMTP đang thu thử. Kết quả này chỉ xác minh kết nối, chưa xác minh tài khoản gửi hoặc khả năng phát thư tới Inbox.
 
-Luồng thu thử và gửi thư đến hộp thư thật là hai mức kiểm chứng khác nhau. Chưa có bằng chứng gửi/nhận email thật; mục nghiệm thu email vẫn đang chờ. Không phát sinh chi phí hạ tầng theo phương án này; khả năng tạo tài khoản, cấp mật khẩu ứng dụng và kết nối SMTP cần được xác minh sau duyệt.
+Luồng thu thử và gửi thư đến hộp thư thật là hai mức kiểm chứng khác nhau. Chưa có bằng chứng gửi/nhận email thật; mục nghiệm thu email vẫn đang chờ. Không phát sinh chi phí hạ tầng theo phương án này; khả năng tạo tài khoản, cấp mật khẩu ứng dụng, xác thực và phát thư cần được xác minh sau duyệt.

@@ -1,0 +1,243 @@
+{
+  "preview": "https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app",
+  "results": [
+    {
+      "label": "manifest/icons",
+      "standalone": true
+    },
+    {
+      "label": "guest false",
+      "path": "/",
+      "layout": true
+    },
+    {
+      "label": "guest false",
+      "path": "/login",
+      "layout": true
+    },
+    {
+      "label": "guest false",
+      "path": "/register",
+      "layout": true
+    },
+    {
+      "label": "guest false",
+      "path": "/forgot-password",
+      "layout": true
+    },
+    {
+      "label": "guest false",
+      "path": "/companies",
+      "layout": true
+    },
+    {
+      "label": "guest false",
+      "path": "/admin",
+      "layout": true
+    },
+    {
+      "label": "guest true",
+      "path": "/",
+      "layout": true
+    },
+    {
+      "label": "guest true",
+      "path": "/login",
+      "layout": true
+    },
+    {
+      "label": "guest true",
+      "path": "/register",
+      "layout": true
+    },
+    {
+      "label": "guest true",
+      "path": "/forgot-password",
+      "layout": true
+    },
+    {
+      "label": "guest true",
+      "path": "/companies",
+      "layout": true
+    },
+    {
+      "label": "guest true",
+      "path": "/admin",
+      "layout": true
+    },
+    {
+      "label": "real UI registration",
+      "path": "/",
+      "layout": true
+    },
+    {
+      "label": "real UI login",
+      "path": "/",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/companies",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/companies/FPT",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/analytics",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/screening",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/compare?companies=FPT,AAA",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/scoring",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/bankruptcy",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/watchlists",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/alerts",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/reports",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/more",
+      "layout": true
+    },
+    {
+      "label": "member false",
+      "path": "/admin",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/companies",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/companies/FPT",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/analytics",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/screening",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/compare?companies=FPT,AAA",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/scoring",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/bankruptcy",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/watchlists",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/alerts",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/reports",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/more",
+      "layout": true
+    },
+    {
+      "label": "member true",
+      "path": "/admin",
+      "layout": true
+    },
+    {
+      "label": "standalone before",
+      "path": "/more",
+      "layout": true
+    },
+    {
+      "label": "navigator.standalone simulated",
+      "installHidden": true
+    },
+    {
+      "label": "standalone simulated",
+      "path": "/more",
+      "layout": true
+    },
+    {
+      "label": "offline shell",
+      "apiNeverCached": true,
+      "resources": 57
+    },
+    {
+      "label": "revoked session",
+      "path": "/companies",
+      "layout": true
+    }
+  ],
+  "errors": [],
+  "apiStatuses": {
+    "200": 114,
+    "201": 1,
+    "401": 1
+  },
+  "physicalIPhone": false,
+  "workflow_run": 48164304605,
+  "artifact_id": 16220512041,
+  "artifact_sha256": "86fa205ca73fb65541143d6057a4f7e64defd3d0e6180bdd77477e75b370ff6a"
+}
