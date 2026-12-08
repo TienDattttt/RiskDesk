@@ -1,5 +1,5 @@
 /** Presentation only. Never render untrusted transport/exception details directly. */
-const technical = /https?:\/\/|localhost|\/api\/|\b(?:API|endpoint|backend|frontend|database|SQL|Redis|Vercel|staging|production|cache|traceback|stack trace|service.?worker|TypeError|SyntaxError|ReferenceError)\b|[a-z]+_[a-z_]+|\b(?:body|query|path)\./i
+const technical = /https?:\/\/|file:\/\/|[A-Z]:\\|\/(?:api|opt|home|usr|var|tmp)\/|localhost|máy chủ|cơ sở dữ liệu|bộ nhớ đệm|\b(?:API|endpoint|backend|frontend|server|database|SQL|Redis|Vercel|Git|commit|staging|production|cache|debug|TODO|traceback|stack trace|service.?worker|TypeError|SyntaxError|ReferenceError)\b|[a-z]+_[a-z_]+|\b(?:body|query|path)\./i
 const fallback = 'Chưa thể hoàn tất thao tác. Hãy thử lại; nếu vẫn gặp lỗi, liên hệ quản trị viên.'
 
 export function userErrorText(message: unknown, alternative = fallback): string {

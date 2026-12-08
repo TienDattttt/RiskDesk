@@ -16,6 +16,13 @@ test('infrastructure details, stack traces, field names and unknown errors never
   assert.match(errorMessage(new TypeError('Cannot read properties of undefined')),/thử lại/)
   assert.equal(userErrorText('Hãy nhập họ và tên.'),'Hãy nhập họ và tên.')
 })
+test('Vietnamese error prefixes cannot expose infrastructure vocabulary or absolute file locations',()=>{
+  for(const word of ['API','endpoint','localhost','database','SQL Server','Redis','backend','frontend','server','Vercel','Git','commit','staging','production','cache','service worker','debug','TODO','máy chủ','cơ sở dữ liệu','bộ nhớ đệm','C:\\Users\\private','/opt/private/log','file:///private']){
+    const result=userErrorText('Có lỗi tại '+word+'.')
+    assert(!result.includes(word),word)
+    assert.match(result,/thử lại/)
+  }
+})
 test('HTTP errors preserve failure and give recovery, without exposing diagnostics',()=>{
   for(const status of [400,401,403,404,409,422,429,500,502,503,504]){
     const text=httpErrorText(status,'Redis SQL Server localhost exception')
