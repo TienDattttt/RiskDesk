@@ -27,11 +27,15 @@ test('admin invites, deactivates, reactivates, reissues invite, and user activat
   const password = randomUUID()
   const browserErrors: string[] = []
   const serverErrors: string[] = []
+  const unauthorizedResponses: string[] = []
   page.on('console', message => {
     if (message.type() === 'error' && !isPreviewToolbarCspMessage(message.text())) browserErrors.push(message.text())
   })
   page.on('pageerror', error => browserErrors.push(error.message))
   page.on('response', response => {
+    if (response.status() === 401) {
+      unauthorizedResponses.push(`${response.request().method()} ${new URL(response.url()).pathname}`)
+    }
     if (response.status() >= 500) {
       serverErrors.push(`${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`)
     }
@@ -87,6 +91,8 @@ test('admin invites, deactivates, reactivates, reissues invite, and user activat
     expect(reissuedInviteUrl).not.toBe(initialInviteUrl)
     await reissuedDialog.getByRole('button', { name: 'Đóng', exact: true }).first().click()
 
+    // Lifecycle test: finish authenticated reads before intentionally revoking the token.
+    await page.waitForLoadState('networkidle')
     const [loggedOut] = await Promise.all([
       page.waitForResponse(result => new URL(result.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
@@ -107,6 +113,7 @@ test('admin invites, deactivates, reactivates, reissues invite, and user activat
     expect(activateResp.status()).toBe(200)
     await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp' })).toBeVisible()
 
+    await page.waitForLoadState('networkidle')
     const [userLoggedOut] = await Promise.all([
       page.waitForResponse(result => new URL(result.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
@@ -117,6 +124,7 @@ test('admin invites, deactivates, reactivates, reissues invite, and user activat
     await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp' })).toBeVisible()
     await page.waitForLoadState('networkidle')
   } finally {
+    expect.soft(unauthorizedResponses, 'Unexpected page API 401 responses').toEqual([])
     expect.soft(browserErrors, 'All console errors and uncaught page errors').toEqual([])
     expect.soft(serverErrors, 'All HTTP responses with status >= 500').toEqual([])
   }
