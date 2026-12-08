@@ -8,6 +8,7 @@ const before='https://riskdesk-6ds7asdvn-pth-aimy04s-projects.vercel.app',after=
 const api='https://idol-convicted-define-blogs.trycloudflare.com'
 assert(/^https:\/\/riskdesk-[a-z0-9]+-pth-aimy04s-projects\.vercel\.app$/.test(after))
 const out='pwa-product-results',results=[],issues=[],misses=new Set()
+const phase=process.env.PWA_QA_PHASE??'all'
 await fs.mkdir(out,{recursive:true})
 const read=async name=>JSON.parse(await fs.readFile('release/bankruptcy/'+name+'.json','utf8'))
 const contract=await read('feature_contract'),metadata=await read('metadata'),metrics=await read('metrics'),examples=await read('examples')
@@ -101,6 +102,7 @@ async function check(run,label,{scan=true}={}){
 }
 async function shot(page,name){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:out+'/'+name+'.png',fullPage:false,animations:'disabled',scale:'css'})}
 try{
+  if(phase!=='tail'){
   for(const mobile of [false,true])for(const theme of ['light','dark']){
     const run=await make(after,{role:'guest',mobile,theme})
     for(const path of ['/','/login','/register','/forgot-password','/reset-password','/activate','/install','/companies','/admin']){
@@ -183,6 +185,8 @@ try{
     await forgot.context.close()
   }
   results.push({kind:'before-after',rawDetailsRemoved:true,debugResetLinkRemoved:true})
+  }
+  if(phase!=='matrix'){
   {
     const run=await make(after)
     await visit(run,after,'/bankruptcy')
@@ -199,7 +203,7 @@ try{
     assert(await inputs.count()>0)
     for(const input of await inputs.all())await input.fill('10')
     await run.page.getByRole('button',{name:'Xem dự báo',exact:true}).click()
-    await run.page.locator('.scoring-boundary-box').waitFor();await check(run,'VN prediction fixture')
+    await run.page.locator('.scoring-outcome .risk-readout:visible').first().waitFor();await check(run,'VN prediction fixture')
     results.push({kind:'model-results',limits:metadata.limitations.length,vn:true,us:true,realWrites:0})
     await run.context.close()
   }
@@ -220,10 +224,11 @@ try{
   assert(cached.length>=57&&cached.every(url=>!url.includes('/api/')&&!url.endsWith('/ready')))
   await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await page.locator('.mobile-install-steps').waitFor()
   results.push({kind:'pwa',manifestUnchanged:true,offlineShell:true,staticResources:cached.length,apiNotCached:true});await context.close()
+  }
   assert.deepEqual(issues,[])
   assert.deepEqual([...misses],[],'Unmocked typed API paths')
 }finally{
-  await fs.writeFile(out+'/results.json',JSON.stringify({before,after,results,issues,unmockedPaths:[...misses]},null,2))
+  await fs.writeFile(out+'/results.json',JSON.stringify({before,after,phase,results,issues,unmockedPaths:[...misses]},null,2))
   await browser.close();await workerBrowser?.close()
 }
 console.log(JSON.stringify({after,groups:results.length,issues}))
