@@ -47,8 +47,18 @@ for attempt in range(20):
 else:
     raise RuntimeError('Preview exception has not propagated; do not claim public access')
 checks = []
+def open_public(path, mime):
+    # Protection exceptions can reach individual static paths at different times.
+    for attempt in range(20):
+        response = urllib.request.urlopen('https://' + HOST + path, timeout=30)
+        if urllib.parse.urlsplit(response.url).hostname == HOST and response.status == 200 and mime in response.headers.get('Content-Type', ''):
+            return response
+        response.close()
+        time.sleep(2)
+    raise RuntimeError('Preview static resource is not publicly available with its expected MIME: ' + path)
+
 for path, mime in [('/', 'text/html'), ('/manifest.webmanifest', 'application/manifest+json'), ('/sw.js', 'javascript')]:
-    with urllib.request.urlopen('https://' + HOST + path, timeout=30) as response:
+    with open_public(path, mime) as response:
         assert urllib.parse.urlsplit(response.url).hostname == HOST, 'Unexpected authentication redirect'
         assert response.status == 200 and mime in response.headers['Content-Type']
         data = response.read().decode()
@@ -56,7 +66,7 @@ for path, mime in [('/', 'text/html'), ('/manifest.webmanifest', 'application/ma
             manifest = json.loads(data)
             assert manifest['display'] == 'standalone' and manifest['start_url'] == '/'
             for icon in manifest['icons']:
-                with urllib.request.urlopen('https://' + HOST + '/' + icon['src'].lstrip('/'), timeout=30) as image:
+                with open_public('/' + icon['src'].lstrip('/'), 'image/png') as image:
                     assert image.status == 200 and 'image/png' in image.headers['Content-Type']
         if path == '/sw.js':
             assert 'no-store' in response.headers.get('Cache-Control', '')

@@ -8,8 +8,8 @@ on:
 permissions:
   contents: read
 env:
-  PWA_PREVIEW_URL: https://riskdesk-4m1fssgnc-pth-aimy04s-projects.vercel.app
-  PWA_DEPLOY_COMMIT: b1ec97f2e5c9f8bf79b082c9b6c447715e872a24
+  PWA_PREVIEW_URL: https://riskdesk-m4mjzmc41-pth-aimy04s-projects.vercel.app
+  PWA_DEPLOY_COMMIT: d7057d28bc13485e572994b957531c131fbace9d
 jobs:
   public-preview:
     if: github.ref == 'refs/heads/codex/mobile-pwa'

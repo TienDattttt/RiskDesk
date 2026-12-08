@@ -28,6 +28,11 @@ async function fits(page,label){
   assert(layout.heading<240,label+' oversized heading '+layout.heading)
 }
 async function shot(page,name){await page.screenshot({path:'pwa-browser-results/'+name+'.png',fullPage:true})}
+async function settled(page){
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+  await page.locator('main h1').first().waitFor()
+  await page.waitForFunction(()=>!document.querySelector('.page .data-state.loading, .page .widget-placeholder'),null,{timeout:90000})
+}
 let token,watchlist,rule
 async function apiRequest(method,path,body,expected=200){
   const response=await fetch(api+path,{method,headers:{'Content-Type':'application/json',...token?{Authorization:'Bearer '+token}:{}},...body?{body:JSON.stringify(body)}:{}})
@@ -83,13 +88,14 @@ try{
   const response=await registered;assert.equal(response.status(),201)
   const auth=await response.json();assert.equal(auth.user_info.role,'analyst');token=auth.access_token
   await page.getByRole('heading',{name:'Góc nhìn rủi ro',exact:true}).waitFor()
-  await page.waitForLoadState('networkidle');await fits(page,'member dashboard');await shot(page,'member-dashboard-light')
+  await settled(page);await fits(page,'member dashboard');await shot(page,'member-dashboard-light')
   watchlist=await apiRequest('POST','/api/v1/watchlists',{name:'Danh mục kiểm thử giao diện'},201)
   await apiRequest('POST','/api/v1/watchlists/'+watchlist.id+'/items',{ticker:'AAA'},201)
   rule=await apiRequest('POST','/api/v1/alerts/rules',{name:'Quy tắc kiểm thử giao diện',rule_type:'score_threshold',config:{threshold:0.6}},201)
   const paths=['/companies','/companies/AAA','/watchlists','/watchlists/'+watchlist.id,'/alerts','/analytics','/screening','/compare?companies=AAA,AAM','/scoring','/bankruptcy','/reports','/more','/install']
   for(const path of paths){
     await pause();await page.goto(preview+'/#'+path,{waitUntil:'networkidle'})
+    await settled(page)
     assert(await page.locator('h1').count()>0,'Missing heading '+path)
     await fits(page,'member '+path)
     const failures=await page.getByText('Không thể tải dữ liệu',{exact:true}).count()
@@ -109,8 +115,11 @@ try{
   await page.getByRole('button',{name:'Chuyển sang giao diện tối',exact:true}).click()
   for(const path of ['/companies','/companies/AAA','/more','/bankruptcy']){
     await pause();await page.goto(preview+'/#'+path,{waitUntil:'networkidle'})
-    // The theme preference is set by the app; this context's init script starts light.
-    await page.getByRole('button',{name:'Chuyển sang giao diện tối',exact:true}).click()
+    await settled(page)
+    // Hash navigation keeps the current document and its theme; full loads run the init script.
+    if(await page.evaluate(()=>document.documentElement.dataset.theme)!=='dark')
+      await page.getByRole('button',{name:'Chuyển sang giao diện tối',exact:true}).click()
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark')
     await fits(page,'member dark '+path);await shot(page,'member-'+path.replace(/[^a-z0-9]+/gi,'-')+'-dark')
     results.push({kind:'member',width:390,theme:'dark',path,layout:true})
   }
