@@ -20,7 +20,7 @@ function make(type,key='',filled=false,index=0,depth=0){
   if(type.flags&ts.TypeFlags.Boolean)return true
   if(type.flags&ts.TypeFlags.String){
     if(/ticker/.test(key))return ['AAA','AAM','AAT'][index%3]
-    if(/feature$|metric$/.test(key))return 'debt_to_assets'
+    if(/feature$|metric$/.test(key))return ['debt_to_assets','roa'][index%2]
     if(/email/.test(key))return 'ui-only@example.test'
     if(/_at$|date/.test(key))return '2026-01-01T00:00:00Z'
     if(/version/.test(key))return 'model-1'

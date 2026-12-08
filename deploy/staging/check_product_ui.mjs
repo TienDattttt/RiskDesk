@@ -37,6 +37,8 @@ function data(path,mode,user){
     if('owner_id' in sample)sample.owner_id=user?.id
     if('year' in sample&&!filled&&path.includes('/portfolio/'))sample.year=null
   }
+  if(Array.isArray(sample))sample=sample.map(row=>row&&typeof row==='object'&&'owner_id' in row?{...row,owner_id:user?.id}:row)
+  if(path==='/api/v1/admin/model-versions'&&filled)sample=sample.map((row,index)=>({...row,id:index+1,version:'v'+(index+1),model_family:index?'us_bankruptcy':'vn_distress',stage:index?'staging':'production',rolled_back_at:null,rollback_target_version:null,metrics:{AP:0.7,ROC_AUC:0.85,precision:0.4,recall:0.8,F2:0.7}}))
   return sample
 }
 async function make(origin,{role='analyst',mobile=true,theme='light',mode='ready'}={}){
@@ -57,8 +59,15 @@ async function make(origin,{role='analyst',mobile=true,theme='light',mode='ready
         if(path==='/api/v1/auth/forgot-password')return route.fulfill({json:{accepted:true,debug_reset_token:'ui-private-reset-token'}})
         if(config.mode==='error')return route.fulfill({status:422,json:{detail:[{loc:['body','new_password'],type:'value_error',msg:'SQL Server localhost Traceback'}]}})
         const result=responseSample(path,true,request.method().toLowerCase())
+        if(path==='/api/v1/bankruptcy/predict'&&result){
+          const values=[0.1,-0.05,0.1,-0.05,0.1,-0.05,0.1,0.05]
+          Object.assign(result,{score:0.4,prediction:0.4>=metadata.threshold?1:0,threshold_used:metadata.threshold,calibrated:false,base_value:0.1,explanation_space:'output',model_version:metadata.model_version,
+            scope_warning:'Kết quả minh họa để kiểm tra giao diện. Không dùng để đánh giá doanh nghiệp.',data_warnings:[],
+            contributions:contract.features.slice(0,8).map((feature,index)=>({feature:feature.key,label:feature.label,value:examples[0].features[feature.key],contribution:values[index]}))})
+        }
         return route.fulfill({json:result??{}})
       }
+      if(config.mode==='crash'&&path==='/api/v1/public/overview')return route.fulfill({json:{...overview,summary:{...overview.summary,risk_levels:null}}})
       if(config.mode==='loading')return // Intentionally pending until the isolated context closes.
       if(config.mode==='error')return route.fulfill({status:422,headers:{'X-Request-ID':'internal-only-diagnostic'},json:{detail:[{loc:['body','new_password'],type:'value_error',msg:'SQL Server localhost Traceback'}]}})
       return route.fulfill({json:data(path,config.mode,user)})
@@ -66,7 +75,7 @@ async function make(origin,{role='analyst',mobile=true,theme='light',mode='ready
     return route.continue()
   })
   const page=await context.newPage()
-  page.on('pageerror',error=>issues.push(error.message))
+  page.on('pageerror',error=>{if(config.mode!=='crash')issues.push(error.message)})
   return {context,page,calls,config}
 }
 async function dismissTestNotice(page){
@@ -116,6 +125,10 @@ try{
         if(role==='analyst'&&mobile&&theme==='light')await shot(run.page,'account-password-after')
         await run.page.keyboard.press('Escape')
       }
+      if(path==='/companies/AAA'&&role==='analyst'&&theme==='light'){
+        const tabs=await run.page.locator('.research-tabs a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))
+        for(const href of tabs){await visit(run,after,href.slice(1));await check(run,'company detail tab '+href)}
+      }
     }
     await visit(run,after,'/admin');await run.page.getByText('Cần quyền quản trị',{exact:true}).waitFor()
     results.push({kind:'member-ready',role,mobile,theme,routes:routes.length,accountTabs:2,adminGate:true});await run.context.close()
@@ -125,7 +138,7 @@ try{
     await visit(run,after,'/admin');await check(run,'admin models '+mobile+' '+theme)
     await shot(run.page,'admin-models-'+(mobile?'mobile':'desktop')+'-'+theme)
     for(const tab of ['Tài khoản','Nhật ký']){
-      await run.page.locator('.page > .segmented').getByRole('button',{name:tab,exact:true}).click()
+      await run.page.getByRole('group',{name:'Phần quản trị',exact:true}).getByRole('button',{name:tab,exact:true}).click()
       await run.page.waitForFunction(()=>!document.querySelector('.data-state.loading'))
       await check(run,'admin '+tab+' '+mobile+' '+theme)
     }
@@ -158,6 +171,35 @@ try{
     await forgot.context.close()
   }
   results.push({kind:'before-after',rawDetailsRemoved:true,debugResetLinkRemoved:true})
+  {
+    const run=await make(after)
+    await visit(run,after,'/bankruptcy')
+    const limits=run.page.locator('details').filter({has:run.page.getByText('Giới hạn cần biết về mô hình',{exact:true})})
+    await limits.locator('summary').click();assert.equal(await limits.locator('li').count(),metadata.limitations.length)
+    await check(run,'research limits translated');await shot(run.page,'model-limits-after')
+    await run.page.getByRole('button',{name:'Điền mẫu',exact:true}).click()
+    await run.page.getByRole('button',{name:'Phân tích rủi ro',exact:true}).click()
+    await run.page.locator('.bk-score-chart').waitFor();await check(run,'US prediction fixture')
+    await shot(run.page,'us-result-after')
+    await visit(run,after,'/scoring')
+    await run.page.getByRole('button',{name:'Chỉ số có sẵn',exact:true}).click()
+    const inputs=run.page.locator('input[inputmode="decimal"]')
+    assert(await inputs.count()>0)
+    for(const input of await inputs.all())await input.fill('10')
+    await run.page.getByRole('button',{name:'Xem dự báo',exact:true}).click()
+    await run.page.locator('.scoring-boundary-box').waitFor();await check(run,'VN prediction fixture')
+    results.push({kind:'model-results',limits:metadata.limitations.length,vn:true,us:true,realWrites:0})
+    await run.context.close()
+  }
+  {
+    const run=await make(after,{role:'guest',mobile:false,mode:'crash'})
+    await run.page.goto(after,{waitUntil:'domcontentloaded'})
+    await run.page.locator('.screen-recovery').waitFor()
+    const text=await run.page.locator('body').innerText();assert(!text.match(forbidden))
+    assert(await run.page.getByRole('button',{name:'Tải lại RiskDesk',exact:true}).isVisible())
+    results.push({kind:'render-recovery',honestFailure:true,technicalDetailsHidden:true})
+    await run.context.close()
+  }
   workerBrowser=await chromium.launch()
   const context=await workerBrowser.newContext({viewport:{width:393,height:852}}),page=await context.newPage()
   await page.goto(after+'/#/install',{waitUntil:'networkidle'})
