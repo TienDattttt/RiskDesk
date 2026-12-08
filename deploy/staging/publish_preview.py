@@ -1,6 +1,7 @@
 """Make exactly the audited Preview URL public; never modify project-wide protection."""
 import json
 import os
+import time
 from pathlib import Path
 import urllib.parse
 import urllib.request
@@ -25,6 +26,14 @@ assert deployment.get('target') in (None, 'preview'), 'Refuse a Production deplo
 assert deployment['projectId'] == os.environ['VERCEL_PROJECT_ID']
 assert deployment['readyState'] == 'READY'
 vercel('/aliases/' + HOST + '/protection-bypass', {'override': {'scope': 'alias-protection-override', 'action': 'create'}})
+# The exception propagates asynchronously to the edge.
+for attempt in range(20):
+    with urllib.request.urlopen('https://' + HOST + '/', timeout=30) as response:
+        if urllib.parse.urlsplit(response.url).hostname == HOST:
+            break
+    time.sleep(3)
+else:
+    raise RuntimeError('Preview exception has not propagated; do not claim public access')
 checks = []
 for path, mime in [('/', 'text/html'), ('/manifest.webmanifest', 'application/manifest+json'), ('/sw.js', 'javascript')]:
     with urllib.request.urlopen('https://' + HOST + path, timeout=30) as response:

@@ -4,6 +4,7 @@ on:
     branches: [codex/mobile-pwa]
     paths:
       - deploy/staging/publish_preview.py
+      - deploy/staging/check_preview.mjs
       - .github/workflows/check-pwa-preview.yml
 permissions:
   contents: read
@@ -24,4 +25,26 @@ jobs:
         with:
           name: pwa-public-preview-checks
           path: pwa-preview-checks.json
+          retention-days: 7
+  browser:
+    needs: public-preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps webkit
+        working-directory: frontend
+      - run: node deploy/staging/check_preview.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pwa-browser-results
+          path: pwa-browser-results/
           retention-days: 7
