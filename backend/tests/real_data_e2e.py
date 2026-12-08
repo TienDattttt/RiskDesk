@@ -732,6 +732,11 @@ def main():
             "vn_distress_model": "ok",
             "us_bankruptcy_model": "ok",
         }
+        public = http.call("GET", f"{API}/public/overview")
+        assert public.headers["cache-control"] == "no-store"
+        overview = public.json()
+        assert set(overview) == {"summary", "trend"}
+        assert overview["summary"] and overview["trend"]
         preflight = http.call("OPTIONS", f"{API}/admin/jobs/batch-scoring", headers={
             "Origin": ORIGIN, "Access-Control-Request-Method": "POST",
             "Access-Control-Request-Headers": "Authorization,Content-Type,X-Request-ID",
