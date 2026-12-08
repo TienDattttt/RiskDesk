@@ -240,8 +240,9 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     } else {
       expect(forgotJson.debug_reset_token).toBeTruthy()
       const resetLink = page.getByRole('link', { name: 'Mở liên kết đặt lại mật khẩu', exact: true })
-      await expect(resetLink).toBeVisible()
-      await resetLink.click()
+      // Test-only transport supplies the token internally. End-user UI must never expose it.
+      await expect(resetLink).toHaveCount(0)
+      await page.goto('/#/reset-password?token=' + encodeURIComponent(forgotJson.debug_reset_token!))
     }
     await expect(page.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeVisible()
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword2)
