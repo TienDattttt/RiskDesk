@@ -1,0 +1,42 @@
+name: Check PWA account alignment
+on:
+  push:
+    branches: [codex/mobile-pwa]
+    paths:
+      - deploy/staging/check_account_ui.mjs
+      - .github/workflows/check-pwa-account.yml
+permissions:
+  contents: read
+env:
+  PWA_PREVIEW_URL: https://riskdesk-6ds7asdvn-pth-aimy04s-projects.vercel.app
+  PWA_DEPLOY_COMMIT: 2a2fc110ad5d9f36bef46a90c4a39eaa3e3570ea
+jobs:
+  account-ui:
+    if: github.ref == 'refs/heads/codex/mobile-pwa'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify exact Preview identity and public PWA assets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: python3 deploy/staging/publish_preview.py
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install webkit chromium
+        working-directory: frontend
+      - run: node deploy/staging/check_account_ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pwa-account-results
+          path: pwa-account-results/
+          retention-days: 7
