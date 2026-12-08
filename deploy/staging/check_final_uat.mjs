@@ -69,17 +69,17 @@ try{
     await page.screenshot({path:out+'/member-'+mobile+'.png'})
     if(mobile){
       await visit(page,'/more','standalone before')
-      await page.getByText('Cài đặt RiskDesk',{exact:true}).waitFor()
+      await page.locator('.mobile-menu-group a[href="#/install"]').waitFor()
       await page.evaluate(()=>Object.defineProperty(navigator,'standalone',{get:()=>true,configurable:true}))
       await page.reload({waitUntil:'networkidle'})
-      assert.equal(await page.getByText('Cài đặt RiskDesk',{exact:true}).count(),0)
+      assert.equal(await page.locator('.mobile-menu-group a[href="#/install"]').count(),0)
       results.push({label:'navigator.standalone simulated',installHidden:true})
     }
     await ctx.close()
   }
   const offline=await context(true,true)
   await visit(offline.page,'/more','standalone simulated')
-  assert.equal(await offline.page.getByText('Cài đặt RiskDesk',{exact:true}).count(),0)
+  assert.equal(await offline.page.locator('.mobile-menu-group a[href="#/install"]').count(),0)
   const cached=await offline.page.evaluate(async()=>{
     await navigator.serviceWorker.ready
     const urls=[]
