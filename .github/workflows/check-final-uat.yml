@@ -1,0 +1,33 @@
+name: Final UAT on isolated PWA Preview
+on:
+  push:
+    branches: [codex/mobile-pwa]
+    paths:
+      - deploy/staging/check_final_uat.mjs
+      - .github/workflows/check-final-uat.yml
+permissions:
+  contents: read
+jobs:
+  real-preview:
+    if: github.ref == 'refs/heads/codex/mobile-pwa'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install webkit
+        working-directory: frontend
+      - run: node deploy/staging/check_final_uat.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pwa-final-uat-results
+          path: pwa-final-uat-results/
+          retention-days: 7
