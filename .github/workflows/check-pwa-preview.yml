@@ -7,6 +7,9 @@ on:
       - .github/workflows/check-pwa-preview.yml
 permissions:
   contents: read
+env:
+  PWA_PREVIEW_URL: https://riskdesk-4m1fssgnc-pth-aimy04s-projects.vercel.app
+  PWA_DEPLOY_COMMIT: b1ec97f2e5c9f8bf79b082c9b6c447715e872a24
 jobs:
   public-preview:
     if: github.ref == 'refs/heads/codex/mobile-pwa'
