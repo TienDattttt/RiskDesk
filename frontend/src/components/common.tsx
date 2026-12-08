@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowUp, CaretDown, CaretLeft, CaretRight, Info, WarningCircle } from '@phosphor-icons/react'
 import { useState, type ReactNode, type SelectHTMLAttributes } from 'react'
-import { ApiError, query } from '@/lib/api'
+import { errorMessage, query } from '@/lib/api'
+import { userErrorText } from '@/lib/user-messages'
 import { count, points } from '@/lib/format'
 import { riskLabels, type RiskLevel } from '@/lib/risk'
 import { Badge } from './ui/badge'
@@ -63,14 +64,13 @@ export function LoadState({ loading, error, reload }: { loading: boolean; error:
   if (loading) return <State title="Đang tải dữ liệu" tone="loading" />
   if (!error) return null
   return <State title="Không thể tải dữ liệu" tone="error" retry={reload}>
-    {error instanceof Error ? error.message : 'Hãy thử lại.'}
-    {error instanceof ApiError && error.requestId && <small className="request-id">Mã yêu cầu {error.requestId}</small>}
+    {errorMessage(error)}
   </State>
 }
 
 export function Feedback({ error, success }: { error: string; success: string }) {
   if (!error && !success) return null
-  return <p className={'feedback ' + (error ? 'error' : 'success')} role={error ? 'alert' : 'status'}>{error || success}</p>
+  return <p className={'feedback ' + (error ? 'error' : 'success')} role={error ? 'alert' : 'status'}>{error ? userErrorText(error) : success}</p>
 }
 
 export function RiskBadge({ level }: { level: RiskLevel | null | undefined }) {

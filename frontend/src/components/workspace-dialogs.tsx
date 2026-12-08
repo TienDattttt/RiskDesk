@@ -21,6 +21,7 @@ import { metricLabel } from '@/lib/format'
 import { useRoute } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
 import { safeNext } from '@/lib/mobile-access'
+import { passwordHint } from '@/lib/user-messages'
 import { Feedback, LoadState, Segmented, State } from './common'
 
 function PasswordField({
@@ -209,7 +210,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
 
         <div className="login-connection connection" role="status">
           <i className={connected === undefined ? '' : connected ? 'up' : 'down'} aria-hidden />
-          <span>{connected === undefined ? 'Đang kiểm tra kết nối' : connected ? 'Máy chủ sẵn sàng' : 'Máy chủ chưa sẵn sàng'}</span>
+          <span>{connected === undefined ? 'Đang kiểm tra kết nối' : connected ? 'Kết nối ổn định' : 'Kết nối đang gián đoạn'}</span>
         </div>
         </div>
       </section>
@@ -268,7 +269,7 @@ function AuthForm({
           readOnly={task.busy}
           onChange={setPassword}
         />
-        {registering && <p id="signup-password-hint" className="field-hint">Tối thiểu 8 ký tự (tối đa 72 byte UTF-8), ít nhất 2 ký tự khác nhau.</p>}
+        {registering && <p id="signup-password-hint" className="field-hint">{passwordHint}</p>}
       </div>
       {registering && (
         <PasswordField
@@ -303,7 +304,6 @@ function AuthForm({
 
 function ForgotPasswordForm({ onBackToLogin }: { onBackToLogin: () => void }) {
   const [email, setEmail] = useState('')
-  const [debugToken, setDebugToken] = useState<string | null>(null)
   const task = useTask()
 
   function submit(event: FormEvent) {
@@ -311,12 +311,11 @@ function ForgotPasswordForm({ onBackToLogin }: { onBackToLogin: () => void }) {
     void task.run(async () => {
       const trimmed = email.trim()
       if (!trimmed) throw new Error('Hãy nhập địa chỉ email của tài khoản.')
-      const res = await request<Schema<'ForgotPasswordResponse'>>('/api/v1/auth/forgot-password', undefined, {
+      await request<Schema<'ForgotPasswordResponse'>>('/api/v1/auth/forgot-password', undefined, {
         method: 'POST',
         body: { email: trimmed } satisfies Schema<'ForgotPasswordRequest'>,
       })
-      setDebugToken(res.debug_reset_token ?? null)
-    }, 'Nếu email tồn tại và đã kích hoạt, hướng dẫn đặt lại mật khẩu đã được ghi nhận.')
+    }, 'Đã tiếp nhận yêu cầu. Nếu email thuộc tài khoản đã kích hoạt, hãy kiểm tra hộp thư để nhận hướng dẫn; nếu chưa thấy, kiểm tra thư rác hoặc liên hệ quản trị viên.')
   }
 
   return <>
@@ -335,14 +334,6 @@ function ForgotPasswordForm({ onBackToLogin }: { onBackToLogin: () => void }) {
         />
       </label>
       <Feedback {...task} />
-      {debugToken && (
-        <p className="feedback" role="status">
-          Liên kết thử nghiệm:{' '}
-          <a className="text-link" href={'#/reset-password?token=' + encodeURIComponent(debugToken)}>
-            Mở liên kết đặt lại mật khẩu
-          </a>
-        </p>
-      )}
       <Button className="desk-button form-primary" type="submit" disabled={task.busy}>
         <Key size={17} aria-hidden />
         {task.busy ? 'Đang gửi yêu cầu…' : 'Gửi yêu cầu đặt lại mật khẩu'}
@@ -363,7 +354,7 @@ function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToL
   function submit(event: FormEvent) {
     event.preventDefault()
     void task.run(async () => {
-      if (!token) throw new Error('Liên kết kích hoạt thiếu mã token. Hãy mở đúng liên kết được quản trị viên cấp.')
+      if (!token) throw new Error('Liên kết kích hoạt chưa đầy đủ. Hãy mở lại liên kết được quản trị viên cấp.')
       const passwordError = validatePasswordInput(newPassword)
       if (passwordError) throw new Error(passwordError)
       if (newPassword !== confirmPassword) throw new Error('Xác nhận mật khẩu không khớp.')
@@ -378,7 +369,7 @@ function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToL
 
   return <>
     {!token && (
-      <Feedback error="Liên kết kích hoạt không có mã token hợp lệ. Vui lòng yêu cầu quản trị viên cấp lại liên kết mới." success="" />
+      <Feedback error="Liên kết kích hoạt không hợp lệ. Vui lòng yêu cầu quản trị viên cấp lại liên kết mới." success="" />
     )}
     <form className="form-stack login-form" onSubmit={submit} aria-busy={task.busy}>
       <PasswordField
@@ -390,7 +381,7 @@ function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToL
         readOnly={task.busy || !token}
         onChange={setNewPassword}
       />
-      <p id="activate-password-hint" className="field-hint">Tối thiểu 8 ký tự (tối đa 72 byte UTF-8), ít nhất 2 ký tự khác nhau.</p>
+      <p id="activate-password-hint" className="field-hint">{passwordHint}</p>
       <PasswordField
         label="Xác nhận mật khẩu"
         name="confirm_password"
@@ -427,7 +418,7 @@ function ResetPasswordForm({
   function submit(event: FormEvent) {
     event.preventDefault()
     void task.run(async () => {
-      if (!token) throw new Error('Liên kết đặt lại mật khẩu thiếu mã token.')
+      if (!token) throw new Error('Liên kết đặt lại mật khẩu chưa đầy đủ. Hãy gửi lại yêu cầu đặt lại mật khẩu.')
       const passwordError = validatePasswordInput(newPassword)
       if (passwordError) throw new Error(passwordError)
       if (newPassword !== confirmPassword) throw new Error('Xác nhận mật khẩu không khớp.')
@@ -441,7 +432,7 @@ function ResetPasswordForm({
 
   return <>
     {!token && (
-      <Feedback error="Liên kết đặt lại mật khẩu không có mã token hợp lệ." success="" />
+      <Feedback error="Liên kết đặt lại mật khẩu không hợp lệ. Hãy gửi lại yêu cầu đặt lại mật khẩu." success="" />
     )}
     <form className="form-stack login-form" onSubmit={submit} aria-busy={task.busy}>
       <PasswordField
@@ -453,7 +444,7 @@ function ResetPasswordForm({
         readOnly={task.busy || !token}
         onChange={setNewPassword}
       />
-      <p id="reset-password-hint" className="field-hint">Tối thiểu 8 ký tự (tối đa 72 byte UTF-8), ít nhất 2 ký tự khác nhau.</p>
+      <p id="reset-password-hint" className="field-hint">{passwordHint}</p>
       <PasswordField
         label="Xác nhận mật khẩu"
         name="confirm_password"
@@ -593,7 +584,7 @@ function AccountDialogContents({ user, onClose }: { user: User; onClose: () => v
           readOnly={passwordTask.busy}
           onChange={setNewPassword}
         />
-        <p id="account-password-hint" className="field-hint">Tối thiểu 8 ký tự (tối đa 72 byte UTF-8), ít nhất 2 ký tự khác nhau.</p>
+        <p id="account-password-hint" className="field-hint">{passwordHint}</p>
         <PasswordField
           label="Xác nhận mật khẩu mới"
           name="confirm_password"

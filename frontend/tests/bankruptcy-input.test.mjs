@@ -60,7 +60,7 @@ test('parseBankruptcyCsv parses mixed valid and invalid rows and rejects over 20
   assert.equal(parsed.headerError, null)
   assert.equal(parsed.rows.length, 3)
   assert.equal(parsed.rows[0].error, null)
-  assert.match(parsed.rows[1].error ?? '', /X10/)
+  assert.match(parsed.rows[1].error ?? '', /Tổng tài sản/)
   assert.equal(parsed.rows[2].error, null)
 
   const header = lines[1]

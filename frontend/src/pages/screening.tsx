@@ -424,7 +424,7 @@ export default function Screening({ initialYear }: { initialYear?: number }) {
     for (const row of rankedItems) byTicker.set(row.ticker, row)
     const picked = selected.map(ticker => byTicker.get(ticker)).filter((row): row is Company => row != null)
     if (!picked.length) return
-    const header = ['Mã', 'Doanh nghiệp', 'Sàn', 'Năm', 'Điểm dự báo', 'Biến động YoY', 'Mức rủi ro', ...columns.filter(c => c !== 'score').map(c => metricLabel(c))]
+    const header = ['Mã', 'Doanh nghiệp', 'Sàn', 'Năm', 'Điểm dự báo', 'Thay đổi so với năm trước', 'Mức rủi ro', ...columns.filter(c => c !== 'score').map(c => metricLabel(c))]
     const body = picked.map(row => {
       const lvl = riskLevel(row.score, threshold)
       return [
@@ -475,7 +475,7 @@ export default function Screening({ initialYear }: { initialYear?: number }) {
     ...(group === 'overview' ? [
       {
         key: 'score_delta',
-        label: 'Biến động YoY',
+        label: 'Thay đổi so với năm trước',
         className: 'numeric',
         cell: (row: Company) => {
           if (row.score_delta == null) return <span className="muted">—</span>
@@ -610,11 +610,11 @@ export default function Screening({ initialYear }: { initialYear?: number }) {
           </form>
         </details>
     </Panel>
-    <div className="scoring-boundary-box" role="note" aria-label="Ranh giới mô hình HOSE/HNX">
-      <strong>Lưu ý ranh giới mô hình (HOSE/HNX)</strong>
+    <div className="scoring-boundary-box" role="note" aria-label="Phạm vi mô hình HOSE/HNX">
+      <strong>Lưu ý phạm vi mô hình (HOSE/HNX)</strong>
       <span>
-        Điểm dự báo trên thang 0–1{threshold != null ? ` (ngưỡng cảnh báo hiện hành ${score(threshold)})` : ''} là tín hiệu proxy kế toán hồi tố
-        (nhận diện doanh nghiệp có EBIT &lt; chi phí lãi vay trong 2 năm liên tiếp) cho doanh nghiệp phi tài chính,
+        Điểm dự báo trên thang 0–1{threshold != null ? ` (ngưỡng cảnh báo hiện hành ${score(threshold)})` : ''} là dấu hiệu kiệt quệ tài chính được xác định từ số liệu kế toán quá khứ
+        (nhận diện doanh nghiệp có lợi nhuận trước lãi vay và thuế — EBIT — thấp hơn chi phí lãi vay trong 2 năm liên tiếp) cho doanh nghiệp phi tài chính,
         chưa hiệu chuẩn thành xác suất vỡ nợ thực tế và không phải khuyến nghị đầu tư.
       </span>
     </div>

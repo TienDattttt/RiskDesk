@@ -63,7 +63,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (readSession()?.token === token) clearUserStorage()
     updateSession(active => active?.token === token ? null : active)
     setExpiryWarning('')
-    updateNotice('Phiên đăng nhập đã hết hạn. Đăng nhập lại để mở dữ liệu thật.')
+    updateNotice('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục sử dụng.')
   }, [])
 
   const logout = useCallback(async (message?: string) => {

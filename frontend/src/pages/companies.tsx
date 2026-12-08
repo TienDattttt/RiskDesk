@@ -125,7 +125,7 @@ function CompanyDirectory() {
   return <div className="page company-directory">
     <PageHeading
       title="Doanh nghiệp"
-      description={mobile?"Tra cứu hồ sơ và tín hiệu tài chính.":"Tra cứu báo cáo tài chính, điểm dự báo mới nhất, biến động YoY và xu hướng 5 năm của doanh nghiệp niêm yết HOSE/HNX."}
+      description={mobile?"Tra cứu hồ sơ và tín hiệu tài chính.":"Tra cứu báo cáo tài chính, điểm dự báo mới nhất, biến động so với năm trước (YoY) và xu hướng 5 năm của doanh nghiệp niêm yết HOSE/HNX."}
       actions={<a className="text-link company-heading-link" href={'#/compare' + (compareTickers.length ? query({ companies: compareTickers.join(',') }) : '')}><ArrowsLeftRight size={17} /> So sánh doanh nghiệp</a>}
     />
     {kpiItems.length > 0 && <KpiStrip items={kpiItems} label={isPaginated ? `Tóm tắt tổng bộ lọc và ${pageScope}` : 'Tóm tắt danh mục khớp bộ lọc'} />}
@@ -156,7 +156,7 @@ function CompanyDirectory() {
           <option value="ticker">{mobile?'Mã A–Z':'Sắp xếp: Mã chứng khoán'}</option>
           <option value="score_desc">{mobile?'Điểm cao nhất':'Điểm rủi ro cao nhất'}</option>
           <option value="score_asc">{mobile?'Điểm thấp nhất':'Điểm rủi ro thấp nhất'}</option>
-          <option value="delta_desc">{mobile?'YoY tăng mạnh':'Biến động YoY tăng mạnh nhất'}</option>
+          <option value="delta_desc">{mobile?'Tăng mạnh so với năm trước':'Điểm tăng mạnh nhất so với năm trước'}</option>
         </SelectField>
       </div>
       <p className="company-directory-note">
@@ -173,7 +173,7 @@ function CompanyDirectory() {
           </span>)}
         </div>
         <div className="inline-actions">
-          <Button type="button" variant="ghost" className="desk-button" onClick={() => setCompareTickers([])}>Xóa chọn</Button>
+          <Button type="button" variant="ghost" className="desk-button" onClick={() => setCompareTickers([])}>Bỏ chọn tất cả</Button>
           {compareTickers.length >= 2 ? (
             <a
               className="text-link"
@@ -191,7 +191,7 @@ function CompanyDirectory() {
           items={items}
           rowKey={row => row.ticker}
           caption="Danh mục doanh nghiệp"
-          empty="Không tìm thấy doanh nghiệp phù hợp với bộ lọc."
+          empty="Không tìm thấy doanh nghiệp phù hợp. Hãy thử mã, tên hoặc bộ lọc khác."
           columns={[
             {
               key: 'ticker',
@@ -241,7 +241,7 @@ function CompanyDirectory() {
             },
             {
               key: 'score_delta',
-              label: 'Biến động YoY',
+              label: 'Thay đổi so với năm trước',
               className: 'numeric',
               cell: row => <ScoreDelta value={row.score_delta} />,
             },
@@ -330,7 +330,7 @@ function AddToList({ ticker, onDone }: { ticker: string; onDone: (message?: stri
   }
 
   return <DialogContent className="workspace-dialog">
-    <DialogHeader><DialogTitle>Theo dõi {ticker}</DialogTitle><DialogDescription>Chọn danh sách bạn sở hữu.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>Theo dõi {ticker}</DialogTitle><DialogDescription>Chọn danh sách của bạn để thêm doanh nghiệp này.</DialogDescription></DialogHeader>
     {following.map(item=><div className="follow-membership" key={item.id}><span>Đang theo dõi trong “{item.name}”</span><Button disabled={task.busy} variant="outline" onClick={()=>void task.run(async()=>{
       const company=item.items.find(row=>row.ticker===ticker)!
       await api(`/api/v1/watchlists/${item.id}/items/${company.company_id}`,{method:'DELETE'})

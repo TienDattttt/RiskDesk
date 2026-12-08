@@ -56,7 +56,7 @@ export default function Analytics() {
     <div className="page analytics">
       <PageHeading
         title="Thị trường doanh nghiệp"
-        description="Xem độ phủ báo cáo, cấu trúc rủi ro qua các năm và đối chiếu điểm ML với Altman Z″."
+        description="Xem mức độ đầy đủ của báo cáo và rủi ro qua các năm. Đối chiếu điểm học máy (ML) với Altman Z″, chỉ số tham chiếu nguy cơ kiệt quệ tài chính."
       />
       <Market year={year} years={years} exchange={exchange} />
     </div>
@@ -116,16 +116,16 @@ function Market({ year, years, exchange }: { year?: number; years: number; excha
         onCompany={openCompany}
       />
     ) : (
-      <Panel title="Thị trường"><State title="Chưa có kỳ báo cáo trong hệ thống." /></Panel>
+      <Panel title="Thị trường"><State title="Chưa có dữ liệu kỳ báo cáo để phân tích." /></Panel>
     )}
   </>
 }
 
 const QUADRANT_FILTER_LABELS: Record<QuadrantKey, string> = {
   consensus_high: 'Đồng thuận cảnh báo',
-  ml_early: 'ML cảnh báo sớm',
-  z_warn: 'Z″ cảnh báo, ML thấp',
-  consensus_safe: 'Đồng thuận an toàn',
+  ml_early: 'ML cao, Z″ an toàn',
+  z_warn: 'Z″ cảnh báo, ML dưới ngưỡng',
+  consensus_safe: 'Đồng thuận chưa cảnh báo',
   grey: 'Vùng xám Z″',
 }
 
@@ -305,7 +305,7 @@ function MarketStory({
           </div>
         </div>
         <p className="spotlight-boundary-note">
-          Điểm ML là tín hiệu proxy kế toán hồi tố (EBIT &lt; chi phí lãi vay 2 năm liên tiếp), không phải xác suất vỡ nợ tương lai.
+          Điểm học máy (ML) phản ánh dấu hiệu kiệt quệ từ số liệu kế toán quá khứ: EBIT (lợi nhuận trước lãi vay và thuế) thấp hơn chi phí lãi vay trong 2 năm liên tiếp. Điểm này không phải xác suất vỡ nợ trong tương lai.
         </p>
       </Panel>
     </div>
@@ -316,7 +316,7 @@ function MarketStory({
 
     <Panel
       title="Phân bố điểm dự báo"
-      description="Mỗi cột là một khoảng 0,1 điểm. Nhấp cột hoặc chọn khoảng để lọc bảng doanh nghiệp bên dưới."
+      description="Mỗi cột là một khoảng 0,1 điểm. Chọn cột hoặc khoảng điểm để lọc bảng doanh nghiệp bên dưới."
     >
       {latest?.scored ? <RiskHistogram bins={data.histogram} selected={bin} onSelect={pickBin} threshold={mlThreshold} /> : <State title="Chưa có dự báo trong năm này." />}
       <div className="threshold-context-strip">
@@ -371,8 +371,8 @@ function MarketStory({
     </Panel>
 
     <Panel
-      title="Đối chiếu 4 vùng: Điểm ML vs Altman Z″"
-      description={`So sánh tín hiệu ML (ngưỡng ${mlThreshold != null ? score(mlThreshold) : '—'}) với Altman Z″ (kiệt quệ < ${number(zLow)}, an toàn > ${number(zHigh)}). Nhấp điểm để mở hồ sơ hoặc chọn vùng để lọc bảng.`}
+      title="Đối chiếu điểm ML và Altman Z″"
+      description={`So sánh tín hiệu ML (ngưỡng ${mlThreshold != null ? score(mlThreshold) : '—'}) với Altman Z″ (kiệt quệ < ${number(zLow)}, an toàn > ${number(zHigh)}). Chọn điểm để mở hồ sơ hoặc chọn vùng để lọc bảng.`}
       action={quadrant !== null ? (
         <div className="inline-actions wrap">
           <Button type="button" variant="ghost" className="desk-button" onClick={() => pickQuadrant(null)}>
@@ -401,7 +401,7 @@ function MarketStory({
             aria-pressed={quadrant === 'ml_early'}
             onClick={() => pickQuadrant('ml_early')}
           >
-            <strong><span>ML cảnh báo sớm</span><b>{count(quadSummary.counts.ml_early)}</b></strong>
+            <strong><span>ML cao, Z″ an toàn</span><b>{count(quadSummary.counts.ml_early)}</b></strong>
             <small>{mlThreshold != null ? `ML ≥ ${score(mlThreshold)}` : 'ML mức Cao'} · Z″ &gt; {number(zHigh)}</small>
           </button>
           <button
@@ -410,7 +410,7 @@ function MarketStory({
             aria-pressed={quadrant === 'z_warn'}
             onClick={() => pickQuadrant('z_warn')}
           >
-            <strong><span>Z″ cảnh báo, ML thấp</span><b>{count(quadSummary.counts.z_warn)}</b></strong>
+            <strong><span>Z″ cảnh báo, ML dưới ngưỡng</span><b>{count(quadSummary.counts.z_warn)}</b></strong>
             <small>{mlThreshold != null ? `ML < ${score(mlThreshold)}` : 'ML Thấp/Trung bình'} · Z″ &lt; {number(zLow)}</small>
           </button>
           <button
@@ -419,7 +419,7 @@ function MarketStory({
             aria-pressed={quadrant === 'consensus_safe'}
             onClick={() => pickQuadrant('consensus_safe')}
           >
-            <strong><span>Đồng thuận an toàn</span><b>{count(quadSummary.counts.consensus_safe)}</b></strong>
+            <strong><span>Đồng thuận chưa cảnh báo</span><b>{count(quadSummary.counts.consensus_safe)}</b></strong>
             <small>{mlThreshold != null ? `ML < ${score(mlThreshold)}` : 'ML Thấp/Trung bình'} · Z″ &gt; {number(zHigh)}</small>
           </button>
           <button
@@ -448,7 +448,7 @@ function MarketStory({
 
         <p className="field-hint">
           {count(quadSummary.pairedTotal)} doanh nghiệp có đủ dữ liệu cả hai chỉ số (trong đó {count(quadSummary.counts.grey)} mã ở vùng xám Z″ {number(zLow)}–{number(zHigh)}).
-          {' '}Altman Z″ sử dụng vốn chủ sở hữu sổ sách làm thước đo tham chiếu độc lập.
+          {' '}Altman Z″ sử dụng giá trị sổ sách của vốn chủ sở hữu làm thước đo tham chiếu độc lập. Vùng xám là khoảng chưa phân định rõ giữa vùng kiệt quệ và vùng an toàn theo chỉ số này.
         </p>
       </> : (
         <State title="Chưa có doanh nghiệp đủ cả điểm ML và Altman Z″." />
@@ -489,7 +489,7 @@ function MarketStory({
             )}
             {quadrant != null && (
               <span className="active-filter-chip">
-                Góc phần tư: {QUADRANT_FILTER_LABELS[quadrant]}
+                Vùng đối chiếu: {QUADRANT_FILTER_LABELS[quadrant]}
                 <button type="button" onClick={() => { setQuadrant(null); setPage(1) }}>
                   <X size={12} aria-hidden /> Xóa lọc
                 </button>

@@ -68,7 +68,7 @@ function RiskCompositionStack({
       {low > 0 && <span className="low" style={{ width: `${(low / denom) * 100}%` }} />}
       {unscored > 0 && <span className="ops-stack-unscored" style={{ width: `${(unscored / denom) * 100}%` }} />}
     </div>
-    <small>Cao {count(high)} · TB {count(medium)} · Thấp {count(low)}</small>
+    <small>Cao {count(high)} · Trung bình {count(medium)} · Thấp {count(low)}</small>
   </div>
 }
 
@@ -114,7 +114,7 @@ function WatchlistIndex() {
     />}
     <Panel title="Các danh sách đang hoạt động" className="table-panel">
       {result.loading || result.error ? <LoadState {...result} /> : <>
-        <DataTable items={pagedLists} rowKey={row => row.id} caption="Danh sách theo dõi" empty="Chưa có danh sách theo dõi." columns={[
+        <DataTable items={pagedLists} rowKey={row => row.id} caption="Danh sách theo dõi" empty="Chưa có danh sách theo dõi. Chọn Tạo danh sách để bắt đầu." columns={[
           { label: 'Danh sách', cell: row => <a className="text-link" href={'#/watchlists/' + row.id}>{row.name}</a> },
           { label: 'Mô tả', cell: row => <span className="wrap-cell">{row.description ?? '—'}</span> },
           { label: 'Số lượng mã', className: 'numeric', cell: row => <span className="mono">{count(row.item_count ?? 0)}</span> },
@@ -143,7 +143,7 @@ function WatchlistIndex() {
           items={assignedItems}
           rowKey={row => row.id}
           caption="Các mã được giao cho tôi"
-          empty="Chưa có mã nào được phân công cho bạn."
+          empty="Chưa có doanh nghiệp nào được phân công cho bạn."
           columns={[
             { label: 'Doanh nghiệp', cell: row => <CompanyLink ticker={row.ticker} name={row.company_name} year={row.latest_score?.fiscal_year ?? undefined} /> },
             { label: 'Danh sách', cell: row => row.owner_id === session?.user.id
@@ -294,7 +294,7 @@ function WatchlistDetail({ id }: { id: number }) {
         <ActionButton disabled={task.busy} onAction={() => void task.run(async () => {
           await api<Schema<'WatchlistDetail'>>(path + '/ack-view', { method: 'POST' })
           result.reload()
-        }, 'Đã đánh dấu đã xem trạng thái danh sách.')}><Check size={16} /> Đánh dấu đã xem</ActionButton>
+        }, 'Đã đánh dấu danh sách là đã xem.')}><Check size={16} /> Đánh dấu đã xem</ActionButton>
         <ActionButton disabled={task.busy} onAction={() => void task.run(async () => {
           const report = await api<Schema<'ReportCreated'>>('/api/v1/reports/watchlist/' + id, { method: 'POST' })
           await downloadReport(report.report_id)
@@ -317,7 +317,7 @@ function WatchlistDetail({ id }: { id: number }) {
           },
           {
             key: 'increased',
-            label: 'Tăng điểm từ mốc đã xem',
+            label: 'Điểm tăng từ lần đã xem',
             value: count(increasedCount),
             tone: increasedCount > 0 ? 'medium' : 'default',
             detail: list.previous_viewed_at ? 'Từ ' + date(list.previous_viewed_at) : 'Chưa đánh dấu mốc xem',
@@ -458,7 +458,7 @@ function WatchlistDetail({ id }: { id: number }) {
         <Pagination page={safePage} pageSize={PAGE_SIZE} total={filteredItems.length} onPage={setPage} />
       </>}
     </Panel>
-    {list && <Panel title="Thay đổi từ một ngày" className="change-panel">
+    {list && <Panel title="Thay đổi kể từ ngày đã chọn" className="change-panel">
       <form className="inline-actions wrap" noValidate onSubmit={event => {
         event.preventDefault()
         if (!since.trim()) {
@@ -489,7 +489,7 @@ function WatchlistDetail({ id }: { id: number }) {
       {sinceError && <p className="ops-field-error" role="alert">{sinceError}</p>}
       {activeSince && (changes.loading || changes.error ? <LoadState {...changes} /> : <>
         {deltaChartItems.length > 0 && <WatchlistDeltaChart items={deltaChartItems} />}
-        <DataTable items={changes.data?.items ?? []} rowKey={row => row.company_id} caption="Các thay đổi" empty="Không ghi nhận thay đổi." columns={[
+        <DataTable items={changes.data?.items ?? []} rowKey={row => row.company_id} caption="Các thay đổi" empty="Không ghi nhận thay đổi kể từ ngày đã chọn." columns={[
           { label: 'Doanh nghiệp', cell: row => <CompanyLink ticker={row.ticker} name={row.company_name} /> },
           { label: 'Điểm trước', className: 'numeric', cell: row => score(row.previous_score?.score) },
           { label: 'Điểm mới nhất', className: 'numeric', cell: row => score(row.latest_score?.score) },
@@ -725,7 +725,7 @@ function ItemForm({ id, item, users, onDone }: {
           suggestions.loading
             ? <div className="ops-suggest-status" role="status">Đang tìm…</div>
             : suggestions.error
-              ? <div className="ops-suggest-status negative" role="alert">Không tải được gợi ý doanh nghiệp.</div>
+              ? <div className="ops-suggest-status negative" role="alert">Không tải được gợi ý. Hãy thử nhập lại mã hoặc tên doanh nghiệp.</div>
               : matched.length > 0
                 ? <div id={listboxId} className="ops-suggest-box" role="listbox" aria-label="Gợi ý doanh nghiệp">
                     {matched.map((entry, index) => <button

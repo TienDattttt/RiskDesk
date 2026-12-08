@@ -435,7 +435,7 @@ export function StatementScoring() {
           <div className="scoring-boundary-box">
             <strong>Phạm vi mô hình HOSE/HNX</strong>
             <span>
-              Áp dụng cho doanh nghiệp phi tài chính; đánh giá tín hiệu proxy kế toán EBIT &lt; chi phí lãi vay 2 năm liên tiếp,
+              Áp dụng cho doanh nghiệp phi tài chính; đánh giá điều kiện kế toán: lợi nhuận trước lãi vay và thuế (EBIT) &lt; chi phí lãi vay 2 năm liên tiếp,
               không thay thế thẩm định tín dụng chuyên sâu.
             </span>
           </div>

@@ -222,7 +222,7 @@ export default function Compare() {
       await navigator.clipboard.writeText(location.href)
       setCopyFeedback({ error: '', success: 'Đã sao chép liên kết so sánh.' })
     } catch {
-      setCopyFeedback({ error: 'Trình duyệt không cho phép sao chép tự động. Hãy sao chép URL trên thanh địa chỉ.', success: '' })
+      setCopyFeedback({ error: 'Trình duyệt không cho phép sao chép tự động. Hãy sao chép liên kết trên thanh địa chỉ.', success: '' })
     }
   }
 
@@ -252,7 +252,7 @@ export default function Compare() {
     <p className="company-scope-notice" role="note">
       <Info size={16} aria-hidden />
       <span>
-        Điểm dự báo HOSE/HNX là tín hiệu proxy kế toán hồi tố (EBIT &lt; chi phí lãi vay 2 năm liên tiếp) cho doanh nghiệp phi tài chính, chưa hiệu chuẩn xác suất vỡ nợ và không phải khuyến nghị đầu tư.
+        Điểm dự báo HOSE/HNX phản ánh dấu hiệu kiệt quệ tài chính từ số liệu kế toán quá khứ (lợi nhuận trước lãi vay và thuế — EBIT — thấp hơn chi phí lãi vay trong 2 năm liên tiếp) ở doanh nghiệp phi tài chính, chưa được hiệu chuẩn thành xác suất vỡ nợ và không phải khuyến nghị đầu tư.
       </span>
     </p>
     <Panel title="Chọn doanh nghiệp" description={'Tối đa ' + maxComparisonCompanies + ' mã trên HOSE và HNX.'}
@@ -318,7 +318,7 @@ export default function Compare() {
                   </div>
                   <dl className="compare-card-meta">
                     <div>
-                      <dt>Biến động YoY</dt>
+                      <dt>Thay đổi so với năm trước</dt>
                       <dd><ScoreDelta value={delta} showSmallNote /></dd>
                     </div>
                     <div>

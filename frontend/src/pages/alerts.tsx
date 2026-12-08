@@ -61,7 +61,7 @@ function Inbox() {
   const task = useTask()
 
   const dateError = dateFrom && dateTo && dateFrom > dateTo
-    ? 'Ngày bắt đầu không được lớn hơn ngày kết thúc.'
+    ? 'Ngày bắt đầu phải trùng hoặc trước ngày kết thúc.'
     : ''
   const effectiveDateFrom = dateError ? '' : dateFrom
   const effectiveDateTo = dateError ? '' : dateTo
@@ -141,7 +141,7 @@ function Inbox() {
           label: 'Nghiêm trọng chưa xử lý',
           value: count(sumData.critical_unresolved),
           tone: sumData.critical_unresolved > 0 ? 'high' : 'default',
-          detail: `Cảnh báo: ${count(sumData.warning_unresolved)} · TT: ${count(sumData.info_unresolved)}`,
+          detail: `Mức cảnh báo: ${count(sumData.warning_unresolved)} · Thông tin: ${count(sumData.info_unresolved)}`,
           active: view === 'unresolved' && severity === 'critical',
           onClick: () => {
             if (view === 'unresolved' && severity === 'critical') { setView('all'); setSeverity('') }
@@ -189,10 +189,10 @@ function Inbox() {
       </div>
       {dateError && <div className="panel-toolbar"><p className="ops-field-error" role="alert">{dateError}</p></div>}
       {result.loading || result.error ? <LoadState {...result} /> : <>
-        <DataTable items={result.data?.items ?? []} rowKey={row => row.id} caption="Cảnh báo" empty="Chưa có cảnh báo khớp bộ lọc." columns={[
+        <DataTable items={result.data?.items ?? []} rowKey={row => row.id} caption="Cảnh báo" empty="Không có cảnh báo phù hợp với bộ lọc hiện tại." columns={[
           { label: 'Doanh nghiệp', cell: row => <CompanyLink ticker={row.ticker} name={row.company_name} year={alertYear(row)} /> },
           { label: 'Quy tắc', cell: row => <strong>{row.rule_name}</strong> },
-          { label: 'Tóm tắt bằng chứng', cell: row => <span className="ops-evidence-cell">{formatAlertEvidence(row.payload)}</span> },
+          { label: 'Thông tin cảnh báo', cell: row => <span className="ops-evidence-cell">{formatAlertEvidence(row.payload)}</span> },
           { label: 'Mức độ', cell: row => <Badge variant="outline" className={'risk-badge ' + (row.severity === 'critical' ? 'high' : row.severity === 'warning' ? 'medium' : 'unknown')}><i aria-hidden />{metricLabel(row.severity)}</Badge> },
           { label: 'Thời điểm', cell: row => date(row.triggered_at) },
           { label: 'Trạng thái', cell: row => row.acknowledged_at
@@ -354,7 +354,7 @@ function RuleForm({ item, watchlists, watchlistsError, onDone }: {
   }
 
   return <DialogContent className="workspace-dialog">
-    <DialogHeader><DialogTitle>{item ? 'Sửa quy tắc cảnh báo' : 'Tạo quy tắc cảnh báo'}</DialogTitle><DialogDescription>Quy tắc được đánh giá sau lượt chấm điểm theo lô.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>{item ? 'Sửa quy tắc cảnh báo' : 'Tạo quy tắc cảnh báo'}</DialogTitle><DialogDescription>Điều kiện cảnh báo được kiểm tra sau mỗi đợt chấm điểm doanh nghiệp.</DialogDescription></DialogHeader>
     <form className="form-stack" noValidate onSubmit={submit}>
       <label>
         Tên quy tắc
@@ -377,7 +377,7 @@ function RuleForm({ item, watchlists, watchlistsError, onDone }: {
         {Object.entries(types).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </SelectField></label>
       {(type === 'score_threshold' || type === 'score_change') && <label>
-        {type === 'score_change' ? 'Ngưỡng biến động (0–1, so sánh >)' : 'Ngưỡng điểm (0–1, so sánh >)'}
+        {type === 'score_change' ? 'Ngưỡng biến động (0–1, chỉ cảnh báo khi vượt ngưỡng)' : 'Ngưỡng điểm (0–1, chỉ cảnh báo khi vượt ngưỡng)'}
         <Input
           ref={thresholdRef}
           type="text"
@@ -438,7 +438,7 @@ function RuleForm({ item, watchlists, watchlistsError, onDone }: {
       {item?.watchlist_deleted && (
         <Feedback error="" success="Danh sách gốc của quy tắc này đã bị xóa; hãy chọn phạm vi mới nếu muốn bật lại." />
       )}
-      {watchlistsError && <Feedback error="Không tải được danh sách theo dõi." success="" />}
+      {watchlistsError && <Feedback error="Không tải được danh sách theo dõi. Hãy tải lại trang để thử lại." success="" />}
       <Feedback {...task} /><Button className="desk-button" type="submit" disabled={task.busy}>{item ? 'Lưu thay đổi' : 'Tạo quy tắc'}</Button>
     </form>
   </DialogContent>
@@ -458,7 +458,7 @@ function AssignForm({ item, users, onDone }: {
     })
   }
   return <DialogContent className="workspace-dialog">
-    <DialogHeader><DialogTitle>Giao cảnh báo {item.ticker}</DialogTitle><DialogDescription>Chọn tài khoản phụ trách hoặc bỏ giao.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>Giao cảnh báo {item.ticker}</DialogTitle><DialogDescription>Chọn người phụ trách, hoặc chọn Chưa giao để bỏ phân công.</DialogDescription></DialogHeader>
     <form className="form-stack" noValidate onSubmit={submit}>
       <label>Người phụ trách<SelectField label="Người phụ trách" value={assignee} onChange={event => setAssignee(event.target.value)}>
         <option value="">Chưa giao</option>

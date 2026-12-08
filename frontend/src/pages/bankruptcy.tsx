@@ -1,3 +1,4 @@
+import { userErrorText } from '@/lib/user-messages'
 import {
   ArrowCounterClockwise, ArrowRight, ChartBar, CheckCircle, ClockCounterClockwise, DownloadSimple, FilePdf,
   Flask, ShieldWarning, Sparkle, Trash, UploadSimple,
@@ -41,14 +42,14 @@ type HistoryFilter = 'all' | 'above' | 'below'
 
 const groups = ['Tài sản', 'Nợ & lợi nhuận giữ lại', 'Hoạt động kinh doanh', 'Lợi nhuận & khấu hao', 'Vốn hóa thị trường']
 const hints: Record<string, string> = {
-  X1: 'Tài sản ngắn hạn; không vượt quá tổng tài sản (X10).',
+  X1: 'Tài sản ngắn hạn; không vượt quá tổng tài sản.',
   X3: 'Chi phí khấu hao tài sản hữu hình và vô hình trong kỳ (≥ 0).',
   X4: 'Lợi nhuận trước lãi vay, thuế và khấu hao.',
-  X5: 'Hàng tồn kho (≥ 0); không vượt quá tài sản ngắn hạn (X1).',
+  X5: 'Hàng tồn kho (≥ 0); không vượt quá tài sản ngắn hạn.',
   X8: 'Vốn hóa thị trường cùng kỳ (≥ 0); không thay bằng vốn chủ sở hữu.',
   X10: 'Tổng tài sản (> 0).',
   X12: 'Lợi nhuận trước lãi vay và thuế.',
-  X14: 'Nợ ngắn hạn (≥ 0); không vượt quá tổng nợ phải trả (X17).',
+  X14: 'Nợ ngắn hạn (≥ 0); không vượt quá tổng nợ phải trả.',
   X15: 'Lợi nhuận giữ lại lũy kế; có thể âm.',
   X17: 'Tổng nợ phải trả (≥ 0).',
 }
@@ -288,7 +289,7 @@ export default function Bankruptcy() {
 
   function exportBatchCsv() {
     if (!batchResult) return
-    const header = ['Mã dòng', 'Tên hồ sơ', 'Trạng thái', 'Điểm ML (0–1)', 'Ngưỡng ML', 'Kết luận ML', 'Altman Z (1968)', 'Vùng Altman Z', 'Lỗi']
+    const header = ['Mã dòng', 'Tên hồ sơ', 'Trạng thái', 'Điểm mô hình (0–1)', 'Ngưỡng mô hình', 'Kết luận mô hình', 'Altman Z (1968)', 'Vùng Altman Z', 'Lỗi']
     const rows = batchResult.items.map(item => [
       item.row_id,
       item.display_name || item.row_id,
@@ -329,9 +330,9 @@ export default function Bankruptcy() {
     return [
       { key: 'ok', label: 'Thành công / Tổng', value: `${count(batchResult.succeeded)} / ${count(batchResult.total)}`, detail: 'Hồ sơ đã chấm điểm' },
       { key: 'err', label: 'Lỗi kiểm tra', value: count(batchResult.failed), detail: batchResult.failed > 0 ? 'Xem cột trạng thái' : 'Không có lỗi' },
-      { key: 'ml', label: 'ML vượt ngưỡng', value: count(mlAbove), detail: okItems.length ? `${percent((mlAbove / okItems.length) * 100)} hồ sơ hợp lệ` : undefined },
+      { key: 'ml', label: 'Điểm mô hình vượt ngưỡng', value: count(mlAbove), detail: okItems.length ? `${percent((mlAbove / okItems.length) * 100)} hồ sơ hợp lệ` : undefined },
       { key: 'z', label: 'Altman Z nguy hiểm', value: count(zDistress), detail: '< 1,81 theo công thức 1968' },
-      { key: 'disagree', label: 'Trái chiều ML vs Z', value: count(disagreements), detail: 'Khác biệt với vùng an toàn/nguy hiểm' },
+      { key: 'disagree', label: 'Mô hình và Altman Z trái chiều', value: count(disagreements), detail: 'Khác biệt với vùng an toàn/nguy hiểm' },
     ]
   })() : []
 
@@ -345,27 +346,27 @@ export default function Bankruptcy() {
   return <div className="page bankruptcy-page">
     <PageHeading
       title="Dự báo rủi ro phá sản (Hoa Kỳ)"
-      description="Mô hình đánh giá doanh nghiệp niêm yết Hoa Kỳ (NYSE/NASDAQ · US GAAP), đối chứng song song với Altman Z (1968)."
+      description="Mô hình đánh giá doanh nghiệp niêm yết Hoa Kỳ (NYSE/NASDAQ, theo chuẩn kế toán Hoa Kỳ — US GAAP), đối chứng song song với Altman Z (1968)."
     />
     <LoadState {...model} />
     {data && <>
       <div className="bk-research-banner" role="note" aria-label="Phạm vi mô hình nghiên cứu Hoa Kỳ">
         <Flask size={22} aria-hidden />
         <div>
-          <strong>Phạm vi: Doanh nghiệp niêm yết Hoa Kỳ (NYSE/NASDAQ · US GAAP · dataset_native)</strong>
+          <strong>Phạm vi: Doanh nghiệp niêm yết Hoa Kỳ (NYSE/NASDAQ · US GAAP · đơn vị gốc của bộ dữ liệu nghiên cứu)</strong>
           <p>
             {data.unit_notice} Không tự động quy đổi VND↔USD; điểm mô hình thang 0–1 chưa hiệu chuẩn xác suất phá sản và không phải dự báo 12 tháng từ thời điểm nhập.{' '}
             Với doanh nghiệp niêm yết tại Việt Nam (HOSE/HNX · Chuẩn VAS), vui lòng chuyển sang{' '}
-            <a className="text-link" href="#/scoring">Dự báo từ số liệu VN (#/scoring)</a>.
+            <a className="text-link" href="#/scoring">Dự báo từ số liệu Việt Nam</a>.
           </p>
         </div>
         <div className="bk-research-badges">
-          {data.research_only && <span className="bk-research-tag">Mô hình nghiên cứu (Research-only)</span>}
-          <span className="bk-pill">US GAAP · dataset_native</span>
+          {data.research_only && <span className="bk-research-tag">Mô hình nghiên cứu</span>}
+          <span className="bk-pill">US GAAP · đơn vị gốc của bộ dữ liệu nghiên cứu</span>
         </div>
       </div>
 
-      <div className="bk-tabs" role="tablist" aria-label="Chế độ phân tích phá sản US">
+      <div className="bk-tabs" role="tablist" aria-label="Chế độ phân tích phá sản Hoa Kỳ">
         <button
           id="bk-tab-single"
           ref={el => { tabRefs.current.single = el }}
@@ -414,12 +415,12 @@ export default function Bankruptcy() {
         <form className="bk-form" onSubmit={submitSingle} noValidate>
           <section className="bk-card">
             <div className="bk-section-heading">
-              <div><span className="bk-eyebrow">01 / HỒ SƠ PHÂN TÍCH</span><h2>Thông tin doanh nghiệp (US)</h2></div>
+              <div><span className="bk-eyebrow">01 / HỒ SƠ PHÂN TÍCH</span><h2>Thông tin doanh nghiệp Hoa Kỳ</h2></div>
               <button type="button" className="bk-sample" onClick={example}><Sparkle size={16} />Điền mẫu</button>
             </div>
             <div className="bk-fields">
               <label className="bk-wide">Tên hồ sơ <span className="bk-optional">Tùy chọn</span>
-                <Input value={name} maxLength={120} placeholder="Ví dụ: Hồ sơ doanh nghiệp US A" onChange={e => { changed(); setName(e.target.value) }} />
+                <Input value={name} maxLength={120} placeholder="Ví dụ: Hồ sơ doanh nghiệp Hoa Kỳ A" onChange={e => { changed(); setName(e.target.value) }} />
               </label>
               <label>Năm báo cáo
                 <Input id="bk-year" inputMode="numeric" value={year} aria-invalid={!!errors.year} onChange={e => { changed(); setYear(e.target.value); setErrors(v => ({ ...v, year: '' })) }} />
@@ -434,7 +435,7 @@ export default function Bankruptcy() {
 
           <section className="bk-card">
             <div className="bk-section-heading">
-              <div><span className="bk-eyebrow">02 / SỐ LIỆU TÀI CHÍNH</span><h2>Một năm, 18 chỉ tiêu (X1–X18)</h2></div>
+              <div><span className="bk-eyebrow">02 / SỐ LIỆU TÀI CHÍNH</span><h2>Một năm, 18 chỉ tiêu</h2></div>
               <span className="bk-completion">{complete}<small>/18</small></span>
             </div>
             <div
@@ -475,7 +476,7 @@ export default function Bankruptcy() {
           </section>
 
           <div className="bk-submit-bar">
-            <div><strong>{sample ? 'Đang sử dụng dữ liệu minh họa' : 'Sẵn sàng phân tích?'}</strong><small>Điểm ML, Altman Z (1968) và SHAP được lưu vào lịch sử.</small></div>
+            <div><strong>{sample ? 'Đang sử dụng dữ liệu minh họa' : 'Sẵn sàng phân tích?'}</strong><small>Điểm từ mô hình học máy, Altman Z (1968) và phần giải thích yếu tố ảnh hưởng được lưu vào lịch sử.</small></div>
             <Button type="submit" disabled={pending} className="bk-submit">{pending ? 'Đang phân tích…' : 'Phân tích rủi ro'}<ArrowRight size={17} /></Button>
           </div>
           <button type="button" className="bk-reset" onClick={() => { if (window.confirm('Xóa số liệu đang nhập?')) { changed(); setInputs({}); setResult(null); setErrors({}) } }}>
@@ -485,18 +486,18 @@ export default function Bankruptcy() {
         </form>
 
         <aside className="bk-results" aria-live="polite" aria-busy={pending}>
-          {pending && <div className="bk-card"><State title="Đang phân tích hồ sơ bằng mô hình ML và Altman Z (1968)…" tone="loading" /></div>}
+          {pending && <div className="bk-card"><State title="Đang phân tích hồ sơ bằng mô hình học máy và Altman Z (1968)…" tone="loading" /></div>}
           {!result && !pending ? <div className="bk-card bk-welcome">
             <div className="bk-orbit"><ChartBar size={30} weight="duotone" /></div>
             <span className="bk-eyebrow">TỪ SỐ LIỆU ĐẾN GÓC NHÌN</span>
             <h2>Hiểu điểm số.<br />Đối chứng Altman Z (1968).</h2>
-            <p>Nhập chỉ tiêu hoặc điền mẫu để đánh giá đồng thời bằng mô hình nghiên cứu ML và công thức Altman Z (1968).</p>
+            <p>Nhập chỉ tiêu hoặc điền mẫu để đánh giá đồng thời bằng mô hình học máy nghiên cứu và công thức Altman Z (1968).</p>
             <ol>
-              <li><CheckCircle size={18} /><span>Kiểm tra ràng buộc kế toán US GAAP (<span className="mono">dataset_native</span>, không tự quy đổi VND↔USD)</span></li>
-              <li><ChartBar size={18} /><span>Đối chiếu điểm ML thang 0–1 (chưa hiệu chuẩn xác suất phá sản) và Altman Z (1968)</span></li>
-              <li><Sparkle size={18} /><span>Nhãn mục tiêu theo dataset nghiên cứu — không phải dự báo 12 tháng từ thời điểm nhập</span></li>
+              <li><CheckCircle size={18} /><span>Kiểm tra quan hệ giữa các chỉ tiêu theo chuẩn kế toán Hoa Kỳ (US GAAP), dùng đơn vị gốc của bộ dữ liệu nghiên cứu, không tự quy đổi VND↔USD</span></li>
+              <li><ChartBar size={18} /><span>Đối chiếu điểm mô hình thang 0–1 (chưa hiệu chuẩn xác suất phá sản) và Altman Z (1968)</span></li>
+              <li><Sparkle size={18} /><span>Sự kiện phá sản được xác định theo bộ dữ liệu nghiên cứu — không phải dự báo 12 tháng từ thời điểm nhập</span></li>
             </ol>
-            <div className="bk-welcome-footer">Mô hình nghiên cứu (Research-only) · Không thay thế việc thẩm định doanh nghiệp.</div>
+            <div className="bk-welcome-footer">Mô hình nghiên cứu · Không thay thế việc thẩm định doanh nghiệp.</div>
           </div> : result ? <>
             {stale && <div className="bk-stale" role="status">Số liệu đã thay đổi. Kết quả bên dưới thuộc lần phân tích trước; hãy phân tích lại.</div>}
             <section className={'bk-card bk-result-card ' + (result.prediction ? 'alert' : 'below')}>
@@ -517,7 +518,7 @@ export default function Bankruptcy() {
               <BankruptcyScore result={result} />
               <AltmanUSPanel altman={result.altman_z_1968} />
               <div className="bk-result-meta">
-                <span>Năm mục tiêu theo dataset <strong>{result.target_year}</strong></span>
+                <span>Năm mục tiêu theo bộ dữ liệu nghiên cứu <strong>{result.target_year}</strong></span>
                 <span>Phiên bản mô hình <strong>{result.model_version}</strong></span>
               </div>
               <p className="bk-chart-note">{result.scope_warning}</p>
@@ -527,18 +528,18 @@ export default function Bankruptcy() {
               </details>}
             </section>
             <section className="bk-card">
-              <div className="bk-section-heading"><div><span className="bk-eyebrow">ĐẰNG SAU ĐIỂM SỐ</span><h2>Yếu tố ảnh hưởng (SHAP)</h2></div><ChartBar size={20} /></div>
+              <div className="bk-section-heading"><div><span className="bk-eyebrow">ĐẰNG SAU ĐIỂM SỐ</span><h2>Đóng góp vào điểm số (SHAP)</h2></div><ChartBar size={20} /></div>
               <BankruptcyFactors result={result} />
             </section>
             <details className="bk-card bk-details">
               <summary>Số liệu đã dùng &amp; phiên bản mô hình</summary>
-              <p className="bk-chart-note mono">{result.model_version} · {result.artifact_sha256}</p>
+              <p className="bk-chart-note mono">Phiên bản mô hình: {result.model_version}</p>
               <DataTable
                 items={data.features}
                 rowKey={f => f.key}
-                caption="Bảng số liệu X1–X18 đã nhập"
+                caption="Bảng số liệu đã nhập"
                 columns={[
-                  { key: 'label', label: 'Chỉ tiêu', cell: f => f.label },
+                  { key: 'label', label: 'Chỉ tiêu', cell: f => bankruptcyFeatureLabel(f.label) },
                   { key: 'value', label: 'Giá trị', className: 'numeric', cell: f => submitted[f.key] ?? '—' },
                 ]}
               />
@@ -562,10 +563,10 @@ export default function Bankruptcy() {
               <Button type="button" variant="outline" className="desk-button" onClick={() => csvFileInput.current?.click()}>
                 <UploadSimple size={16} /> Chọn tệp CSV
               </Button>
-              <input ref={csvFileInput} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Tệp CSV hồ sơ phá sản US" onChange={handleCsvChange} />
+              <input ref={csvFileInput} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Tệp CSV hồ sơ phá sản Hoa Kỳ" onChange={handleCsvChange} />
             </div>
           </div>
-          <p className="bk-field-note">Định dạng cột: <code>display_name</code>, <code>report_year</code>, <code>X1..X18</code> (dấu phẩy thập phân theo chuẩn vi-VN, chuẩn <code>dataset_native</code>, không tự động quy đổi VND↔USD). Dòng lỗi sẽ được báo rõ theo từng dòng mà không làm hỏng các dòng hợp lệ.</p>
+          <p className="bk-field-note">Tải mẫu CSV và giữ nguyên tên cột trong tệp mẫu. Điền tên hồ sơ, năm báo cáo và 18 chỉ tiêu; dùng dấu phẩy cho phần thập phân, theo đơn vị gốc của bộ dữ liệu nghiên cứu. Không tự động quy đổi VND↔USD. Các dòng có lỗi được báo riêng; các dòng hợp lệ vẫn được phân tích.</p>
           <Feedback error={csvHeaderError} success="" />
           {!!csvRows.length && <>
             <div className="bk-submit-bar bk-batch-bar">
@@ -601,10 +602,10 @@ export default function Bankruptcy() {
               </Button>
             </div>
             <div className="bk-scope-notice" role="note">
-              <strong>{data.research_only ? 'Mô hình nghiên cứu (Research-only)' : 'Phạm vi mô hình'}:</strong>{' '}
+              <strong>{data.research_only ? 'Mô hình nghiên cứu' : 'Phạm vi mô hình'}:</strong>{' '}
               {batchResult.items.find(i => i.status === 'ok' && i.result?.scope_warning)?.result?.scope_warning
-                ?? 'Áp dụng cho doanh nghiệp niêm yết Hoa Kỳ (NYSE/NASDAQ · US GAAP · dataset_native). Nhãn sự kiện được tái dựng theo bộ dữ liệu nghiên cứu; không phải dự báo 12 tháng từ thời điểm nhập.'}{' '}
-              Điểm ML thang 0–1 chưa hiệu chuẩn xác suất phá sản và không tự động quy đổi VND↔USD.
+                ?? 'Áp dụng cho doanh nghiệp niêm yết Hoa Kỳ (NYSE/NASDAQ · US GAAP · đơn vị gốc của bộ dữ liệu nghiên cứu). Nhãn sự kiện được tái dựng theo bộ dữ liệu nghiên cứu; không phải dự báo 12 tháng từ thời điểm nhập.'}{' '}
+              Điểm mô hình thang 0–1 chưa hiệu chuẩn xác suất phá sản và không tự động quy đổi VND↔USD.
             </div>
             <Feedback error={pdfTask.error} success={pdfTask.success} />
             <KpiStrip items={batchSummaryItems} label="Tóm tắt kết quả chấm điểm lô CSV" />
@@ -612,7 +613,7 @@ export default function Bankruptcy() {
               <div className="bk-section-heading">
                 <div>
                   <span className="bk-eyebrow">ĐỐI CHIẾU LÔ</span>
-                  <h2>Phân bố điểm ML vs Altman Z (1968)</h2>
+                  <h2>Phân bố điểm mô hình và Altman Z (1968)</h2>
                 </div>
               </div>
               <BatchScatterChart items={batchResult.items} />
@@ -630,9 +631,9 @@ export default function Bankruptcy() {
                     ? (item.result?.prediction
                         ? <span className="bk-zone-pill distress"><i aria-hidden />Vượt ngưỡng cảnh báo</span>
                         : <span className="bk-zone-pill safe"><i aria-hidden />Dưới ngưỡng cảnh báo</span>)
-                    : <span className="bk-error">{item.error}</span>,
+                    : <span className="bk-error">{userErrorText(item.error, 'Dòng số liệu này chưa thể xử lý. Kiểm tra số liệu và thử lại.')}</span>,
                 },
-                { key: 'score', label: 'Điểm ML (0–1)', className: 'numeric', cell: item => item.result ? score(item.result.score) : '—' },
+                { key: 'score', label: 'Điểm mô hình (0–1)', className: 'numeric', cell: item => item.result ? score(item.result.score) : '—' },
                 {
                   key: 'altman',
                   label: 'Altman Z (1968)',
@@ -690,11 +691,11 @@ export default function Bankruptcy() {
               caption="Lịch sử hồ sơ đánh giá phá sản US"
               empty="Không có hồ sơ phù hợp bộ lọc ngưỡng trên trang hiện tại."
               columns={[
-                { key: 'name', label: 'Hồ sơ', cell: item => item.display_name || `Hồ sơ US #${item.id}` },
+                { key: 'name', label: 'Hồ sơ', cell: item => item.display_name || `Hồ sơ Hoa Kỳ #${item.id}` },
                 { key: 'year', label: 'Năm báo cáo', className: 'numeric', cell: item => `${item.report_year} → ${item.target_year}` },
                 {
                   key: 'score',
-                  label: 'Điểm ML',
+                  label: 'Điểm mô hình',
                   className: 'numeric',
                   cell: item => <>
                     <strong>{score(item.score)}</strong>{' '}
@@ -765,7 +766,7 @@ export default function Bankruptcy() {
           <div className="bk-section-heading">
             <div>
               <span className="bk-eyebrow">CHI TIẾT HỒ SƠ #{selectedDetail.id}</span>
-              <h2 ref={detailHeading} tabIndex={-1}>{selectedDetail.display_name || `Hồ sơ US #${selectedDetail.id}`}</h2>
+              <h2 ref={detailHeading} tabIndex={-1}>{selectedDetail.display_name || `Hồ sơ Hoa Kỳ #${selectedDetail.id}`}</h2>
             </div>
             <div className="inline-actions wrap">
               <span className={'bk-zone-pill ' + (selectedDetail.prediction ? 'distress' : 'safe')}>
@@ -789,9 +790,9 @@ export default function Bankruptcy() {
           </div>
 
           <div className="bk-scope-notice bk-detail-meta" role="note">
-            <strong>{data.research_only ? 'Mô hình nghiên cứu (Research-only)' : 'Phạm vi mô hình'}:</strong>{' '}
-            Điểm ML thang 0–1 ({selectedDetail.calibrated ? 'đã hiệu chuẩn' : 'chưa hiệu chuẩn xác suất phá sản'}), áp dụng cho doanh nghiệp Hoa Kỳ
-            ({selectedDetail.market} · {selectedDetail.input_unit}, không tự động quy đổi VND↔USD) theo năm mục tiêu dataset {selectedDetail.target_year} — không phải dự báo 12 tháng từ thời điểm nhập.
+            <strong>{data.research_only ? 'Mô hình nghiên cứu' : 'Phạm vi mô hình'}:</strong>{' '}
+            Điểm mô hình thang 0–1 ({selectedDetail.calibrated ? 'đã hiệu chuẩn' : 'chưa hiệu chuẩn xác suất phá sản'}), áp dụng cho doanh nghiệp Hoa Kỳ
+            ({selectedDetail.market} · {selectedDetail.input_unit === 'dataset_native' ? 'đơn vị gốc của bộ dữ liệu nghiên cứu' : selectedDetail.input_unit}, không tự động quy đổi VND↔USD) theo năm mục tiêu của bộ dữ liệu nghiên cứu {selectedDetail.target_year} — không phải dự báo 12 tháng từ thời điểm nhập.
           </div>
 
           {!!(selectedDetail.data_warnings?.length) && <details className="bk-details">
@@ -806,7 +807,7 @@ export default function Bankruptcy() {
             </div>
             <div>
               <div className="bk-section-heading">
-                <div><span className="bk-eyebrow">GIẢI THÍCH MÔ HÌNH</span><h2>Yếu tố ảnh hưởng (SHAP)</h2></div>
+                <div><span className="bk-eyebrow">GIẢI THÍCH MÔ HÌNH</span><h2>Đóng góp vào điểm số (SHAP)</h2></div>
               </div>
               <BankruptcyFactors result={selectedDetail} />
             </div>
@@ -814,21 +815,20 @@ export default function Bankruptcy() {
 
           <div className="bk-detail-inputs">
             <div className="bk-section-heading">
-              <div><span className="bk-eyebrow">ĐẦU VÀO US GAAP</span><h2>Bảng 18 chỉ tiêu X1–X18</h2></div>
+              <div><span className="bk-eyebrow">ĐẦU VÀO US GAAP</span><h2>Bảng 18 chỉ tiêu tài chính</h2></div>
             </div>
             <DataTable
               items={BANKRUPTCY_FEATURE_KEYS.map(key => {
                 const info = data.features.find(f => f.key === key)
                 return {
                   key,
-                  label: info?.label ?? key,
+                  label: info ? bankruptcyFeatureLabel(info.label) : 'Chỉ tiêu tài chính',
                   value: selectedDetail.features[key],
                 }
               })}
               rowKey={row => row.key}
-              caption="Bảng đầu vào X1–X18 của hồ sơ đã lưu"
+              caption="Số liệu tài chính của hồ sơ đã lưu"
               columns={[
-                { key: 'key', label: 'Mã', className: 'mono', cell: row => row.key },
                 { key: 'label', label: 'Chỉ tiêu', cell: row => row.label },
                 { key: 'value', label: `Giá trị (${data.unit_label})`, className: 'numeric', cell: row => number(row.value) },
               ]}
@@ -857,7 +857,7 @@ function AltmanUSPanel({ altman }: { altman: AltmanUSResult }) {
       <AltmanZGauge altman={altman} />
       <p className="bk-chart-note bk-note-flush">
         Phân vùng: <strong>{zoneNames[altman.zone ?? ''] ?? '—'}</strong> · Ngưỡng tham chiếu &lt; {number(altman.distress_below ?? 1.81)} (nguy hiểm) / &gt; {number(altman.safe_above ?? 2.99)} (an toàn).
-        {altman.flags?.includes('near_zero_liabilities') && ' Cảnh báo: X17 < 1% X10 nên tỷ số MV/TL khuếch đại.'}
+        {altman.flags?.includes('near_zero_liabilities') && ' Cảnh báo: Tổng nợ phải trả thấp hơn 1% tổng tài sản, làm tỷ số vốn hóa thị trường trên tổng nợ tăng mạnh.'}
       </p>
       <AltmanComponentWaterfall altman={altman} />
       <DataTable
@@ -882,34 +882,34 @@ function EvaluationDisclosure({ data }: { data: BankruptcyInfo }) {
 
   const rows = [
     {
-      metric: 'Quan sát / Mẫu dương',
+      metric: 'Quan sát / Trường hợp phá sản',
       all: `${count(data.metrics.n)} / ${count(data.metrics.positives)}`,
       unseen: unseen ? `${count(unseen.rows)} / ${count(unseen.positives)}` : '—',
     },
-    { metric: 'AP (PR-AUC)', all: score(data.metrics.AP), unseen: unseen?.metrics ? score(unseen.metrics.AP) : '—' },
-    { metric: 'Precision', all: percent(data.metrics.precision * 100), unseen: unseen?.metrics ? percent(unseen.metrics.precision * 100) : '—' },
-    { metric: 'Recall', all: percent(data.metrics.recall * 100), unseen: unseen?.metrics ? percent(unseen.metrics.recall * 100) : '—' },
-    { metric: 'F2', all: score(data.metrics.F2), unseen: unseen?.metrics ? score(unseen.metrics.F2) : '—' },
-    { metric: 'ROC-AUC', all: score(data.metrics.ROC_AUC), unseen: unseen?.metrics ? score(unseen.metrics.ROC_AUC) : '—' },
+    { metric: 'Độ chính xác trung bình (AP)', all: score(data.metrics.AP), unseen: unseen?.metrics ? score(unseen.metrics.AP) : '—' },
+    { metric: 'Tỷ lệ cảnh báo đúng (Precision)', all: percent(data.metrics.precision * 100), unseen: unseen?.metrics ? percent(unseen.metrics.precision * 100) : '—' },
+    { metric: 'Tỷ lệ phát hiện (Recall)', all: percent(data.metrics.recall * 100), unseen: unseen?.metrics ? percent(unseen.metrics.recall * 100) : '—' },
+    { metric: 'Chỉ số F2 (ưu tiên phát hiện)', all: score(data.metrics.F2), unseen: unseen?.metrics ? score(unseen.metrics.F2) : '—' },
+    { metric: 'Khả năng phân biệt (ROC-AUC)', all: score(data.metrics.ROC_AUC), unseen: unseen?.metrics ? score(unseen.metrics.ROC_AUC) : '—' },
   ]
 
   return <section className="bk-card bk-details">
     <span className="bk-eyebrow">KIỂM ĐỊNH NGOÀI THỜI GIAN ({data.split.test.target_min}–{data.split.test.target_max})</span>
-    <h2>So sánh trung thực: Toàn bộ tập test vs DN chưa từng thấy (unseen_companies)</h2>
+    <h2>Kiểm định trên toàn bộ mẫu và doanh nghiệp chưa xuất hiện khi huấn luyện</h2>
     <p className="bk-chart-note">
-      Huấn luyện đến năm mục tiêu {data.split.train.target_max}. Trong {count(data.metrics.n)} quan sát test có{' '}
-      <strong>{overlapText} dòng thuộc doanh nghiệp từng xuất hiện</strong> và {unseen ? count(unseen.rows) : '0'} dòng thuộc <strong>DN chưa từng thấy</strong>.
+      Huấn luyện đến năm mục tiêu {data.split.train.target_max}. Trong {count(data.metrics.n)} quan sát kiểm định có{' '}
+      <strong>{overlapText} dòng thuộc doanh nghiệp từng xuất hiện</strong> và {unseen ? count(unseen.rows) : '0'} dòng thuộc <strong>doanh nghiệp chưa xuất hiện khi huấn luyện</strong>.
     </p>
     <EvaluationByYearChart byTargetYear={data.metrics.by_target_year} />
     <div className="bk-eval-table">
       <DataTable
         items={rows}
         rowKey={row => row.metric}
-        caption="So sánh chỉ số kiểm định toàn bộ tập test và doanh nghiệp chưa từng thấy"
+        caption="So sánh kiểm định toàn bộ mẫu và doanh nghiệp chưa xuất hiện khi huấn luyện"
         columns={[
           { key: 'metric', label: 'Chỉ số', cell: row => <strong>{row.metric}</strong> },
-          { key: 'all', label: `Toàn bộ tập test (${overlapText} DN trùng)`, className: 'numeric', cell: row => row.all },
-          { key: 'unseen', label: 'DN chưa từng thấy', className: 'numeric', cell: row => row.unseen },
+          { key: 'all', label: `Toàn bộ mẫu (${overlapText} số dòng thuộc doanh nghiệp đã xuất hiện khi huấn luyện)`, className: 'numeric', cell: row => row.all },
+          { key: 'unseen', label: 'doanh nghiệp chưa xuất hiện khi huấn luyện', className: 'numeric', cell: row => row.unseen },
         ]}
       />
     </div>

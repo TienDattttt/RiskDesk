@@ -14,7 +14,29 @@ export const BANKRUPTCY_FEATURE_KEYS = Array.from({ length: 18 }, (_, index) => 
 export const NONNEGATIVE_BANKRUPTCY_FEATURES = new Set(['X2', 'X3', 'X5', 'X8', 'X10', 'X11', 'X14', 'X17'])
 export const MAX_BANKRUPTCY_BATCH_ROWS = 200
 
+export const bankruptcyFeatureNames: Record<string,string> = {
+  "X1": "Tài sản ngắn hạn",
+  "X2": "Giá vốn hàng bán",
+  "X3": "Khấu hao",
+  "X4": "EBITDA",
+  "X5": "Hàng tồn kho",
+  "X6": "Lợi nhuận ròng",
+  "X7": "Các khoản phải thu",
+  "X8": "Vốn hóa thị trường",
+  "X9": "Doanh thu thuần",
+  "X10": "Tổng tài sản",
+  "X11": "Nợ dài hạn",
+  "X12": "EBIT",
+  "X13": "Lợi nhuận gộp",
+  "X14": "Nợ ngắn hạn",
+  "X15": "Lợi nhuận giữ lại",
+  "X16": "Tổng doanh thu",
+  "X17": "Tổng nợ phải trả",
+  "X18": "Chi phí hoạt động"
+}
+
 export function bankruptcyFeatureLabel(label: string): string {
+  label = bankruptcyFeatureNames[label] ?? label
   if(label === 'EBITDA') return 'Lợi nhuận trước lãi vay, thuế và khấu hao (EBITDA)'
   if(label === 'EBIT') return 'Lợi nhuận trước lãi vay và thuế (EBIT)'
   return label
@@ -45,7 +67,7 @@ export function validateBankruptcyFeatures(
       continue
     }
     if (NONNEGATIVE_BANKRUPTCY_FEATURES.has(key) && value < 0) {
-      errors[key] = `Chỉ tiêu ${key} không được âm.`
+      errors[key] = `${bankruptcyFeatureLabel(key)} không được âm.`
     }
   }
   const x1 = features.X1
@@ -54,16 +76,16 @@ export function validateBankruptcyFeatures(
   const x14 = features.X14
   const x17 = features.X17
   if (!errors.X10 && x10 != null && x10 <= 0) {
-    errors.X10 = 'Tổng tài sản (X10) phải lớn hơn 0.'
+    errors.X10 = 'Tổng tài sản phải lớn hơn 0.'
   }
   if (!errors.X1 && !errors.X10 && x1 != null && x10 != null && x1 > x10) {
-    errors.X1 = 'Tài sản ngắn hạn (X1) không được lớn hơn tổng tài sản (X10).'
+    errors.X1 = 'Tài sản ngắn hạn không được lớn hơn tổng tài sản.'
   }
   if (!errors.X14 && !errors.X17 && x14 != null && x17 != null && x14 > x17) {
-    errors.X14 = 'Nợ ngắn hạn (X14) không được lớn hơn tổng nợ phải trả (X17).'
+    errors.X14 = 'Nợ ngắn hạn không được lớn hơn tổng nợ phải trả.'
   }
   if (!errors.X5 && !errors.X1 && x5 != null && x1 != null && x5 > x1) {
-    errors.X5 = 'Hàng tồn kho (X5) không được lớn hơn tài sản ngắn hạn (X1).'
+    errors.X5 = 'Hàng tồn kho không được lớn hơn tài sản ngắn hạn.'
   }
   return errors
 }
@@ -162,7 +184,7 @@ export function parseBankruptcyCsv(source: string): { rows: ParsedBankruptcyCsvR
   })
   const missingCols = ['report_year', ...BANKRUPTCY_FEATURE_KEYS].filter(col => !columnMap.has(col))
   if (missingCols.length) {
-    return { rows: [], headerError: `Thiếu cột bắt buộc trong CSV: ${missingCols.join(', ')}.` }
+    return { rows: [], headerError: `Thiếu cột bắt buộc trong CSV: ${missingCols.map(key=>key==='report_year'?'Năm báo cáo':bankruptcyFeatureLabel(key)).join(', ')}.` }
   }
 
   const rows: ParsedBankruptcyCsvRow[] = dataLines.map((line, idx) => {

@@ -105,12 +105,22 @@ export const labels: Record<string, string> = {
   new: 'Mới', under_review: 'Đang xem xét', resolved: 'Đã xử lý', monitoring: 'Đang theo dõi',
   company: 'Hồ sơ doanh nghiệp', watchlist: 'Danh sách theo dõi', screening: 'Kết quả sàng lọc', bankruptcy: 'Phá sản US',
   admin: 'Quản trị viên', analyst: 'Thành viên', viewer: 'Thành viên',
+  queued:'Đang chờ',pending:'Đang chờ',running:'Đang thực hiện',success:'Hoàn tất',succeeded:'Hoàn tất',failed:'Không hoàn tất',
+  active:'Đang hoạt động',inactive:'Đã tạm dừng',completed:'Hoàn tất',cancelled:'Đã hủy',unknown:'Chưa xác định',
+  precision:'Độ chính xác cảnh báo',recall:'Tỷ lệ nhận diện trường hợp rủi ro',f1:'Điểm cân bằng nhận diện',
+  accuracy:'Tỷ lệ dự báo đúng',specificity:'Tỷ lệ nhận diện trường hợp không rủi ro',
+  auc:'Khả năng phân biệt (AUC)',roc_auc:'Khả năng phân biệt (ROC-AUC)',pr_auc:'Chất lượng nhận diện nhóm rủi ro (PR-AUC)',
+  altman_z_score:'Điểm Altman Z', forecast_year:'Năm dự báo', fiscal_year:'Năm tài chính',
+  total_assets:'Tổng tài sản',current_assets:'Tài sản ngắn hạn',liabilities:'Nợ phải trả',equity:'Vốn chủ sở hữu',
+  net_income:'Lợi nhuận sau thuế',revenue:'Doanh thu thuần',interest_expense:'Chi phí lãi vay',
+  ebit:'Lợi nhuận trước lãi vay và thuế',cfo:'Dòng tiền kinh doanh',
+
 }
 
 export function metricLabel(key: string): string {
   if (key.startsWith('missingindicator_')) return 'Thiếu dữ liệu: ' + metricLabel(key.slice('missingindicator_'.length))
   if (key.endsWith('_lag1')) return metricLabel(key.slice(0, -5)) + ' (năm trước)'
-  return labels[key] ?? key
+  return labels[key] ?? (/[À-ỹĐđ]/.test(key) && !key.includes('_') ? key : 'Chỉ tiêu chưa có tên')
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

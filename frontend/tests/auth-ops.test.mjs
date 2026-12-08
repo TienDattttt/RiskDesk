@@ -75,7 +75,7 @@ test('API error parsing handles 429 Retry-After, 422 location/type/string detail
     )
     await assert.rejects(
       () => request('/api/v1/auth/change-password', 'tok', { method: 'POST', body: {} }),
-      err => err instanceof ApiError && err.status === 422 && /new_password/.test(err.message) && /value_error/.test(err.message),
+      err => err instanceof ApiError && err.status === 422 && /Mật khẩu mới/.test(err.message) && !/new_password|value_error/.test(err.message),
     )
 
     globalThis.fetch = async () => new Response(

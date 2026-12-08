@@ -601,3 +601,9 @@ button.kpi-strip-card:hover, a.kpi-strip-card:hover { background: var(--hover); 
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0s !important; transition-duration: 0s !important; }
   ef-loader { animation: desk-pulse 1.8s ease-in-out infinite !important; }
 }
+
+/* Only the fallback shown after an unexpected screen rendering failure. */
+.screen-recovery { max-width:560px; margin:10dvh auto; padding:24px max(24px,env(safe-area-inset-right)) 24px max(24px,env(safe-area-inset-left)); color:var(--text); }
+.screen-recovery h1 { font-size:24px; line-height:1.4; margin:0 0 16px; }
+.screen-recovery p { line-height:1.7; overflow-wrap:anywhere; }
+.screen-recovery button { min-height:48px; margin-top:12px; }

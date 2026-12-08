@@ -178,7 +178,7 @@ function Movers({ year }: { year: number | undefined }) {
           </Button>
           {compareTickers.length >= 2 && (
             <a className="text-link" href={'#/compare' + query({ companies: compareTickers.join(','), year })}>
-              <ArrowsLeftRight size={15} /> So sánh top {compareTickers.length} mã xấu đi
+              <ArrowsLeftRight size={15} /> So sánh {compareTickers.length} mã tăng rủi ro nhiều nhất
             </a>
           )}
         </div>
@@ -236,7 +236,7 @@ function Groups({ year }: { year: number | undefined }) {
         </ul>
       ) : <State title="Chưa có dữ liệu theo nhóm." />}
       <p className="group-note">
-        Dữ liệu báo cáo tài chính gốc chưa có thông tin phân ngành (ICB/GICS) nên chỉ phân nhóm theo sàn niêm yết (HOSE/HNX) và quy mô tổng tài sản.
+        Chưa có thông tin phân ngành để phân nhóm doanh nghiệp. Hiện có thể xem theo sàn niêm yết (HOSE/HNX) và quy mô tổng tài sản.
       </p>
     </Panel>
   )
@@ -320,7 +320,7 @@ export default function Dashboard() {
     },
     {
       key: 'newly-high',
-      label: 'Mới vào vùng Cao',
+      label: 'Mới chuyển sang rủi ro cao',
       value: transitions.loading ? loadingMetric : transitions.error || newlyHigh == null ? '—' : count(newlyHigh),
       detail: transitions.data?.previous_year != null
         ? `Từ Thấp/Trung bình so với ${transitions.data.previous_year}`
@@ -330,7 +330,7 @@ export default function Dashboard() {
     },
     {
       key: 'improved-from-high',
-      label: 'Thoát vùng Cao',
+      label: 'Rời mức rủi ro cao',
       value: transitions.loading ? loadingMetric : transitions.error || improvedFromHigh == null ? '—' : count(improvedFromHigh),
       detail: transitions.data?.previous_year != null
         ? `Từ Cao về Thấp/Trung bình so với ${transitions.data.previous_year}`
@@ -378,7 +378,7 @@ export default function Dashboard() {
     </div>
     <p className="dashboard-note">
       <Info size={14} aria-hidden />
-      Điểm dự báo là tín hiệu proxy kế toán hồi tố (EBIT &lt; chi phí lãi vay 2 năm liên tiếp), chưa hiệu chuẩn xác suất vỡ nợ (PD) và không phải khuyến nghị đầu tư.
+      Điểm dự báo phản ánh dấu hiệu kiệt quệ từ số liệu kế toán quá khứ: EBIT (lợi nhuận trước lãi vay và thuế) thấp hơn chi phí lãi vay trong 2 năm liên tiếp. Điểm chưa được hiệu chuẩn thành xác suất vỡ nợ (PD) và không phải khuyến nghị đầu tư.
     </p>
 
     <KpiStrip items={kpiItems} label="Chỉ số rủi ro và giám sát chính" />
@@ -449,7 +449,7 @@ export default function Dashboard() {
       </Panel>
       <Panel
         title="Phân bố rủi ro"
-        description={year ? 'Năm tài chính ' + year + ' · Nhấp mức để sàng lọc' : 'Cơ cấu theo mức rủi ro'}
+        description={year ? 'Năm tài chính ' + year + ' · Chọn mức rủi ro để sàng lọc' : 'Cơ cấu theo mức rủi ro'}
         className="risk-summary-panel"
       >
         {summary.loading ? <WidgetPlaceholder /> : summary.error ? <LoadState {...summary} /> : data?.total_companies
@@ -463,7 +463,7 @@ export default function Dashboard() {
         title="Ma trận chuyển dịch rủi ro"
         description={
           transitions.data?.previous_year
-            ? `Chuyển bậc từ ${transitions.data.previous_year} sang ${transitions.data.year} (cùng cơ sở mô hình). Nhấp ô để mở sàng lọc.`
+            ? `Chuyển bậc từ ${transitions.data.previous_year} sang ${transitions.data.year} (cùng cơ sở mô hình). Chọn ô để mở bảng sàng lọc.`
             : 'So sánh dịch chuyển mức rủi ro giữa hai năm liên tiếp.'
         }
       >

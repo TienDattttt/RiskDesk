@@ -27,7 +27,7 @@ const axisProps = { tick: axis, tickLine: false, axisLine: false, tickMargin: 8 
 const series: Record<string, { label: string; color: string }> = {
   revenue: { label: 'Doanh thu thuần', color: 'var(--chart-line)' },
   net_income: { label: 'Lợi nhuận sau thuế', color: 'var(--chart-blue)' },
-  ebit: { label: 'LN trước lãi vay và thuế', color: 'var(--chart-amber)' },
+  ebit: { label: 'Lợi nhuận trước lãi vay và thuế', color: 'var(--chart-amber)' },
   total_assets: { label: 'Tổng tài sản', color: 'var(--chart-line)' },
   liabilities: { label: 'Nợ phải trả', color: 'var(--chart-blue)' },
   equity: { label: 'Vốn chủ sở hữu', color: 'var(--chart-amber)' },
@@ -256,7 +256,7 @@ export function ScoreScatter({ companies, low, high, onOpen }: {
       </ScatterChart>
     </ChartContainer>
     <p className="field-hint">
-      Trục ngang (Altman Z″) dùng thang phi tuyến asinh để giữ rõ vùng tham chiếu {number(low)}–{number(high)} khi có giá trị âm sâu hoặc rất lớn.
+      Trục ngang (Altman Z″) dùng thang asinh, một phép biến đổi giúp thu gọn các giá trị cực lớn và giữ rõ vùng tham chiếu {number(low)}–{number(high)} khi có giá trị âm sâu hoặc rất lớn.
     </p>
     <ChartDisclosure summary="Xem bảng đối chiếu Altman Z″ và điểm dự báo">
       <DataTable
@@ -332,7 +332,7 @@ export function CompanyZTrend({ rows, low, high, selected }: { rows: FiscalRow[]
       </LineChart>
     </ChartContainer>
     {hasOutliers && <p className="field-hint">
-      Một số năm có Altman Z″ ngoại lai (ngoài khoảng {axisNumber(floor)} đến {axisNumber(ceiling)}); trục dọc được giới hạn để giữ rõ vùng tham chiếu {axisNumber(low)}–{axisNumber(high)} — xem giá trị gốc trong tooltip hoặc bảng số liệu.
+      Một số năm có Altman Z″ ngoại lai (ngoài khoảng {axisNumber(floor)} đến {axisNumber(ceiling)}); trục dọc được giới hạn để giữ rõ vùng tham chiếu {axisNumber(low)}–{axisNumber(high)} — xem giá trị gốc khi chọn điểm trên biểu đồ hoặc trong bảng số liệu.
     </p>}
     <ChartDisclosure summary="Xem bảng diễn biến Altman Z″ theo năm">
       <DataTable

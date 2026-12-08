@@ -47,7 +47,7 @@ export function parseRatioImport(source: string, expected: string[], companyMode
   if (!ratios || typeof ratios !== 'object' || Array.isArray(ratios)
     || Object.keys(ratios).length !== expected.length
     || expected.some(key => !Number.isFinite(ratios[key]))) {
-    throw new Error('Tệp JSON cần có đủ các tỷ số hữu hạn của mô hình.')
+    throw new Error('Tệp nhập cần đủ các tỷ số theo mẫu; mỗi tỷ số phải là một số hợp lệ.')
   }
   let year: number | undefined
   let entityType: 'financial' | 'non_financial' | undefined
