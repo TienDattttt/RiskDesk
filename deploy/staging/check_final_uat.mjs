@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto'
 import fs from 'node:fs/promises'
 const {webkit,devices}=createRequire(new URL('../../frontend/package.json',import.meta.url))('@playwright/test')
 const preview='https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app'
-const out='pwa-final-uat-results',results=[],errors=[]
+const out='pwa-final-uat-results',results=[],errors=[],apiStatuses={}
 await fs.mkdir(out,{recursive:true})
 const browser=await webkit.launch()
 let auth,fixture
@@ -19,6 +19,13 @@ async function context(mobile,standalone=false){
   },{auth,standalone})
   const page=await ctx.newPage()
   page.on('pageerror',err=>errors.push(err.message))
+  page.on('response',response=>{
+    const path=new URL(response.url()).pathname
+    if(path.startsWith('/api/')||path==='/ready'){
+      const status=response.status();apiStatuses[status]=(apiStatuses[status]??0)+1
+      if(status>=500||status===429)errors.push('HTTP '+status+' '+path)
+    }
+  })
   return {ctx,page}
 }
 async function visit(page,path,label){
@@ -60,6 +67,19 @@ try{
   auth=await registered.json();assert.equal(auth.user_info.role,'analyst')
   await visit(page,'/','real UI registration')
   await initial.ctx.close()
+  const registrationAuth=auth
+  auth=undefined
+  const login=await context(true)
+  await login.page.goto(preview+'/#/login',{waitUntil:'networkidle'})
+  await login.page.locator('input[name="email"]').fill(fixture)
+  await login.page.locator('input[name="password"]').fill(password)
+  const loginResponse=login.page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/auth/login'&&r.request().method()==='POST')
+  await login.page.getByRole('button',{name:'Đăng nhập',exact:true}).click()
+  const signedIn=await loginResponse;assert.equal(signedIn.status(),200)
+  auth=await signedIn.json();assert.equal(auth.user_info.id,registrationAuth.user_info.id)
+  await visit(login.page,'/','real UI login')
+  await fetch(preview+'/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+registrationAuth.access_token}})
+  await login.ctx.close()
   for(const mobile of [false,true]){
     const {ctx,page}=await context(mobile)
     for(const path of ['/','/companies','/companies/FPT','/analytics','/screening','/compare?companies=FPT,AAA','/scoring','/bankruptcy','/watchlists','/alerts','/reports','/more','/admin']){
@@ -70,7 +90,8 @@ try{
     if(mobile){
       await visit(page,'/more','standalone before')
       await page.locator('.mobile-menu-group a[href="#/install"]').waitFor()
-      await page.evaluate(()=>Object.defineProperty(navigator,'standalone',{get:()=>true,configurable:true}))
+      // A standalone OS flag persists across reloads; a document-only override does not.
+      await ctx.addInitScript(()=>Object.defineProperty(navigator,'standalone',{get:()=>true,configurable:true}))
       await page.reload({waitUntil:'networkidle'})
       assert.equal(await page.locator('.mobile-menu-group a[href="#/install"]').count(),0)
       results.push({label:'navigator.standalone simulated',installHidden:true})
@@ -103,6 +124,6 @@ try{
 }finally{
   if(auth)await fetch(preview+'/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+auth.access_token}})
   await browser.close()
-  await fs.writeFile(out+'/results.json',JSON.stringify({preview,fixture,results,errors,physicalIPhone:false},null,2))
+  await fs.writeFile(out+'/results.json',JSON.stringify({preview,fixture,results,errors,apiStatuses,physicalIPhone:false},null,2))
 }
 console.log(JSON.stringify({passed:results.length,errors:errors.length}))
