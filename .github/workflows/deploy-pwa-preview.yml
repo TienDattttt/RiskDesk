@@ -1,0 +1,61 @@
+name: Deploy PWA Preview
+
+on:
+  push:
+    branches: [codex/mobile-pwa]
+    paths:
+      - frontend/**
+      - .github/workflows/deploy-pwa-preview.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pwa-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/codex/mobile-pwa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_ENV: preview
+      VITE_PWA_PREVIEW_API_URL: https://idol-convicted-define-blogs.trycloudflare.com
+      VITE_API_URL: https://api-52-77-1-54.sslip.io
+    steps:
+      - name: Validate existing Vercel credentials
+        run: |
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing repository secret ${name}; no deployment attempted."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+      - name: Build Preview only
+        run: |
+          npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest build --token="$VERCEL_TOKEN"
+      - name: Deploy Preview only
+        run: |
+          npx --yes vercel@latest deploy --prebuilt --token="$VERCEL_TOKEN" > pwa-preview-url.txt
+          cat pwa-preview-url.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwa-preview-url
+          path: pwa-preview-url.txt
+          retention-days: 7
