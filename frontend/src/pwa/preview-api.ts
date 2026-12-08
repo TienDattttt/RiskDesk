@@ -7,3 +7,10 @@ export function previewApi(value: string | undefined, production: string | undef
   }
   return url.origin
 }
+
+/** Preview-only same-origin rewrites keep Staging CORS/configuration untouched. */
+export function previewClientApi(environment:string|undefined, value:string|undefined, production:string|undefined, proxy:string|undefined):string|undefined {
+  if (environment !== 'preview') return undefined
+  const isolated = previewApi(value, production)
+  return proxy === '1' ? '' : isolated
+}

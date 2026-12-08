@@ -191,7 +191,7 @@ export default function App() {
   const access = routeAccess(session?.user.role, route.path)
   if (!session || access === 'account' || access === 'public' || access === 'login') return <><PwaStatus />{access === 'account'
     ? <LoginPage header={<>{header}<a className="text-link" href="#/">Tổng quan</a></>} connected={connected} />
-    : <GuestWorkspace header={header}/>}</>
+    : <GuestWorkspace header={header} desktopBrand={<Brand/>} themeControl={themeControl}/>}</>
 
 
   const expanded = !document.cookie.split('; ').includes('sidebar_state=false')

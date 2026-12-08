@@ -26,6 +26,7 @@ jobs:
       VERCEL_ENV: preview
       VITE_PWA_PREVIEW_API_URL: https://idol-convicted-define-blogs.trycloudflare.com
       VITE_API_URL: https://api-52-77-1-54.sslip.io
+      VITE_PREVIEW_API_PROXY: '1'
     steps:
       - name: Validate existing Vercel credentials
         run: |
@@ -50,6 +51,8 @@ jobs:
         run: |
           npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
           npx --yes vercel@latest build --token="$VERCEL_TOKEN"
+          python3 deploy/staging/test_preview_proxy.py
+          python3 deploy/staging/configure_preview_proxy.py
       - name: Deploy Preview only
         id: deployment
         run: |

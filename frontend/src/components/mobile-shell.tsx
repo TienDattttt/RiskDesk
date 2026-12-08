@@ -7,13 +7,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { LoadState, PageHeading, Panel, KpiStrip } from '@/components/common'
 import { HistoryChart, RiskBandStackedTrend } from '@/components/charts'
-import { useLoad } from '@/lib/async'
-import { request, type Schema, type User } from '@/lib/api'
+import { type User } from '@/lib/api'
 import { count, percent } from '@/lib/format'
 import { exposureRate } from '@/lib/risk'
 import { safeNext } from '@/lib/mobile-access'
 import { useRoute } from '@/lib/navigation'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { usePublicOverview } from '@/lib/public-overview'
+import { useInstallAvailability } from '@/pwa/use-install-availability'
+import { PublicDesktopShell, PublicDesktopOverview } from '@/components/public-desktop'
 
 export const mobilePages = [
   {path:'/',label:'Tổng quan',icon:SquaresFour}, {path:'/companies',label:'Tra cứu',icon:MagnifyingGlass},
@@ -55,31 +57,34 @@ export function LoginGate({next}: {next:string}) {
 }
 
 export function Introduction({onStart}: {onStart:()=>void}) {
+  const {canInstall}=useInstallAvailability()
   return <main className="mobile-introduction"><div className="mobile-intro-brand"><img src="/icons/apple-touch-icon.png" width="44" height="44" alt=""/><strong>RiskDesk</strong></div>
     <div className="mobile-intro-content"><div className="mobile-intro-symbol"><ChartLineUp size={55} weight="light"/></div><p className="mobile-eyebrow">Phân tích doanh nghiệp</p>
       <h1>Hiểu rủi ro.<br/>Ở bất cứ đâu.</h1><p>Tra cứu thị trường, phân tích tài chính và theo dõi những doanh nghiệp bạn quan tâm.</p>
       <ul>{[{icon:ChartBar,text:'Tổng quan rủi ro thị trường Việt Nam'},{icon:SlidersHorizontal,text:'Biểu đồ tài chính và công cụ dự báo'},
         {icon:Bell,text:'Theo dõi và cảnh báo cho thành viên'}].map(({icon:Icon,text})=><li key={text}><span><Icon size={20}/></span>{text}</li>)}</ul></div>
-    <div className="mobile-intro-footer"><Button className="desk-button" onClick={onStart}>Bắt đầu <ArrowRight size={18}/></Button><a href="#/install">Cài RiskDesk trên iPhone <DownloadSimple size={16}/></a></div>
+    <div className="mobile-intro-footer"><Button className="desk-button" onClick={onStart}>Bắt đầu <ArrowRight size={18}/></Button>{canInstall&&<a href="#/install">Cài RiskDesk trên iPhone <DownloadSimple size={16}/></a>}</div>
   </main>
 }
 
-export function GuestWorkspace({header}: {header:ReactNode}) {
+export function GuestWorkspace({header,desktopBrand,themeControl}: {header:ReactNode;desktopBrand:ReactNode;themeControl:ReactNode}) {
   const {path,params}=useRoute()
   const [started,setStarted]=useState(()=>{try{return localStorage.getItem('riskdesk-intro-seen')==='1'}catch{return false}})
   const mobile=useIsMobile()
+  const {canInstall}=useInstallAvailability()
   useEffect(()=>{window.scrollTo(0,0)},[path])
+  if (!mobile) return <PublicDesktopShell brand={desktopBrand} themeControl={themeControl}>{path==='/'?<PublicDesktopOverview/>:path==='/install'?<InstallPage/>:<LoginGate next={path+(params.size?'?'+params.toString():'')}/>}</PublicDesktopShell>
   if (mobile&&!started&&path==='/') return <Introduction onStart={()=>{window.scrollTo(0,0);setStarted(true);try{localStorage.setItem('riskdesk-intro-seen','1')}catch{/* optional preference */}}}/>
   return <div className="guest-workspace"><header className="guest-header">{header}
     <a className="mobile-header-link mobile-only" href="#/companies" aria-label="Tìm doanh nghiệp"><MagnifyingGlass size={22}/></a>
     <a className="mobile-header-link mobile-only" href="#/alerts" aria-label="Mở cảnh báo"><Bell size={22}/></a>
     <a className="text-link guest-sign-in" href="#/login" aria-label="Đăng nhập"><UserCircle className="mobile-only" size={23}/><span>Đăng nhập</span></a></header>
-    <div className="guest-layout"><nav className="guest-desktop-nav" aria-label="Điều hướng chính">{mobilePages.map(page=><a key={page.path} href={'#'+page.path}>{page.label}</a>)}<a href="#/install">Cài ứng dụng</a></nav>
+    <div className="guest-layout"><nav className="guest-desktop-nav" aria-label="Điều hướng chính">{mobilePages.map(page=><a key={page.path} href={'#'+page.path}>{page.label}</a>)}{canInstall&&<a href="#/install">Cài ứng dụng</a>}</nav>
       <main className="guest-main">{path==='/'?<PublicOverview/>:path==='/install'?<InstallPage/>:<LoginGate next={path+(params.size?'?'+params.toString():'')}/>}</main></div><MobileNav path={path}/></div>
 }
 
 function PublicOverview() {
-  const data=useLoad('public-overview',signal=>request<{summary:Schema<'Summary'>;trend:Schema<'Trend'>}>('/api/v1/public/overview',undefined,{signal}))
+  const data=usePublicOverview()
   const summary=data.data?.summary
   return <div className="page public-overview"><PageHeading title="Tổng quan thị trường" description="Cùng xem bức tranh rủi ro doanh nghiệp Việt Nam."/>
     {data.loading||data.error?<LoadState {...data}/>:data.data&&summary&&<>
@@ -109,23 +114,28 @@ const toolItems=[
 ]
 
 export function MobileMore({user,onAccount,onLogout,busy,feedback}: {user:User;onAccount:()=>void;onLogout:()=>void;busy:boolean;feedback:ReactNode}) {
+  const {standalone,canInstall}=useInstallAvailability()
+  const mobile=useIsMobile()
+  const showInstall=!standalone&&(!mobile||canInstall)
   const initials=user.full_name.trim().split(/\s+/).slice(-2).map(name=>name[0]?.toUpperCase()).join('')
   return <div className="page mobile-more-page"><PageHeading title="Không gian làm việc" description="Toàn bộ công cụ RiskDesk trên điện thoại."/>
     <button type="button" className="mobile-account-card" onClick={onAccount}><span className="mobile-monogram">{initials}</span><span><strong>{user.full_name}</strong><small>{user.role==='admin'?'Quản trị viên':'Thành viên'}</small></span><CaretRight size={19}/></button>
     <div className="mobile-menu-group">{toolItems.map(({path,label,description,icon:Icon})=><a key={path} href={'#'+path}><Icon size={21}/><span><strong>{label}</strong><small>{description}</small></span><CaretRight size={17}/></a>)}
       {user.role==='admin'&&<a href="#/admin"><Gear size={21}/><span><strong>Quản trị</strong><small>Tài khoản, mô hình và nhật ký</small></span><CaretRight size={17}/></a>}</div>
-    <div className="mobile-menu-group"><a href="#/install"><DownloadSimple size={21}/><span><strong>Cài RiskDesk lên iPhone</strong><small>Thêm vào màn hình chính</small></span><CaretRight size={17}/></a>
+    <div className="mobile-menu-group">{showInstall&&<a href="#/install"><DownloadSimple size={21}/><span><strong>Cài RiskDesk lên iPhone</strong><small>Thêm vào màn hình chính</small></span><CaretRight size={17}/></a>}
       <button type="button" onClick={onAccount}><UserCircle size={21}/><span><strong>Tài khoản & giao diện</strong><small>Hồ sơ và mật khẩu</small></span><CaretRight size={17}/></button></div>
     <Button variant="outline" className="mobile-logout" disabled={busy} onClick={onLogout}><SignOut size={18}/>Đăng xuất</Button>{feedback}</div>
 }
 
 export function InstallPage() {
-  const installed=window.matchMedia('(display-mode: standalone)').matches||Boolean((navigator as Navigator & {standalone?:boolean}).standalone)
-  const steps=[['Mở bằng Safari','Mở link RiskDesk này trong trình duyệt Safari trên iPhone.'],['Nhấn Chia sẻ','Nhấn biểu tượng Chia sẻ trên thanh công cụ Safari.'],
-    ['Thêm vào màn hình chính','Chọn “Thêm vào màn hình chính”, bật “Mở dưới dạng ứng dụng” nếu có, rồi nhấn “Thêm”.'],['Mở RiskDesk','Chạm biểu tượng RiskDesk trên màn hình chính để bắt đầu.']]
-  return <div className="page install-page"><PageHeading title="Cài RiskDesk trên iPhone" description="Không gian phân tích, ngay trên màn hình chính."/>
-    <section className="mobile-install-summary"><img src="/icons/apple-touch-icon.png" width="64" height="64" alt="Biểu tượng RiskDesk"/><div><strong>RiskDesk</strong><p>Phân tích doanh nghiệp</p><span><Check size={14}/>{installed?'Đã mở như ứng dụng':'Cài trực tiếp bằng Safari'}</span></div></section>
-    <Panel title={installed?'RiskDesk đã mở như ứng dụng':'Thêm vào màn hình chính'}><ol className="mobile-install-steps">{steps.map(([title,description],index)=><li key={title}><span>{index+1}</span><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol></Panel>
+  const {standalone,canInstall,browser}=useInstallAvailability()
+  if (standalone||!canInstall) return <div className="page install-page"><PageHeading title="Ứng dụng RiskDesk" description={standalone?'RiskDesk đang mở từ màn hình chính.':'Tiếp tục sử dụng RiskDesk trên trình duyệt hiện tại.'}/><Panel title={standalone?'Bạn đã ở trong ứng dụng':'Không gian phân tích của bạn'}><p>Tra cứu, phân tích và theo dõi doanh nghiệp trong cùng không gian làm việc.</p><a className="text-link" href="#/">Về tổng quan <ArrowRight size={16}/></a></Panel></div>
+  const ios=browser==='ios-safari'
+  const steps=ios?[['Mở bằng Safari','Mở link RiskDesk này trong trình duyệt Safari trên iPhone.'],['Nhấn Chia sẻ','Nhấn biểu tượng Chia sẻ trên thanh công cụ Safari.'],
+    ['Thêm vào màn hình chính','Chọn “Thêm vào màn hình chính”, bật “Mở dưới dạng ứng dụng” nếu có, rồi nhấn “Thêm”.'],['Mở RiskDesk','Chạm biểu tượng RiskDesk trên màn hình chính để bắt đầu.']]:[['Mở trình đơn cài ứng dụng','Chọn biểu tượng cài ứng dụng trên thanh địa chỉ hoặc mở mục cài ứng dụng trong menu trình duyệt.'],['Xác nhận cài RiskDesk','Kiểm tra tên RiskDesk và xác nhận trong cửa sổ của trình duyệt.'],['Mở RiskDesk','Mở ứng dụng từ biểu tượng đã thêm trên thiết bị.']]
+  return <div className="page install-page"><PageHeading title={ios?"Cài RiskDesk trên iPhone":"Cài ứng dụng RiskDesk"} description="Không gian phân tích, ngay trên màn hình chính."/>
+    <section className="mobile-install-summary"><img src="/icons/apple-touch-icon.png" width="64" height="64" alt="Biểu tượng RiskDesk"/><div><strong>RiskDesk</strong><p>Phân tích doanh nghiệp</p><span><Check size={14}/>{ios?'Cài trực tiếp bằng Safari':'Cài từ trình duyệt đang dùng'}</span></div></section>
+    <Panel title={ios?'Thêm vào màn hình chính':'Mở RiskDesk như một ứng dụng'}><ol className="mobile-install-steps">{steps.map(([title,description],index)=><li key={title}><span>{index+1}</span><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol></Panel>
     <p className="mobile-install-note">Cần Wi-Fi hoặc dữ liệu di động để tải dữ liệu mới, đăng nhập và dùng chức năng tài khoản. Khi mất mạng, chỉ giao diện đã tải được mở lại.</p>
-    <a href="https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios" target="_blank" rel="noreferrer" className="text-link">Hướng dẫn của Apple <ArrowRight size={16}/></a><a className="text-link" href="#/">Về tổng quan</a></div>
+    {ios&&<a href="https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios" target="_blank" rel="noreferrer" className="text-link">Hướng dẫn của Apple <ArrowRight size={16}/></a>}<a className="text-link" href="#/">Về tổng quan</a></div>
 }
