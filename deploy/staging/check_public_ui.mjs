@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import fs from 'node:fs/promises'
-const {webkit,devices}=createRequire(new URL('../../frontend/package.json',import.meta.url))('@playwright/test')
+const {webkit,chromium,devices}=createRequire(new URL('../../frontend/package.json',import.meta.url))('@playwright/test')
 const preview=process.env.PWA_PREVIEW_URL?.replace(/\/$/,'')
 const before='https://riskdesk-m4mjzmc41-pth-aimy04s-projects.vercel.app'
 const staging='https://idol-convicted-define-blogs.trycloudflare.com'
@@ -10,6 +10,7 @@ assert(/^https:\/\/riskdesk-[a-z0-9]+-pth-aimy04s-projects\.vercel\.app$/.test(p
 const dir='pwa-browser-results',results=[],errors=[]
 await fs.mkdir(dir,{recursive:true})
 const browser=await webkit.launch()
+let cacheBrowser
 const overviewResponse=await fetch(preview+'/api/v1/public/overview')
 assert.equal(overviewResponse.status,200,'Preview proxy public API')
 assert.match(overviewResponse.headers.get('cache-control')??'',/no-store/)
@@ -163,25 +164,31 @@ try{
     results.push({kind:'unsupported-ios-browser',guidanceHidden:true});await context.close()
   }
   {
-    const context=await browser.newContext({...devices['iPhone 13']})
+    // Verify the real worker separately from UI mocks, in Chromium's automation-supported SW context.
+    cacheBrowser=await chromium.launch()
+    const context=await cacheBrowser.newContext({viewport:{width:390,height:844}})
     const page=await context.newPage()
     await page.goto(preview+'/#/install',{waitUntil:'networkidle'})
     const manifest=await(await fetch(preview+'/manifest.webmanifest')).json()
     assert.equal(manifest.display,'standalone')
     const cache=await page.evaluate(async()=>{
-      await navigator.serviceWorker.ready
+      await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(async()=>{
+        const registrations=await navigator.serviceWorker.getRegistrations()
+        reject(new Error('SW readiness timeout: '+JSON.stringify({registrations:registrations.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})))
+      },30000))])
       const urls=[];for(const name of await caches.keys())for(const request of await(await caches.open(name)).keys())urls.push(request.url)
       return urls
     })
     assert(cache.length>=56&&cache.every(url=>!url.includes('/api/')&&!url.endsWith('/ready')))
     await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'})
     await page.locator('.mobile-install-steps').waitFor()
-    results.push({kind:'pwa',manifestStandalone:true,offlineShell:true,apiNotCached:true,staticResources:cache.length})
+    results.push({kind:'pwa',engine:'chromium',manifestStandalone:true,offlineShell:true,apiNotCached:true,staticResources:cache.length})
     await context.close()
   }
   assert.deepEqual(errors,[],'Browser errors/unexpected origins')
 }finally{
   await fs.writeFile(dir+'/results.json',JSON.stringify({preview,before,results,errors},null,2))
   await browser.close()
+  await cacheBrowser?.close()
 }
 console.log(JSON.stringify({preview,cases:results.length,errors}))
