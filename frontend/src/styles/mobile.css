@@ -1054,3 +1054,36 @@ html {
   .company-directory .panel-toolbar > .segmented { min-height:48px; padding:1px; border-radius:11px; align-items:stretch; }
   .company-directory .panel-toolbar > .segmented button { min-height:44px; border-radius:9px; }
 }
+
+/* Account forms use the approved mobile field rhythm; desktop dialogs stay unchanged. */
+@media (width < 900px) {
+  .account-dialog {
+    width:calc(100vw - 32px);
+    max-width:440px;
+    max-height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+    top:calc(50% + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2);
+    padding:20px;
+    gap:20px;
+    border-radius:16px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scroll-padding-block:20px;
+  }
+  .account-dialog [data-slot="dialog-header"] { min-width:0; padding-right:24px; gap:8px; }
+  .account-dialog [data-slot="dialog-title"] { gap:8px; padding-right:0; line-height:1.5; }
+  .account-dialog [data-slot="dialog-title"] > svg { flex:none; }
+  .account-dialog [data-slot="dialog-description"] { line-height:1.6; }
+  .account-dialog [data-slot="dialog-close"] { top:8px; right:8px; width:44px; height:44px; }
+  .account-dialog > .segmented { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; min-width:0; border-radius:11px; }
+  .account-dialog > .segmented button { min-width:0; min-height:44px; padding-inline:8px; white-space:normal; line-height:1.5; border-radius:9px; }
+  .account-dialog .form-stack { gap:18px; }
+  .account-dialog .form-stack label { gap:8px; font-size:13px; line-height:1.5; }
+  .account-dialog .form-stack input { height:48px; min-height:48px; padding:10px 12px; border-radius:11px; line-height:1.5; }
+  .account-dialog .form-stack input[readonly] { background:var(--secondary); color:var(--muted); }
+  .account-dialog .form-stack label > .inline-actions { align-items:center; min-width:0; }
+  .account-dialog .form-stack label > .inline-actions input { flex:1; width:0; min-width:0; }
+  .account-dialog .form-stack label > .inline-actions .icon-button { flex:none; width:44px; min-width:44px; height:48px; border-radius:11px; }
+  .account-dialog .field-hint { margin:0; line-height:1.7; overflow-wrap:anywhere; }
+  .account-dialog .form-stack > .inline-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .account-dialog .form-stack > .inline-actions button { min-height:48px; border-radius:11px; }
+}

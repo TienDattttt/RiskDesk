@@ -531,7 +531,7 @@ function AccountDialogContents({ user, onClose }: { user: User; onClose: () => v
     })
   }
 
-  return <DialogContent className="workspace-dialog">
+  return <DialogContent className="workspace-dialog account-dialog">
     <DialogHeader>
       <DialogTitle className="inline-actions"><UserCircle size={20} aria-hidden /> Tài khoản cá nhân</DialogTitle>
       <DialogDescription>{user.email} · {metricLabel(user.role)}</DialogDescription>
