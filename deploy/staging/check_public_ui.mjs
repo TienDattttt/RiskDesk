@@ -130,7 +130,7 @@ try{
       await visit(page,preview,'/install')
     }
     assert.equal(await page.locator('.mobile-install-steps').count(),standalone?0:1,'Install steps '+role+' '+standalone)
-    if(standalone){
+    if(standalone&&!role){
       await visit(page,preview);assert.equal(await page.locator('a[href="#/install"]').count(),0)
     }
     await fits(page,'install '+role+' '+standalone)

@@ -4,12 +4,13 @@ on:
     branches: [codex/mobile-pwa]
     paths:
       - deploy/staging/check_preview.mjs
+      - deploy/staging/check_public_ui.mjs
       - .github/workflows/check-pwa-preview.yml
 permissions:
   contents: read
 env:
-  PWA_PREVIEW_URL: https://riskdesk-m4mjzmc41-pth-aimy04s-projects.vercel.app
-  PWA_DEPLOY_COMMIT: d7057d28bc13485e572994b957531c131fbace9d
+  PWA_PREVIEW_URL: https://riskdesk-bb5qk2kkw-pth-aimy04s-projects.vercel.app
+  PWA_DEPLOY_COMMIT: 07080ea3126df90c12123c06b315952295462b06
 jobs:
   public-preview:
     if: github.ref == 'refs/heads/codex/mobile-pwa'
@@ -31,6 +32,7 @@ jobs:
   browser:
     needs: public-preview
     runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -41,13 +43,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
-      - name: Use bounded downloads from the Ubuntu mirror
-        run: |
-          sudo sed -i -E 's|http://[^ ]*archive.ubuntu.com/ubuntu/?|https://archive.ubuntu.com/ubuntu/|g' /etc/apt/sources.list.d/ubuntu.sources
-          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "2";\n' | sudo tee /etc/apt/apt.conf.d/80-riskdesk-preview >/dev/null
-      - run: npx playwright install --with-deps webkit
+      # The base image supplies OS libraries. Install the exact browser matching package-lock.
+      - run: npx playwright install webkit
         working-directory: frontend
-      - run: node deploy/staging/check_preview.mjs
+      - run: node deploy/staging/check_public_ui.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
