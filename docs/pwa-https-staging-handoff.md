@@ -82,3 +82,7 @@ Preview hiện tại: https://riskdesk-ilybq19vy-pth-aimy04s-projects.vercel.app
 ## Cập nhật căn chỉnh tài khoản PWA09/12
 
 Preview mới nhất: https://riskdesk-6ds7asdvn-pth-aimy04s-projects.vercel.app/ — [thay đổi và18 nhóm kiểm tra](pwa-account-ui-2026-12-09.md). Chỉ căn chỉnh hộp thoại tài khoản trên mobile; desktop sau đăng nhập giữ nguyên.
+
+## Chuẩn hóa UI/UX cho người dùng cuối09/12
+
+Preview mới nhất: https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app/ — [thay đổi,32 nhóm kiểm tra và giới hạn nghiệm thu](product-ui-readiness-2026-12-09.md). Giữ design system, chức năng, dữ liệu và phân quyền; không có thay đổi backend hoặc Production.
