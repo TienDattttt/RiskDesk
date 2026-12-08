@@ -84,7 +84,7 @@ async function dismissTestNotice(page){
 }
 async function visit(run,origin,path,loading=false){
   await run.page.goto(origin+'/#'+path,{waitUntil:'domcontentloaded'})
-  if(loading)await run.page.locator('.data-state.loading').first().waitFor()
+  if(loading)await run.page.locator('.data-state.loading:visible,.widget-placeholder:visible').first().waitFor()
   else{
     await run.page.locator('main h1').first().waitFor()
     await run.page.waitForFunction(()=>!document.querySelector('.data-state.loading,.widget-placeholder'),null,{timeout:20000})
@@ -147,10 +147,22 @@ try{
   for(const mode of ['empty','error','loading'])for(const mobile of [false,true]){
     const run=await make(after,{mode,mobile})
     for(const path of ['/','/analytics','/companies','/companies/AAA','/watchlists','/watchlists/1','/alerts','/screening','/compare?companies=AAA','/scoring','/bankruptcy','/reports']){
+      console.log('Checking state',mode,mobile?'mobile':'desktop',path)
       await visit(run,after,path,mode==='loading');await check(run,mode+' '+mobile+' '+path)
       if(mobile&&path==='/companies')await shot(run.page,'companies-'+mode+'-after')
     }
     results.push({kind:'states',mode,mobile,routes:12});await run.context.close()
+  }
+  for(const mode of ['empty','error','loading'])for(const mobile of [false,true]){
+    const run=await make(after,{role:'admin',mode,mobile})
+    await visit(run,after,'/admin',mode==='loading');await check(run,'admin '+mode+' models')
+    for(const tab of ['Tài khoản','Nhật ký']){
+      await run.page.getByRole('group',{name:'Phần quản trị',exact:true}).getByRole('button',{name:tab,exact:true}).click()
+      if(mode==='loading')await run.page.locator('.data-state.loading:visible').first().waitFor()
+      else await run.page.waitForFunction(()=>!document.querySelector('.data-state.loading'))
+      await check(run,'admin '+mode+' '+tab)
+    }
+    results.push({kind:'admin-states',mode,mobile,tabs:3});await run.context.close()
   }
   for(const [origin,label]of [[before,'before'],[after,'after']]){
     const error=await make(origin,{mode:'error'})
