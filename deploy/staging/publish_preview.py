@@ -1,0 +1,45 @@
+"""Make exactly the audited Preview URL public; never modify project-wide protection."""
+import json
+import os
+from pathlib import Path
+import urllib.parse
+import urllib.request
+
+HOST = 'riskdesk-7ybbeunza-pth-aimy04s-projects.vercel.app'
+API = 'https://idol-convicted-define-blogs.trycloudflare.com'
+assert HOST != 'riskdesk-drab.vercel.app'
+query = urllib.parse.urlencode({'teamId': os.environ['VERCEL_ORG_ID']})
+
+
+def vercel(path, body=None):
+    req = urllib.request.Request('https://api.vercel.com' + path + '?' + query,
+        headers={'Authorization': 'Bearer ' + os.environ['VERCEL_TOKEN'], 'Content-Type': 'application/json'},
+        data=None if body is None else json.dumps(body).encode(), method='GET' if body is None else 'PATCH')
+    with urllib.request.urlopen(req, timeout=30) as response:
+        return json.load(response)
+
+
+deployment = vercel('/v13/deployments/' + HOST)
+assert deployment['url'] == HOST
+assert deployment.get('target') in (None, 'preview'), 'Refuse a Production deployment'
+assert deployment['projectId'] == os.environ['VERCEL_PROJECT_ID']
+assert deployment['readyState'] == 'READY'
+vercel('/aliases/' + HOST + '/protection-bypass', {'override': {'scope': 'alias-protection-override', 'action': 'create'}})
+checks = []
+for path, mime in [('/', 'text/html'), ('/manifest.webmanifest', 'application/manifest+json'), ('/sw.js', 'javascript')]:
+    with urllib.request.urlopen('https://' + HOST + path, timeout=30) as response:
+        assert urllib.parse.urlsplit(response.url).hostname == HOST, 'Unexpected authentication redirect'
+        assert response.status == 200 and mime in response.headers['Content-Type']
+        data = response.read().decode()
+        if path == '/manifest.webmanifest':
+            manifest = json.loads(data)
+            assert manifest['display'] == 'standalone' and manifest['start_url'] == '/'
+            for icon in manifest['icons']:
+                with urllib.request.urlopen('https://' + HOST + '/' + icon['src'].lstrip('/'), timeout=30) as image:
+                    assert image.status == 200 and 'image/png' in image.headers['Content-Type']
+        if path == '/sw.js':
+            assert 'no-store' in response.headers.get('Cache-Control', '')
+        checks.append({'path': path, 'status': 200, 'mime': response.headers['Content-Type']})
+Path('pwa-preview-checks.json').write_text(json.dumps({'preview': 'https://' + HOST, 'api': API,
+    'public': True, 'checks': checks}, indent=2))
+print('Verified public Preview, standalone manifest, PNG icons, and service worker. Project-wide protection unchanged.')

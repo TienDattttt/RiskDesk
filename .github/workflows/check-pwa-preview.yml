@@ -1,0 +1,27 @@
+name: Publish audited PWA Preview
+on:
+  push:
+    branches: [codex/mobile-pwa]
+    paths:
+      - deploy/staging/publish_preview.py
+      - .github/workflows/check-pwa-preview.yml
+permissions:
+  contents: read
+jobs:
+  public-preview:
+    if: github.ref == 'refs/heads/codex/mobile-pwa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish and check only the audited Preview URL
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: python3 deploy/staging/publish_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwa-public-preview-checks
+          path: pwa-preview-checks.json
+          retention-days: 7
