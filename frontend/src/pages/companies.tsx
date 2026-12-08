@@ -16,6 +16,8 @@ import { count, percent, score } from '@/lib/format'
 import { exposureRate } from '@/lib/risk'
 import { useSession } from '@/lib/session'
 import { membershipsFor } from '@/lib/mobile-access'
+import { MobileCompanyRows } from '@/components/mobile-company-list'
+import { useIsMobile } from '@/hooks/use-mobile'
 import '@/styles/company.css'
 
 const base = '/api/v1/companies'
@@ -37,6 +39,7 @@ export default function Companies({ ticker }: { ticker?: string }) {
 }
 
 function CompanyDirectory() {
+  const mobile = useIsMobile()
   const { api } = useSession()
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
@@ -119,14 +122,14 @@ function CompanyDirectory() {
     })
   }
 
-  return <div className="page">
+  return <div className="page company-directory">
     <PageHeading
       title="Doanh nghiệp"
       description="Tra cứu báo cáo tài chính, điểm dự báo mới nhất, biến động YoY và xu hướng 5 năm của doanh nghiệp niêm yết HOSE/HNX."
       actions={<a className="text-link company-heading-link" href={'#/compare' + (compareTickers.length ? query({ companies: compareTickers.join(',') }) : '')}><ArrowsLeftRight size={17} /> So sánh doanh nghiệp</a>}
     />
     {kpiItems.length > 0 && <KpiStrip items={kpiItems} label={isPaginated ? `Tóm tắt tổng bộ lọc và ${pageScope}` : 'Tóm tắt danh mục khớp bộ lọc'} />}
-    <Panel title="Danh mục doanh nghiệp" className="table-panel">
+    <Panel title={mobile?"Kết quả tra cứu":"Danh mục doanh nghiệp"} action={mobile&&data?<span className="muted">{count(data.total)} doanh nghiệp</span>:undefined} className="table-panel">
       <div className="panel-toolbar">
         <label className="search-input">
           <MagnifyingGlass size={18} aria-hidden />
@@ -184,7 +187,7 @@ function CompanyDirectory() {
         </div>
       </div>}
       {result.loading || result.error ? <LoadState {...result} /> : <>
-        <DataTable
+        {mobile ? <MobileCompanyRows items={items} selected={compareTickers} onCompare={toggleCompare}/> : <DataTable
           items={items}
           rowKey={row => row.ticker}
           caption="Danh mục doanh nghiệp"
@@ -270,7 +273,7 @@ function CompanyDirectory() {
               },
             },
           ]}
-        />
+        />}
         {data && <Pagination page={data.page} pageSize={data.page_size} total={data.total} onPage={setPage} />}
       </>}
     </Panel>

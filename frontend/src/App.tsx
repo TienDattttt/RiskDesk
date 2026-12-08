@@ -19,7 +19,7 @@ import { metricLabel } from '@/lib/format'
 import { decodeSegment, getFiscalYear, useRoute } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
 import { routeAccess } from '@/lib/access-policy'
-import { GuestWorkspace, InstallPage, MobileNav } from '@/components/mobile-shell'
+import { GuestWorkspace, InstallPage, MobileMore, MobileNav } from '@/components/mobile-shell'
 import { PwaStatus } from '@/pwa/status'
 import '@/styles/mobile.css'
 
@@ -260,7 +260,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
   else if (path === '/scoring') content = <Scoring />
   else if (path === '/bankruptcy') content = <Bankruptcy />
   else if (path === '/install') content = <InstallPage />
-  else if (path === '/more') content = <div className="page"><PageHeading title="Thêm" /><div className="mobile-more-links">{sections.flatMap(section=>section.pages).filter(page=>!['/','/companies','/watchlists','/alerts'].includes(page.path)).map(page=><a key={page.path} href={'#'+page.path}>{page.label}<ArrowSquareOut size={16}/></a>)}<a href="#/install">Cài ứng dụng trên iPhone</a><Button variant="outline" onClick={()=>setShowAccount(true)}>Tài khoản và đổi mật khẩu</Button>{user.role==='admin'&&<a href="#/admin">Quản trị</a>}<Button variant="outline" disabled={logoutTask.busy} onClick={()=>void logoutTask.run(()=>logout())}><SignOut size={18}/>Đăng xuất</Button><Feedback {...logoutTask}/></div></div>
+  else if (path === '/more') content = <MobileMore user={user} onAccount={()=>setShowAccount(true)} busy={logoutTask.busy} onLogout={()=>void logoutTask.run(()=>logout())} feedback={<Feedback {...logoutTask}/>} />
   else if (path === '/admin') content = <Admin />
   else content = <div className="page"><PageHeading title="Không tìm thấy trang" /><a className="text-link" href="#/">Về tổng quan <ArrowSquareOut size={14} /></a></div>
 
@@ -269,6 +269,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
     <DeskSidebar path={path} connected={connected} user={user} onOpenAccount={() => setShowAccount(true)} />
     <SidebarInset className="workspace-shell">
       <header className="topbar">
+        <div className="mobile-workspace-brand mobile-only"><Brand /></div>
         <div className="topbar-start">
           <SidebarTrigger className="icon-button" />
           <Separator orientation="vertical" className="toolbar-divider" />
@@ -294,6 +295,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
           <Button variant="outline" className="top-search" type="button" aria-label="Tìm doanh nghiệp" aria-haspopup="dialog" onClick={() => setShowSearch(true)}>
             <MagnifyingGlass size={17} aria-hidden /><span>Tìm mã doanh nghiệp</span><kbd>Ctrl K</kbd>
           </Button>
+          <a className="mobile-header-link mobile-only" href="#/alerts" aria-label="Mở cảnh báo"><Bell size={22}/></a>
           {themeControl}
         </div>
       </header>

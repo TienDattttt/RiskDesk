@@ -1,12 +1,18 @@
 """Make exactly the audited Preview URL public; never modify project-wide protection."""
 import json
 import os
+import re
 import time
 from pathlib import Path
 import urllib.parse
 import urllib.request
 
-HOST = 'riskdesk-7ybbeunza-pth-aimy04s-projects.vercel.app'
+preview_url = os.environ.get('PWA_PREVIEW_URL', 'https://riskdesk-7ybbeunza-pth-aimy04s-projects.vercel.app')
+parsed = urllib.parse.urlsplit(preview_url)
+assert parsed.scheme == 'https' and not parsed.username and not parsed.password and not parsed.port
+assert parsed.path in ('', '/') and not parsed.query and not parsed.fragment
+HOST = parsed.hostname
+assert re.fullmatch(r'riskdesk-[a-z0-9]+-pth-aimy04s-projects\.vercel\.app', HOST or '')
 API = 'https://idol-convicted-define-blogs.trycloudflare.com'
 assert HOST != 'riskdesk-drab.vercel.app'
 query = urllib.parse.urlencode({'teamId': os.environ['VERCEL_ORG_ID']})
@@ -25,6 +31,9 @@ assert deployment['url'] == HOST
 assert deployment.get('target') in (None, 'preview'), 'Refuse a Production deployment'
 assert deployment['projectId'] == os.environ['VERCEL_PROJECT_ID']
 assert deployment['readyState'] == 'READY'
+if os.environ.get('PWA_DEPLOY_COMMIT'):
+    assert deployment.get('meta', {}).get('pwaBranch') == 'codex/mobile-pwa'
+    assert deployment.get('meta', {}).get('pwaCommit') == os.environ['PWA_DEPLOY_COMMIT']
 with urllib.request.urlopen('https://' + HOST + '/', timeout=30) as response:
     already_public = urllib.parse.urlsplit(response.url).hostname == HOST
 if not already_public:

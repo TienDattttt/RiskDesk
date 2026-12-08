@@ -1,5 +1,5 @@
 import {
-  ArrowRight, ChartBar, Eye, EyeSlash, Key, MagnifyingGlass, SignIn, SlidersHorizontal, UserCircle, UserPlus,
+  ArrowRight, ChartBar, Eye, EyeSlash, Key, ShieldCheck, MagnifyingGlass, SignIn, SlidersHorizontal, UserCircle, UserPlus,
 } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -146,10 +146,12 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
         </ul>
       </div>
       <section className="login-panel" aria-labelledby="login-title">
-        <div>
+        <div className="mobile-auth-heading">
+          <span className="mobile-auth-symbol mobile-only"><ShieldCheck size={25}/></span>
           <h1 id="login-title" tabIndex={-1} ref={heading}>{headingMeta[viewMode].title}</h1>
           <p>{headingMeta[viewMode].desc}</p>
         </div>
+        <div className="auth-form-surface">
         {activeNotice && <div className="login-notice" role="status">{activeNotice}</div>}
 
         {viewMode === 'activate' && (
@@ -208,6 +210,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
         <div className="login-connection connection" role="status">
           <i className={connected === undefined ? '' : connected ? 'up' : 'down'} aria-hidden />
           <span>{connected === undefined ? 'Đang kiểm tra kết nối' : connected ? 'Máy chủ sẵn sàng' : 'Máy chủ chưa sẵn sàng'}</span>
+        </div>
         </div>
       </section>
     </main>

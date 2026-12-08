@@ -3,7 +3,6 @@ on:
   push:
     branches: [codex/mobile-pwa]
     paths:
-      - deploy/staging/publish_preview.py
       - deploy/staging/check_preview.mjs
       - .github/workflows/check-pwa-preview.yml
 permissions:

@@ -28,6 +28,9 @@ import { useLoad } from '@/lib/async'
 import { count, downloadBlob, metricLabel, percent, points, score, signed } from '@/lib/format'
 import { exposureRate, riskLabels, toCsv } from '@/lib/risk'
 import { useSession } from '@/lib/session'
+import { MobileQuickActions, MobileRiskHero } from '@/components/mobile-shell'
+import { MobileNotableCompanies } from '@/components/mobile-company-list'
+import { useIsMobile } from '@/hooks/use-mobile'
 import '@/styles/market.css'
 
 const endpoint = '/api/v1/portfolio'
@@ -240,7 +243,8 @@ function Groups({ year }: { year: number | undefined }) {
 }
 
 export default function Dashboard() {
-  const { api } = useSession()
+  const { api, session } = useSession()
+  const mobile = useIsMobile()
   const [requestedYear, setYear] = useState<number>()
   const [period, setPeriod] = useState<'5' | '10'>('5')
   const [trendView, setTrendView] = useState<'rate' | 'bands'>('rate')
@@ -355,8 +359,8 @@ export default function Dashboard() {
 
   return <div className="page dashboard">
     <PageHeading
-      title="Tổng quan doanh nghiệp"
-      description="Dữ liệu tài chính và dự báo rủi ro kiệt quệ của doanh nghiệp niêm yết trên HOSE và HNX."
+      title={mobile ? "Góc nhìn rủi ro" : "Tổng quan doanh nghiệp"}
+      description={mobile ? `Chào ${session?.user.full_name ?? "bạn"}, cùng xem bức tranh doanh nghiệp.` : "Dữ liệu tài chính và dự báo rủi ro kiệt quệ của doanh nghiệp niêm yết trên HOSE và HNX."}
       actions={
         <>
           <YearControl years={years} year={year} onChange={setYear} />
@@ -366,6 +370,7 @@ export default function Dashboard() {
         </>
       }
     />
+    <MobileRiskHero year={year} alerts={alertsTotal} loading={unresolvedAlerts.loading} failed={!!unresolvedAlerts.error}/>
     <div className="dashboard-research inline-actions wrap">
       <a className="text-link" href={'#/screening' + query({ year })}><SlidersHorizontal size={17} /> Sàng lọc doanh nghiệp</a>
       <a className="text-link" href={'#/compare' + query({ year })}><ArrowsLeftRight size={17} /> So sánh doanh nghiệp</a>
@@ -378,6 +383,8 @@ export default function Dashboard() {
 
     <KpiStrip items={kpiItems} label="Chỉ số rủi ro và giám sát chính" />
 
+    <MobileQuickActions/>
+    {mobile && <MobileNotableCompanies/>}
     <div className="dashboard-grid">
       <Panel
         title="Xu hướng rủi ro"

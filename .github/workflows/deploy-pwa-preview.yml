@@ -51,9 +51,16 @@ jobs:
           npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
           npx --yes vercel@latest build --token="$VERCEL_TOKEN"
       - name: Deploy Preview only
+        id: deployment
         run: |
-          npx --yes vercel@latest deploy --prebuilt --token="$VERCEL_TOKEN" > pwa-preview-url.txt
+          npx --yes vercel@latest deploy --prebuilt --meta pwaBranch=codex/mobile-pwa --meta pwaCommit="$GITHUB_SHA" --token="$VERCEL_TOKEN" > pwa-preview-url.txt
+          echo "url=$(cat pwa-preview-url.txt)" >> "$GITHUB_OUTPUT"
           cat pwa-preview-url.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish only this Preview URL
+        env:
+          PWA_PREVIEW_URL: ${{ steps.deployment.outputs.url }}
+          PWA_DEPLOY_COMMIT: ${{ github.sha }}
+        run: python3 deploy/staging/publish_preview.py
       - uses: actions/upload-artifact@v4
         with:
           name: pwa-preview-url

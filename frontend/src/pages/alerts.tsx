@@ -1,5 +1,5 @@
 import { ArrowSquareOut, Check, EnvelopeOpen, ListMagnifyingGlass, Plus, Trash, UserPlus } from '@phosphor-icons/react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ScoreGaugeTrack } from '@/components/charts'
 import { ActionButton, CompanyLink, DataTable, Feedback, KpiStrip, LoadState, PageHeading, Panel, Pagination, Segmented, SelectField, State } from '@/components/common'
 import {
@@ -20,6 +20,7 @@ import { count, date, deltaScore, metricLabel, number as formatNumber, score } f
 import { parseStrictViNumber } from '@/lib/number-input'
 import { riskLabels, type RiskLevel } from '@/lib/risk'
 import { useSession } from '@/lib/session'
+import { useRoute } from '@/lib/navigation'
 import '@/styles/ops.css'
 
 const base = '/api/v1/alerts'
@@ -44,6 +45,7 @@ export default function Alerts() {
 }
 
 function Inbox() {
+  const route = useRoute()
   const { api, session } = useSession()
   const canWrite = Boolean(session)
   const rulesRef = useRef<HTMLDivElement>(null)
@@ -89,6 +91,10 @@ function Inbox() {
   const watchlistNames = new Map(watchlistList.map(item => [item.id, item.name]))
   const sumData = summary.data
   const showRulesPanel = canWrite || (rules.data?.length ?? 0) > 0
+  const requestedPanel = route.params.get('view')
+  useEffect(() => {
+    if (requestedPanel === 'rules' && showRulesPanel && !rules.loading) rulesRef.current?.scrollIntoView({block:'start'})
+  }, [requestedPanel, showRulesPanel, rules.loading])
 
   function changeAlert(row: Schema<'AlertResponse'>, action: 'read' | 'ack') {
     setBanner('')
