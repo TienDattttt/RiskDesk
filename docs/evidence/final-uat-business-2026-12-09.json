@@ -1,0 +1,47 @@
+{
+  "status": 0,
+  "stats": {
+    "expected": 5,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "admin invites, deactivates, reactivates, reissues invite, and user activates account",
+      "status": "expected",
+      "errors": []
+    },
+    {
+      "title": "analyst scoring rejects ambiguous dots, keeps watchlist GET read-only until ack-view, and verifies reports",
+      "status": "expected",
+      "errors": []
+    },
+    {
+      "title": "US bankruptcy workbench enforces US bounds, runs single & CSV batch with Altman Z 1968, and exports PDF",
+      "status": "expected",
+      "errors": []
+    },
+    {
+      "title": "business logic remediation audit: invite onboarding, personal isolation, forgot/reset, account dialog, and market/analytics fixes",
+      "status": "expected",
+      "errors": []
+    },
+    {
+      "title": "real login opens the populated Dashboard and FPT Company Profile",
+      "status": "expected",
+      "errors": []
+    }
+  ],
+  "paced": true,
+  "gapSeconds": 65,
+  "environment": "isolated staging",
+  "mockResponses": false,
+  "date_local": "2026-12-09",
+  "source": "7d8f3aaf788c610532181f32f40051d366f5697c",
+  "preview": "https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app",
+  "cleanup": {
+    "accounts": 4,
+    "active": 0
+  }
+}

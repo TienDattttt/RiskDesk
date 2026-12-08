@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "preview": "https://riskdesk-mmpog6qzs-pth-aimy04s-projects.vercel.app",
+  "baseline": "https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app",
+  "source": "63015f998f256ec4f118b2d1ed7557f1ac9175c2",
+  "workerIdentical": true,
+  "workerSha256": "5fc9a497ae912eaa6933d2bc6abad19b60897f42d98ab4a1265e3fc947e937fa",
+  "manifestStandalone": true,
+  "icons": 3,
+  "ready": true,
+  "canonicalMailPreview": "https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app"
+}

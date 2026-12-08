@@ -26,9 +26,11 @@ Không tự chạy `release-init`, reset/reseed database hoặc downgrade schema
 ## Rollback
 
 - Dừng phát hành nếu có truy cập chéo dữ liệu/vượt quyền, sai mô hình/kết quả, lỗi đăng nhập diện rộng, lỗi nghiệp vụ trọng yếu hoặc vượt tài nguyên máy chủ. Mốc độ trễ/tỷ lệ lỗi cụ thể cần chủ dự án chốt theo tải thực tế; chưa có bằng chứng kiểm tải nhiều người.
-- Frontend: chuyển lại deployment đã lưu; backend: chuyển lại image và cấu hình trước phát hành, sau đó chạy readiness và smoke nghiệp vụ. Không dùng tag di động `latest` làm điểm khôi phục.
+- Frontend: chuyển lại deployment đã lưu trước, rồi chuyển backend về image/cấu hình trước phát hành; sau đó chạy readiness và smoke nghiệp vụ. Thứ tự này tránh frontend mới gọi endpoint công khai chưa có ở backend cũ. Không dùng tag di động `latest` làm điểm khôi phục.
 - Quyền mới cho viewer nằm ở backend, nên rollback backend sẽ khôi phục chính sách cũ; UI đi cùng phải phù hợp. Giữ nguyên mã role giúp không phải đổi ngược dữ liệu tài khoản.
 - PWA đã cài có thể vẫn dùng tài nguyên phiên bản trước trong một khoảng thời gian. Cần backend tương thích ngược và xác minh cập nhật worker; không coi đổi deployment là đã đổi mọi thiết bị ngay lập tức.
+- Nếu quay về frontend legacy chưa có PWA, cần chuẩn bị artifact rollback có xử lý worker đã cài tại cùng origin: phục vụ worker thu hồi có kiểm soát, chỉ dọn cache `riskdesk-shell-*`, rồi xác minh app mở lại bản rollback. Chỉ trả `/sw.js` về 404 không bảo đảm worker cũ ngừng hoạt động. Phương án này phải được diễn tập trên Staging trước; chưa thực hiện hoặc triển khai worker thu hồi trong đợt UAT này.
+- PWA cài từ Preview vẫn thuộc địa chỉ thử nghiệm. Khi phát hành, người nghiệm thu cần mở link Production và cài từ địa chỉ đó; không tự chuyển tài khoản/dữ liệu Staging vào Production hoặc coi icon Preview là app Production đã cập nhật.
 - Nếu có ghi dữ liệu sau triển khai, không khôi phục đè database cũ một cách tự động. Ưu tiên rollback ứng dụng tương thích schema; sự cố dữ liệu cần cô lập ghi, đối soát phần phát sinh và phê duyệt phương án khôi phục riêng để tránh mất dữ liệu mới.
 - Lưu thời điểm, người thực hiện, image/commit/schema trước và sau, kết quả kiểm tra và quyết định mở lại. Chưa đo RTO/RPO; chỉ chốt sau diễn tập khôi phục.
 
@@ -44,3 +46,5 @@ Không tự chạy `release-init`, reset/reseed database hoặc downgrade schema
 8. Cập nhật từ phiên bản đã cài trước, chọn Để sau/Cập nhật, xác nhận cảnh báo nội dung chưa lưu. Thử email thật sau khi nguồn gửi được duyệt.
 
 WebKit giả lập và unit test không thay thế các bước trên. Không tuyên bố hỗ trợ mọi iOS hoặc độ dài/pixel cố định trên mọi iPhone.
+
+Để nghiệm thu bước cập nhật trên iPhone trước Production, cần một địa chỉ Staging ổn định trỏ lần lượt tới hai build được kiểm soát. Chuyển sang một URL Preview khác là đổi origin, không phải cập nhật app đã cài. Hiện đã diễn tập worker/UI thật trên bản sao cục bộ bằng Chromium; chưa triển khai phép thử hai phiên bản tại cùng địa chỉ HTTPS trên iPhone.

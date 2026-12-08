@@ -86,3 +86,11 @@ Preview mới nhất: https://riskdesk-6ds7asdvn-pth-aimy04s-projects.vercel.app
 ## Chuẩn hóa UI/UX cho người dùng cuối09/12
 
 Preview mới nhất: https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app/ — [thay đổi,32 nhóm kiểm tra và giới hạn nghiệm thu](product-ui-readiness-2026-12-09.md). Giữ design system, chức năng, dữ liệu và phân quyền; không có thay đổi backend hoặc Production.
+
+## Final UAT & Release Readiness09/12
+
+Preview bàn giao đã kiểm tra: https://riskdesk-mmpog6qzs-pth-aimy04s-projects.vercel.app/ . Mã sản phẩm giữ nguyên bản đóng băng; link `6fcpagwz7` đã cài vẫn hoạt động, là địa chỉ E2E nghiệp vụ và link email Staging hiện tại.
+
+[Báo cáo UAT và bằng chứng](final-uat-readiness-2026-12-09.md): 119 kiểm tra API + 6 tệp báo cáo, 5 kịch bản nghiệp vụ thật, WebKit/Chromium ba nhóm quyền; [CI cuối đạt](https://github.com/TienDattttt/RiskDesk/actions/runs/48178092377) tại `df31c21`: 63 frontend, 429 backend, 12 nghiên cứu, 5 browser E2E, không skip/flaky.
+
+**NO-GO Production**: còn email thật, nghiệm thu iPhone, diễn tập cập nhật/rollback tại cùng địa chỉ Staging và điều kiện vận hành trước phát hành. [Phương án email miễn phí chờ duyệt](staging-email-approval-2026-12-09.md); [checklist iPhone và kế hoạch phát hành/khôi phục](production-release-plan-2026-12-09.md). Không merge main, deploy Production, thay SQL Server Production hoặc dùng SMTP Production trong đợt này.

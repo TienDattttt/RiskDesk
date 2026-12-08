@@ -1,0 +1,17 @@
+{
+  "date_local": "2026-12-09",
+  "workflow_run": 48178092377,
+  "url": "https://github.com/TienDattttt/RiskDesk/actions/runs/48178092377",
+  "source": "df31c21bb5a3786b4757a530a85c9260c11e85d5",
+  "conclusion": "success",
+  "frontend_tests": 63,
+  "frontend_build": true,
+  "pwa_static_resources": 57,
+  "backend_tests": 429,
+  "research_tests": 12,
+  "browser_e2e": 5,
+  "skipped": 0,
+  "failed": 0,
+  "flaky": 0,
+  "sql": "disposable SQL2022; Production SQL unchanged"
+}
