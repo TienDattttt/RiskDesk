@@ -5,6 +5,7 @@ Chỉ được áp dụng sau phê duyệt riêng. Không merge main, triển kh
 ## Điều kiện mở phát hành
 
 - Khóa phiên bản frontend, backend và checksum artifact hai mô hình; lưu image/tag cũ và cấu hình cũ trong kho bảo mật.
+- Riêng image SQL đang chạy: chuẩn bị bản lưu image hoặc nguồn khôi phục đã xác minh sau khi được phép. Registry đã không còn manifest cũ của môi trường test, nên chỉ ghi lại tag/digest không đủ bảo đảm khôi phục máy mới. Không thay image hoặc nâng cấp SQL Server Production trong đợt phát hành ứng dụng này.
 - CI đầy đủ đạt, không bỏ qua test; hoàn thành UAT API/database thật và kiểm tra quyền sở hữu dữ liệu. Hoàn thành nghiệm thu iPhone thật và email thật hoặc chủ dự án chấp nhận rõ giới hạn email.
 - Xác nhận domain/API HTTPS vận hành ổn định, CORS đúng origin, giới hạn tài nguyên, cảnh báo vận hành và người chịu trách nhiệm rollback. Tunnel miễn phí tạm thời hiện tại chỉ phục vụ thử nghiệm.
 - Kiểm tra tương thích đồng thời frontend cũ/mới với backend mới; đặc biệt quyền viewer cũ, phiên đăng nhập, liên kết đặt lại mật khẩu và báo cáo.

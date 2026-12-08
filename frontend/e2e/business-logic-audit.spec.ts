@@ -1,3 +1,5 @@
+import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
+import { stagingAccountToken, stagingResetToken } from './staging-mail'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import type { Schema } from '../src/lib/api'
@@ -5,6 +7,7 @@ import type { Schema } from '../src/lib/api'
 const auth = '/api/v1/auth'
 
 async function signIn(page: Page, email: string, password: string, expectedStatus = 200) {
+  await openSignIn(page)
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   const [response] = await Promise.all([
@@ -36,6 +39,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
   page.on('console', message => {
     if (message.type() === 'error') {
       const text = message.text()
+      if (isPreviewToolbarCspMessage(text)) return
       if (allowOneExpected401 && text.includes('status of 401')) {
         allowOneExpected401 = false
         return
@@ -66,7 +70,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     expect(adminCreateResp.status()).toBe(201)
     const adminProvisioned = await adminCreateResp.json() as Schema<'UserProvisioned'>
     const adminActivateResp = await request.post(`${auth}/activate-invite`, {
-      data: { token: adminProvisioned.invite_token, new_password: auditAdminPassword },
+      data: { token: process.env.RISKDESK_STAGING_SSH_KEY ? stagingAccountToken(auditAdminEmail, 'invite') : adminProvisioned.invite_token, new_password: auditAdminPassword },
     })
     expect(adminActivateResp.status()).toBe(200)
     await expect(page.getByRole('heading', { name: 'Quản trị' })).toBeVisible()
@@ -82,7 +86,9 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     const inviteDialog = page.getByRole('dialog', { name: 'Liên kết kích hoạt tài khoản' })
     await expect(inviteDialog).toBeVisible()
-    const inviteUrl = await inviteDialog.getByLabel('Liên kết dùng một lần', { exact: true }).inputValue()
+    const inviteUrl = process.env.RISKDESK_STAGING_SSH_KEY
+      ? new URL(page.url()).origin + '/#/activate?token=' + stagingAccountToken(analystEmail, 'invite')
+      : await inviteDialog.getByLabel('Liên kết dùng một lần', { exact: true }).inputValue()
     expect(inviteUrl).toContain('#/activate?token=')
     await inviteDialog.getByRole('button', { name: 'Đóng', exact: true }).first().click()
 
@@ -90,7 +96,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
     ])
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
 
     await page.goto('/' + new URL(inviteUrl).hash)
     await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản RiskDesk' })).toBeVisible()
@@ -133,7 +139,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
     ])
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
     expect(new URL(page.url()).hash).toBe('#/')
 
     const draftKeysAfterLogout = await page.evaluate(() =>
@@ -145,7 +151,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp' })).toBeVisible()
 
     await page.goto('/#/watchlists')
-    await expect(page.getByText('Chưa có danh sách theo dõi.', { exact: true })).toBeVisible()
+    await expect(page.getByText('Chưa có danh sách theo dõi. Chọn Tạo danh sách để bắt đầu.', { exact: true })).toBeVisible()
     await expect(page.getByText(analystListName, { exact: true })).toHaveCount(0)
 
     await page.goto('/#/scoring')
@@ -155,7 +161,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     // (e) Dashboard "Thoát vùng Cao" drill-down, /analytics ExchangeHeatmap keeps HOSE + HNX visible, Company Profile EBIT vs Interest positive scale, Compare Decree 155 "Ngoài phạm vi" for VCB.
     await page.goto('/#/')
-    const improvedCard = page.locator('a.kpi-strip-card', { hasText: 'Thoát vùng Cao' })
+    const improvedCard = page.locator('a.kpi-strip-card[href*="transition=improved_from_high"]')
     await expect(improvedCard).toBeVisible()
     await expect(improvedCard).not.toContainText('…')
     expect(await improvedCard.getAttribute('href')).toContain('transition=improved_from_high')
@@ -215,8 +221,9 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
     ])
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
 
+    await page.goto('/#/login')
     await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Quên mật khẩu' })).toBeVisible()
     await page.getByLabel('Email tài khoản', { exact: true }).fill(analystEmail)
@@ -226,11 +233,16 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     ])
     expect(forgotResp.status()).toBe(200)
     const forgotJson = await forgotResp.json() as Schema<'ForgotPasswordResponse'>
-    expect(forgotJson.debug_reset_token).toBeTruthy()
-
-    const resetLink = page.getByRole('link', { name: 'Mở liên kết đặt lại mật khẩu', exact: true })
-    await expect(resetLink).toBeVisible()
-    await resetLink.click()
+    if (process.env.RISKDESK_STAGING_SSH_KEY) {
+      expect(forgotJson.debug_reset_token).toBeFalsy()
+      const token = stagingResetToken(analystEmail)
+      await page.goto('/#/reset-password?token=' + encodeURIComponent(token))
+    } else {
+      expect(forgotJson.debug_reset_token).toBeTruthy()
+      const resetLink = page.getByRole('link', { name: 'Mở liên kết đặt lại mật khẩu', exact: true })
+      await expect(resetLink).toBeVisible()
+      await resetLink.click()
+    }
     await expect(page.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeVisible()
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword2)
     await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(analystPassword2)
@@ -284,7 +296,8 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
       accountDialog.locator('form').getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click(),
     ])
     expect(goodChangeResp.status()).toBe(204)
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
+    await page.goto('/#/login')
     await expect(page.getByText('Đã đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.')).toBeVisible()
 
     const reloginSession = await signIn(page, analystEmail, analystPassword3, 200)

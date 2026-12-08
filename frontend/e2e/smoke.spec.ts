@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { isPreviewToolbarCspMessage } from './auth-navigation'
 import type { Schema } from '../src/lib/api'
 
 // Detect broken authentication, an empty dashboard, a missing FPT profile,
@@ -12,7 +13,7 @@ test('real login opens the populated Dashboard and FPT Company Profile', async (
   const browserErrors: string[] = []
   const serverErrors: string[] = []
   page.on('console', message => {
-    if (message.type() === 'error') browserErrors.push(message.text())
+    if (message.type() === 'error' && !isPreviewToolbarCspMessage(message.text())) browserErrors.push(message.text())
   })
   page.on('pageerror', error => browserErrors.push(error.message))
   page.on('response', response => {
@@ -22,7 +23,7 @@ test('real login opens the populated Dashboard and FPT Company Profile', async (
   })
 
   try {
-    await page.goto('/')
+    await page.goto('/#/login')
     await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
     await page.getByLabel('Email', { exact: true }).fill(email!)
     await page.getByLabel('Mật khẩu', { exact: true }).fill(password!)

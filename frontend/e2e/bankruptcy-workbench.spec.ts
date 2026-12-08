@@ -1,9 +1,11 @@
+import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
 import { expect, test, type Page } from '@playwright/test'
 import type { Schema } from '../src/lib/api'
 
 const auth = '/api/v1/auth'
 
 async function signIn(page: Page, email: string, password: string) {
+  await openSignIn(page)
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   const [response] = await Promise.all([
@@ -40,7 +42,7 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
   const browserErrors: string[] = []
   const serverErrors: string[] = []
   page.on('console', message => {
-    if (message.type() === 'error') browserErrors.push(message.text())
+    if (message.type() === 'error' && !isPreviewToolbarCspMessage(message.text())) browserErrors.push(message.text())
   })
   page.on('pageerror', error => browserErrors.push(error.message))
   page.on('response', response => {
@@ -60,11 +62,12 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
 
     // Market locked to US GAAP with redirect link to #/scoring; no Vietnam experimental option.
     await expect(page.getByText(/Việt Nam · thử nghiệm/)).toHaveCount(0)
-    await expect(page.locator('.bk-research-banner')).toContainText('Hoa Kỳ (NYSE/NASDAQ · US GAAP · dataset_native)')
+    await expect(page.locator('.page-heading')).toContainText('US GAAP')
+    await expect(page.locator('.bk-research-banner')).toContainText('chưa hiệu chuẩn xác suất phá sản')
     await expect(page.locator('.bk-research-banner a[href="#/scoring"]')).toBeVisible()
 
     // Honest evaluation disclosure shows unseen_companies side by side with full test.
-    await expect(page.getByRole('heading', { name: /unseen_companies/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /toàn bộ mẫu và doanh nghiệp chưa xuất hiện khi huấn luyện/ })).toBeVisible()
 
     // 1. Negative X10 is blocked by client validation before submitting.
     await page.getByRole('button', { name: 'Điền mẫu', exact: true }).click()
@@ -93,13 +96,13 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
 
     // 3. CSV batch (2 valid + 1 invalid row preview & submission).
     await page.getByRole('tab', { name: /Nhập CSV hàng loạt/ }).click()
-    await page.locator('input[type="file"][aria-label="Tệp CSV hồ sơ phá sản US"]').setInputFiles({
+    await page.locator('input[type="file"][aria-label="Tệp CSV hồ sơ phá sản Hoa Kỳ"]').setInputFiles({
       name: 'us-batch.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(buildSampleBatchCsv(), 'utf8'),
     })
     await expect(page.getByText('Đã đọc 3 hồ sơ từ CSV')).toBeVisible()
-    await expect(page.getByText('Chỉ tiêu X10 không được âm.')).toBeVisible()
+    await expect(page.getByText('Tổng tài sản không được âm.')).toBeVisible()
     const [batchResp] = await Promise.all([
       page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === '/api/v1/bankruptcy/predict/batch'),
       page.getByRole('button', { name: /Chạy chấm điểm lô/ }).click(),

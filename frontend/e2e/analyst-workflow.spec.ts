@@ -1,3 +1,4 @@
+import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import type { Schema } from '../src/lib/api'
@@ -5,6 +6,7 @@ import type { Schema } from '../src/lib/api'
 const auth = '/api/v1/auth'
 
 async function signIn(page: Page, email: string, password: string) {
+  await openSignIn(page)
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   const [response] = await Promise.all([
@@ -44,7 +46,7 @@ test('analyst scoring rejects ambiguous dots, keeps watchlist GET read-only unti
   const browserErrors: string[] = []
   const serverErrors: string[] = []
   page.on('console', message => {
-    if (message.type() === 'error') browserErrors.push(message.text())
+    if (message.type() === 'error' && !isPreviewToolbarCspMessage(message.text())) browserErrors.push(message.text())
   })
   page.on('pageerror', error => browserErrors.push(error.message))
   page.on('response', response => {
