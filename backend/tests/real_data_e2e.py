@@ -456,7 +456,9 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
                                   path=f"{detail_path}/items", json={"ticker": symbol})
     item_route = f"{detail}/items/{items[ticker]['company_id']}"
     item_path = f"{detail_path}/items/{{company_id}}"
-    http.call("PATCH", item_route, token=analyst, status=422, json={"assigned_to": ids["viewer"]})
+    # Historical viewer accounts are members under the PWA policy.
+    assert http.json("PATCH", item_route, token=analyst, json={"assigned_to": ids["viewer"]})["assigned_to"] == ids["viewer"]
+    http.call("PATCH", item_route, token=analyst, status=422, json={"assigned_to": 2_147_483_647})
     assert http.json("PATCH", item_route, token=analyst, path=item_path, json={
         "status": "under_review", "note": "Đã đối chiếu", "assigned_to": ids["admin"],
     })["assigned_to"] == ids["admin"]
@@ -543,7 +545,10 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     assert any(item["new_alerts"] for item in second["items"])
     assert http.json("GET", alerts, token=viewer)["total"] == 0
     alert_id = next(alert["id"] for alert in inbox["items"] if alert["rule_id"] == rid)
-    http.call("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, status=422, json={"assigned_to": ids["viewer"]})
+    assert http.json("PATCH", f"{alerts}/{alert_id}/assign", token=analyst,
+                     json={"assigned_to": ids["viewer"]})["assigned_to"] == ids["viewer"]
+    http.call("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, status=422,
+              json={"assigned_to": 2_147_483_647})
     assert http.json("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, path=f"{alerts}/{{id}}/assign",
                      json={"assigned_to": ids["admin"]})["assigned_to"] == ids["admin"]
     assert http.json("GET", alerts, token=admin, params={"is_read": "false", "severity": "warning"})["total"] == 1
