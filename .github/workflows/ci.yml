@@ -8,6 +8,13 @@ permissions:
   contents: read
 
 jobs:
+  staging-mail:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Test Staging mail delivery and secret policies
+        run: python3 -m unittest discover -s deploy/staging -p 'test_*.py' -v
+
   frontend:
     runs-on: ubuntu-24.04
     defaults:

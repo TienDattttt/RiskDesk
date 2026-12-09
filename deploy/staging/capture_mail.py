@@ -5,14 +5,17 @@ import os
 from pathlib import Path
 import smtpd
 from datetime import datetime, timezone
-from gmail_uat import Gateway
+from gmail_uat import create_gateway
 
 ROOT = Path(os.environ.get('MAIL_CAPTURE_ROOT', '/app/storage/mail'))
-GATEWAY = Gateway(root=ROOT)
+GATEWAY = create_gateway(ROOT)
 
 
 class Capture(smtpd.SMTPServer):
     def process_message(self, peer, mailfrom, rcpttos, data, **kwargs):
+        # Real member OTPs are delivered without retaining plaintext copies.
+        if hasattr(GATEWAY, 'should_capture') and not GATEWAY.should_capture(rcpttos, data):
+            return GATEWAY.forward(rcpttos, data)
         files = [path for path in ROOT.glob('*.json') if not path.name.startswith('.')]
         if len(files) >= 100:
             return '452 Staging mailbox is full'

@@ -160,23 +160,36 @@ class Gateway:
                 if value['attempts'] == BUDGET:
                     value['active'] = False
                 self._write(value)
-            for name in ('From', 'Sender', 'Return-Path', 'Reply-To', 'To', 'Cc', 'Bcc'):
-                if name in message:
-                    del message[name]
-            message['From'] = 'RiskDesk <' + SENDER + '>'
-            message['To'] = config['recipient']
-            with smtplib.SMTP('smtp.gmail.com', 587, timeout=20) as client:
-                client.ehlo()
-                client.starttls(context=ssl.create_default_context())
-                client.ehlo()
-                client.login(SENDER, config['password'])
-                refused = client.sendmail(SENDER, recipients, message.as_bytes())
-                if refused:
-                    return '451 Supervised staging delivery failed'
+            self._deliver(config, recipients, message)
             return None
         except Exception:
             # Never expose SMTP errors, credentials, addresses, or message contents.
             return '451 Supervised staging delivery failed'
+
+
+    def _deliver(self, config, recipients, message):
+        for name in ('From', 'Sender', 'Return-Path', 'Reply-To', 'To', 'Cc', 'Bcc'):
+            if name in message:
+                del message[name]
+        message['From'] = 'RiskDesk <' + SENDER + '>'
+        message['To'] = recipients[0]
+        with smtplib.SMTP('smtp.gmail.com', 587, timeout=20) as client:
+            client.ehlo()
+            client.starttls(context=ssl.create_default_context())
+            client.ehlo()
+            client.login(SENDER, config['password'])
+            if client.sendmail(SENDER, recipients, message.as_bytes()):
+                raise PolicyError('Delivery refused')
+
+
+def create_gateway(root=ROOT):
+    mode = os.environ.get('STAGING_MAIL_MODE', 'capture')
+    if mode == 'members_otp':
+        from member_mail import MemberGateway
+        return MemberGateway(root)
+    if mode != 'capture':
+        raise PolicyError('Unknown staging mail mode')
+    return Gateway(root)
 
 
 def main():
@@ -184,8 +197,8 @@ def main():
     parser.add_argument('command', choices=('enable', 'status', 'disable'))
     parser.add_argument('--new-session', action='store_true')
     args = parser.parse_args()
-    gateway = Gateway()
     try:
+        gateway = create_gateway()
         if args.command == 'enable':
             gateway.enable(new_session=args.new_session)
         elif args.command == 'disable':

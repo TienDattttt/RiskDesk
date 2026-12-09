@@ -36,10 +36,10 @@ services:
     cpus: 0.1
     restart: unless-stopped
   smtp:
-    image: ${STAGING_IMAGE}
+    image: ${STAGING_SMTP_IMAGE:-${STAGING_IMAGE}}
     command: [python, /app/staging/capture_mail.py]
     networks: [staging]
-    environment: {ENV: staging}
+    environment: {ENV: staging, STAGING_MAIL_MODE: '${STAGING_MAIL_MODE:-capture}'}
     volumes:
       - mail-data:/app/storage/mail
       - type: bind
