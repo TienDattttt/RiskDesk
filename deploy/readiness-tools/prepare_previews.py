@@ -1,7 +1,7 @@
 """Prepare two Preview artifacts from frozen release; no alias/protection/settings changes."""
 import hashlib,json,os,re,shutil,subprocess,urllib.parse,urllib.request
 from pathlib import Path
-SHA='f95bbed4d66af5f4ac43b67027d869a3e2ab8355'
+SHA='d2dcee31b1b5f0c12ab45d072059838fca44353a'
 STAGE='https://idol-convicted-define-blogs.trycloudflare.com'
 OFFICIAL='riskdesk-drab.vercel.app'
 RELEASE=Path('release').resolve()
@@ -29,7 +29,7 @@ for label in ('A','B'):
     shutil.copy2(RELEASE/'.vercel/project.json',directory/'.vercel/project.json')
     (directory/'frontend').mkdir()
     target=directory/'.vercel/output/static'
-    marker='iphone-f95bbed-'+label.lower()
+    marker='iphone-'+SHA[:7]+'-'+label.lower()
     worker=re.sub(r"const CACHE = CACHE_PREFIX \+ '[^']+'", "const CACHE = CACHE_PREFIX + '"+marker+"'",original_worker)
     (target/'sw.js').write_text(worker)
     index=(target/'index.html').read_text();(target/'index.html').write_text(index+'\n<!-- Isolated iPhone UAT artifact '+label+'; application source '+SHA+' -->\n')
