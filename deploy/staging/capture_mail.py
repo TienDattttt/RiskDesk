@@ -1,23 +1,30 @@
-"""Private staging SMTP sink. Never forwards mail or exposes reset tokens over HTTP."""
+"""Private staging SMTP sink with manually supervised Gmail UAT."""
 import asyncore
 import json
+import os
 from pathlib import Path
 import smtpd
 from datetime import datetime, timezone
+from gmail_uat import Gateway
 
 ROOT = Path('/app/storage/mail')
+GATEWAY = Gateway()
 
 
 class Capture(smtpd.SMTPServer):
     def process_message(self, peer, mailfrom, rcpttos, data, **kwargs):
-        files = sorted(ROOT.glob('*.json'))
+        files = [path for path in ROOT.glob('*.json') if not path.name.startswith('.')]
         if len(files) >= 100:
             return '452 Staging mailbox is full'
         stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')
         path = ROOT / (stamp + '.json')
-        path.write_text(json.dumps({'sender': mailfrom, 'recipients': rcpttos, 'message': data.decode('utf-8', errors='replace')}), encoding='utf-8')
-        path.chmod(0o600)
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+            json.dump({'sender': mailfrom, 'recipients': rcpttos, 'message': data.decode('utf-8', errors='replace')}, handle)
+        return GATEWAY.forward(rcpttos, data)
 
 
-Capture(('0.0.0.0', 1025), None, data_size_limit=2_000_000, decode_data=False)
-asyncore.loop()
+if __name__ == '__main__':
+    GATEWAY.boot()
+    Capture(('0.0.0.0', 1025), None, data_size_limit=2_000_000, decode_data=False)
+    asyncore.loop()

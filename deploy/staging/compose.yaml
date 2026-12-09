@@ -39,7 +39,14 @@ services:
     image: ${STAGING_IMAGE}
     command: [python, /app/staging/capture_mail.py]
     networks: [staging]
-    volumes: [mail-data:/app/storage/mail]
+    environment: {ENV: staging}
+    volumes:
+      - mail-data:/app/storage/mail
+      - type: bind
+        source: ./.secrets/gmail-uat.json
+        target: /run/secrets/gmail-uat.json
+        read_only: true
+        bind: {create_host_path: false}
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     mem_limit: 32m
