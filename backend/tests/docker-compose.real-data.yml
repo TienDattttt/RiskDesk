@@ -118,6 +118,7 @@ services:
       - ./frontend/vercel.json:/workspace/frontend/vercel.json:ro
       - ./frontend/src/styles.css:/workspace/frontend/src/styles.css:ro
       - ./deploy/lightsail:/workspace/deploy/lightsail:ro
+      - ./deploy/release:/workspace/deploy/release:ro
       - ./docs/deploy-production.md:/workspace/docs/deploy-production.md:ro
       - ./.github/workflows/deploy-production.yml:/workspace/.github/workflows/deploy-production.yml:ro
       - model-artifacts:/model-artifacts
