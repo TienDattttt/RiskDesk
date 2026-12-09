@@ -1,7 +1,7 @@
 """Prepare two Preview artifacts from frozen release; no alias/protection/settings changes."""
 import hashlib,json,os,re,shutil,subprocess,urllib.parse,urllib.request
 from pathlib import Path
-SHA='d2dcee31b1b5f0c12ab45d072059838fca44353a'
+SHA='6d69a209eeadc2da69dbaba0e5b5b0534eb31695'
 STAGE='https://idol-convicted-define-blogs.trycloudflare.com'
 OFFICIAL='riskdesk-drab.vercel.app'
 RELEASE=Path('release').resolve()
