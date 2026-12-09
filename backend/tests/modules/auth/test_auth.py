@@ -432,16 +432,13 @@ def test_change_password_is_rate_limited_per_user(client, login):
 
 
 def test_invite_activation_keeps_single_use_links(client, login):
-    admin_headers = bearer(login(client, "admin")["access_token"])
-    provisioned = client.post("/api/v1/admin/users", headers=admin_headers, json={
-        "email": "invited@example.test", "role": "analyst", "full_name": "Invited Analyst",
-    })
-    assert provisioned.status_code == 201, provisioned.text
-    body = provisioned.json()
-    assert body["password_set"] is False
-    assert body["invite_delivery"] == "manual_link"
-    invite_token = body["invite_token"]
-    assert invite_token
+    # Existing pending invitations remain valid; account creation by admin is retired.
+    from app.modules.users.service import add_user, issue_account_token
+    with client.app.state.session_factory.begin() as session:
+        user = add_user(session, email="invited@example.test", role="analyst", full_name="Invited Analyst",
+                        hashed_password="!unusable-invite-pending", password_set_at=None)
+        invite_token, _ = issue_account_token(session, user_id=user.id, purpose="invite",
+            expires_at=datetime.now(UTC) + timedelta(hours=24))
 
     # Unactivated user cannot log in or request password reset token.
     assert client.post(LOGIN, json={"email": "invited@example.test", "password": "anything-here"}).status_code == 401
