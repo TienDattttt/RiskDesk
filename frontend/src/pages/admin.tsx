@@ -1,4 +1,4 @@
-import { CaretDown, CaretUp, Check, Copy, Plus, Pulse } from '@phosphor-icons/react'
+import { CaretDown, CaretUp, Check, Copy, Pulse } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionButton, DataTable, Feedback, KpiStrip, LoadState, PageHeading, Panel, Pagination, Segmented, SelectField } from '@/components/common'
 import { ModelMetricsChart } from '@/components/ops/ModelMetricsChart'
@@ -483,7 +483,7 @@ function Users() {
   const { api, session, logout } = useSession()
   const [role, setRole] = useState('')
   const [status, setStatus] = useState('')
-  const [editing, setEditing] = useState<Schema<'UserSummary'> | 'new' | null>(null)
+  const [editing, setEditing] = useState<Schema<'UserSummary'> | null>(null)
   const [tokenDialog, setTokenDialog] = useState<TokenLinkPayload | null>(null)
   const [banner, setBanner] = useState('')
   const task = useTask()
@@ -549,7 +549,7 @@ function Users() {
         { key: 'member', label: 'Thành viên', value: count(memberCount), tone: 'low' },
       ]}
     />}
-    <Panel title="Tài khoản hệ thống" className="table-panel" action={<ActionButton primary onAction={() => { setBanner(''); setEditing('new') }}><Plus size={16} /> Tạo tài khoản</ActionButton>}>
+    <Panel title="Tài khoản hệ thống" className="table-panel">
       <div className="panel-toolbar">
         <SelectField label="Vai trò tài khoản" value={role} onChange={event => setRole(event.target.value)}>
           <option value="">Tất cả vai trò</option>{roles.map(item => <option key={item} value={item}>{metricLabel(item)}</option>)}
@@ -574,7 +574,7 @@ function Users() {
           return <Badge variant="outline" className="risk-badge low"><i aria-hidden />Đang hoạt động</Badge>
         } },
         { label: 'Thao tác', cell: row => <div className="inline-actions wrap">
-          {row.is_active && <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => { setBanner(''); setEditing(row) }}>Sửa</Button>}
+          {row.is_active && row.id !== session?.user.id && <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => { setBanner(''); setEditing(row) }}>Sửa</Button>}
           {row.is_active && !row.password_set && (
             <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => reissueInvite(row)}>Cấp lại liên kết mời</Button>
           )}
@@ -590,19 +590,7 @@ function Users() {
     <Dialog open={editing !== null} onOpenChange={open => { if (!open) setEditing(null) }}>
       {editing && (
         <UserForm
-          item={editing === 'new' ? undefined : editing}
-          onCreated={provisioned => {
-            setEditing(null)
-            setBanner(`Đã tạo tài khoản ${provisioned.email}.`)
-            setTokenDialog({
-              kind: 'invite',
-              email: provisioned.email,
-              token: provisioned.invite_token,
-              expiresAt: provisioned.invite_expires_at,
-              delivery: provisioned.invite_delivery,
-            })
-            result.reload()
-          }}
+          item={editing}
           onUpdated={message => {
             setEditing(null)
             if (message) setBanner(message)
@@ -615,126 +603,43 @@ function Users() {
   </>
 }
 
-function UserForm({
-  item,
-  onCreated,
-  onUpdated,
-}: {
-  item?: Schema<'UserSummary'>
-  onCreated: (provisioned: Schema<'UserProvisioned'>) => void
+function UserForm({ item, onUpdated }: {
+  item: Schema<'UserSummary'>
   onUpdated: (message: string) => void
 }) {
-  const { api, session, logout } = useSession()
-  const [email, setEmail] = useState(item?.email ?? '')
-  const [name, setName] = useState(item?.full_name ?? '')
-  const [role, setRole] = useState<Role>(item?.role === 'admin' ? 'admin' : 'analyst')
-  const savedRole: Schema<'UserSummary'>['role'] = item?.role === 'viewer' && role === 'analyst' ? 'viewer' : role
-  const [errors, setErrors] = useState<{ email?: string; name?: string }>({})
-  const emailRef = useRef<HTMLInputElement>(null)
-  const nameRef = useRef<HTMLInputElement>(null)
+  const { api, session } = useSession()
+  const isSelf = item.id === session?.user.id
+  const [role, setRole] = useState<Role>(item.role === 'admin' ? 'admin' : 'analyst')
+  const savedRole = item.role === 'viewer' && role === 'analyst' ? 'viewer' : role
   const task = useTask()
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const trimmedEmail = email.trim()
-    const trimmedName = name.trim()
-    if (!item) {
-      const nextErrors: { email?: string } = {}
-      if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-        nextErrors.email = 'Nhập địa chỉ email hợp lệ.'
-      }
-      if (nextErrors.email) {
-        setErrors(nextErrors)
-        emailRef.current?.focus()
-        return
-      }
-    } else {
-      if (!trimmedName) {
-        setErrors({ name: 'Nhập họ tên người dùng.' })
-        nameRef.current?.focus()
-        return
-      }
-      const nameChanged = trimmedName !== item.full_name
-      const roleChanged = savedRole !== item.role
-      if (!nameChanged && !roleChanged) {
-        onUpdated('')
-        return
-      }
-      if (session && item.id === session.user.id && roleChanged) {
-        if (!window.confirm('Bạn đang tự thay đổi vai trò của chính mình. Bạn sẽ mất quyền Quản trị hiện tại và được đăng xuất. Tiếp tục?')) {
-          return
-        }
-      }
+    if (isSelf) return
+    if (savedRole === item.role) {
+      onUpdated('')
+      return
     }
-    setErrors({})
     void task.run(async () => {
-      if (!item) {
-        const body: Schema<'UserCreate'> = {
-          email: trimmedEmail,
-          full_name: trimmedName || null,
-          role,
-        }
-        const provisioned = await api<Schema<'UserProvisioned'>>(base + '/users', { method: 'POST', body })
-        onCreated(provisioned)
-      } else {
-        const patch: Schema<'UserPatch'> = {
-          ...(savedRole !== item.role ? { role: savedRole } : {}),
-          ...(trimmedName !== item.full_name ? { full_name: trimmedName } : {}),
-        }
-        await api<Schema<'UserSummary'>>(base + '/users/' + item.id, { method: 'PATCH', body: patch })
-        if (session && item.id === session.user.id && savedRole !== item.role) {
-          await logout('Vai trò tài khoản của bạn đã được cập nhật. Vui lòng đăng nhập lại.')
-          return
-        }
-        onUpdated(`Đã cập nhật tài khoản ${item.email}.`)
-      }
+      await api<Schema<'UserSummary'>>(base + '/users/' + item.id, {
+        method: 'PATCH', body: { role: savedRole } satisfies Schema<'UserPatch'>,
+      })
+      onUpdated(`Đã cập nhật tài khoản ${item.email}.`)
     })
   }
 
   return <DialogContent className="workspace-dialog">
     <DialogHeader>
-      <DialogTitle>{item ? 'Sửa tài khoản' : 'Tạo tài khoản'}</DialogTitle>
-      <DialogDescription>
-        {item
-          ? item.email
-          : 'Tài khoản mới sẽ được cấp liên kết kích hoạt dùng một lần để người dùng tự đặt mật khẩu.'}
-      </DialogDescription>
+      <DialogTitle>Sửa tài khoản</DialogTitle>
+      <DialogDescription>{item.email}</DialogDescription>
     </DialogHeader>
-    <form className="form-stack" noValidate onSubmit={submit}>
-      {!item && <label>
-        Email
-        <Input
-          ref={emailRef}
-          type="email"
-          maxLength={255}
-          aria-invalid={Boolean(errors.email)}
-          value={email}
-          onChange={event => {
-            setEmail(event.target.value)
-            if (errors.email) setErrors(prev => ({ ...prev, email: undefined }))
-          }}
-        />
-        {errors.email && <span className="ops-field-error" role="alert">{errors.email}</span>}
-      </label>}
-      <label>
-        Họ tên
-        <Input
-          ref={nameRef}
-          maxLength={255}
-          aria-invalid={Boolean(errors.name)}
-          value={name}
-          onChange={event => {
-            setName(event.target.value)
-            if (errors.name) setErrors(prev => ({ ...prev, name: undefined }))
-          }}
-        />
-        {errors.name && <span className="ops-field-error" role="alert">{errors.name}</span>}
-      </label>
-      <label>Vai trò<SelectField label="Vai trò" value={role} onChange={event => setRole(event.target.value as Role)}>
+    <form className="form-stack" onSubmit={submit}>
+      <label>Họ tên<Input value={item.full_name} readOnly /></label>
+      <label>Vai trò<SelectField label="Vai trò" value={role} disabled={isSelf} onChange={event => setRole(event.target.value as Role)}>
         {roles.map(value => <option key={value} value={value}>{metricLabel(value)}</option>)}
       </SelectField></label>
       <Feedback {...task} />
-      <Button className="desk-button" type="submit" disabled={task.busy}>{item ? 'Lưu thay đổi' : 'Tạo tài khoản'}</Button>
+      <Button className="desk-button" type="submit" disabled={task.busy || isSelf}>Lưu thay đổi</Button>
     </form>
   </DialogContent>
 }

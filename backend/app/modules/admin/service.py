@@ -45,7 +45,6 @@ from app.modules.portfolio.service import CACHE_GENERATION_KEY
 from app.modules.users.models import User
 from app.modules.users.service import (
     USER_CHANGES_LOCK,
-    add_user,
     invalidate_user_tokens,
     issue_account_token,
     utc_now,
@@ -107,41 +106,7 @@ class AdminService:
         return users
 
     def create_user(self, body: UserCreate) -> UserProvisioned:
-        self._lock(USER_CHANGES_LOCK)
-        user = add_user(
-            self.session,
-            email=body.email,
-            full_name=body.full_name or body.email,
-            role=body.role,
-            hashed_password="!unusable-invite-pending",
-            password_set_at=None,
-        )
-        now = utc_now()
-        expires_at = now + timedelta(hours=self.settings.invite_token_expire_hours)
-        raw_token, _ = issue_account_token(
-            self.session,
-            user_id=user.id,
-            purpose="invite",
-            expires_at=expires_at,
-            created_by=self.actor_id,
-            now=now,
-        )
-        summary = UserSummary.model_validate(user)
-        self._record(
-            AdminAction.CREATE_USER,
-            "user",
-            {"after": summary.model_dump(mode="json"), "invite_expires_at": expires_at.isoformat()},
-            entity_id=user.id,
-        )
-        sent = send_invite_email(
-            self.settings, to_email=user.email, full_name=user.full_name, token=raw_token, expires_at=expires_at,
-        )
-        return UserProvisioned(
-            **summary.model_dump(),
-            invite_token=None if sent else raw_token,
-            invite_expires_at=expires_at,
-            invite_delivery="email" if sent else "manual_link",
-        )
+        raise HTTPException(status_code=403, detail="Administrators cannot create accounts. Use self-registration.")
 
     def reissue_invite(self, user_id: int) -> UserProvisioned:
         self._lock(USER_CHANGES_LOCK)
@@ -208,7 +173,7 @@ class AdminService:
         )
 
     def update_user(self, user_id: int, body: UserPatch) -> UserSummary:
-        return self._change_user(user_id, AdminAction.UPDATE_USER, role=body.role, full_name=body.full_name)
+        return self._change_user(user_id, AdminAction.UPDATE_USER, role=body.role)
 
     def delete_user(self, user_id: int) -> None:
         self._change_user(user_id, AdminAction.DELETE_USER, active=False)
@@ -222,18 +187,18 @@ class AdminService:
         action: AdminAction,
         *,
         role: Role | None = None,
-        full_name: str | None = None,
         active: bool | None = None,
     ) -> UserSummary:
         self._lock(USER_CHANGES_LOCK)
         user = self.session.get(User, user_id)
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
+        if user_id == self.actor_id and role is not None and role != "admin":
+            raise HTTPException(status_code=403, detail="Administrators cannot change their own role")
         if role is not None and not user.is_active:
             raise HTTPException(status_code=409, detail="Cannot change the role of an inactive user")
 
         new_role = role if role is not None else user.role
-        new_full_name = full_name if full_name is not None else user.full_name
         new_active = active if active is not None else user.is_active
         if user.role == "admin" and user.is_active and (new_role != "admin" or not new_active):
             another_admin = self.session.scalar(select(User.id).where(
@@ -243,16 +208,14 @@ class AdminService:
                 raise HTTPException(status_code=409, detail="The last active admin must stay active")
 
         role_changed = new_role != user.role
-        name_changed = new_full_name != user.full_name
         active_changed = new_active != user.is_active
-        if not (role_changed or name_changed or active_changed):
+        if not (role_changed or active_changed):
             return UserSummary.model_validate(user)
 
         before = UserSummary.model_validate(user)
         if role_changed or active_changed:
             user.auth_version += 1
         user.role = new_role
-        user.full_name = new_full_name
         user.is_active = new_active
 
         if active_changed and not new_active:

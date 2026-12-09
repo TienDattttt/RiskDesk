@@ -1,6 +1,6 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from shutil import copyfile
 from threading import Event
@@ -21,6 +21,8 @@ from app.modules.portfolio.service import CACHE_GENERATION_KEY
 from app.modules.reporting.models import Report
 from app.modules.scores.models import Score
 from app.modules.users.models import AccountToken, User
+from app.modules.users.service import add_user, issue_account_token
+from app.modules.admin.schemas import UserSummary
 from app.modules.watchlist.models import Watchlist
 
 
@@ -52,6 +54,17 @@ def admin(seeded_settings, login, database):
             table.drop(database, checkfirst=True)
 
 
+def legacy_invited_account(client, email, role="analyst", full_name="New Analyst"):
+    """Seed a pre-existing invited account; never call the prohibited admin create API."""
+    with client.app.state.session_factory.begin() as session:
+        user = add_user(session, email=email, full_name=full_name, role=role,
+                        hashed_password="!unusable-invite-pending", password_set_at=None)
+        token, _ = issue_account_token(session, user_id=user.id, purpose="invite",
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=24), created_by=None,
+            now=datetime.now(timezone.utc))
+        return {**UserSummary.model_validate(user).model_dump(mode="json"), "invite_token": token}
+
+
 def test_non_admin_cannot_access_any_admin_route(admin, login):
     client, _, _ = admin
     analyst = bearer(login(client, "analyst")["access_token"])
@@ -73,11 +86,12 @@ def test_member_filter_includes_legacy_members_without_admins(admin):
 
 @pytest.mark.parametrize("changes", [
     {},
-    {"password": RESET}, {"is_active": False},
+    {"password": RESET}, {"is_active": False}, {"full_name": "Changed"},
+    {"role": "analyst", "full_name": "Changed"}, {"email": "new@example.test"},
     {"role": "viewer", "password": RESET},
     {"role": "viewer", "is_active": False},
 ])
-def test_admin_can_only_patch_user_role_or_full_name(admin, login, changes):
+def test_admin_can_only_patch_user_role(admin, login, changes):
     client, headers, _ = admin
     account = login(client, "analyst")
     user_id = account["user_info"]["id"]
@@ -155,25 +169,10 @@ def test_reactivate_requires_admin_and_a_valid_user_id(admin, login):
 def test_user_lifecycle_permissions_and_audit(admin, monkeypatch):
     client, headers, actor_id = admin
     tracked = headers | {"X-Request-ID": "admin-user-lifecycle"}
-    created = client.post(ACCOUNTS, headers=tracked, json={
-        "email": " New.Analyst@example.test ", "role": "analyst", "full_name": "New Analyst",
-    })
-    assert created.status_code == 201, created.text
-    account = created.json()
-    assert account["email"] == "new.analyst@example.test"
-    assert account["is_active"] is True
-    assert account["password_set"] is False
-    assert account["invite_delivery"] == "manual_link"
-    assert account["invite_token"]
-    assert set(account) == {
-        "id", "email", "full_name", "role", "is_active", "password_set", "created_at",
-        "invite_token", "invite_expires_at", "invite_delivery",
-    }
+    account = legacy_invited_account(client, "new.analyst@example.test")
     url = f"{ACCOUNTS}/{account['id']}"
-    duplicate = client.post(ACCOUNTS, headers=headers, json={
-        "email": "NEW.ANALYST@example.test", "role": "viewer",
-    })
-    assert duplicate.status_code == 409
+    denied = client.post(ACCOUNTS, headers=headers, json={"email": "new@example.test", "role": "analyst"})
+    assert denied.status_code == 403
 
     # Reissue invite invalidates the first token and fails once activated.
     reissued = client.post(f"{url}/reissue-invite", headers=headers)
@@ -202,14 +201,14 @@ def test_user_lifecycle_permissions_and_audit(admin, monkeypatch):
         rule_id = rule.id
 
     # No-op patch suppresses audit & auth_version bump.
-    noop = client.patch(url, headers=tracked, json={"role": "analyst", "full_name": "New Analyst"})
+    noop = client.patch(url, headers=tracked, json={"role": "analyst"})
     assert noop.status_code == 200
     assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 200
 
-    changed = client.patch(url, headers=tracked, json={"role": "viewer", "full_name": "Updated Viewer"})
+    changed = client.patch(url, headers=tracked, json={"role": "viewer"})
     assert changed.status_code == 200
     assert changed.json()["role"] == "viewer"
-    assert changed.json()["full_name"] == "Updated Viewer"
+    assert changed.json()["full_name"] == "New Analyst"
     assert changed.json()["password_set"] is True
     assert client.get(MODEL_INFO, headers=user_headers).status_code == 401
     with client.app.state.session_factory() as session:
@@ -253,15 +252,15 @@ def test_user_lifecycle_permissions_and_audit(admin, monkeypatch):
             AuditLog.request_id == "admin-user-lifecycle",
         ).order_by(AuditLog.id)).all()
         assert [event.action for event in logs] == [
-            "admin.user.create", "admin.user.update", "admin.user.update", "admin.user.delete",
+            "admin.user.update", "admin.user.update", "admin.user.delete",
             "admin.user.list", "admin.user.update",
         ]
         assert all(event.user_id == actor_id and event.created_at for event in logs)
         assert all(event.entity_id == str(account["id"]) for event in logs if event.entity_id is not None)
-        assert json.loads(logs[1].payload)["before"]["role"] == "analyst"
-        assert json.loads(logs[1].payload)["after"]["role"] == "viewer"
-        assert json.loads(logs[2].payload)["status_code"] == 422
-        assert json.loads(logs[5].payload)["status_code"] == 422
+        assert json.loads(logs[0].payload)["before"]["role"] == "analyst"
+        assert json.loads(logs[0].payload)["after"]["role"] == "viewer"
+        assert json.loads(logs[1].payload)["status_code"] == 422
+        assert json.loads(logs[4].payload)["status_code"] == 422
         for event in logs:
             assert not any(
                 secret in event.payload
@@ -272,14 +271,11 @@ def test_user_lifecycle_permissions_and_audit(admin, monkeypatch):
 def test_last_active_admin_remains_available(admin):
     client, headers, actor_id = admin
     url = f"{ACCOUNTS}/{actor_id}"
-    assert client.patch(url, headers=headers, json={"role": "viewer"}).status_code == 409
+    assert client.patch(url, headers=headers, json={"role": "viewer"}).status_code == 403
     assert client.delete(url, headers=headers).status_code == 409
-    second = client.post(ACCOUNTS, headers=headers, json={
-        "role": "admin", "email": "second-admin@example.test", "full_name": "Admin 2",
-    })
-    assert second.status_code == 201
-    assert client.patch(url, headers=headers, json={"role": "viewer"}).status_code == 200
-    assert client.get(ACCOUNTS, headers=headers).status_code == 401
+    legacy_invited_account(client, "second-admin@example.test", "admin", "Admin 2")
+    assert client.patch(url, headers=headers, json={"role": "analyst"}).status_code == 403
+    assert client.get(ACCOUNTS, headers=headers).status_code == 200
 
 
 def test_export_audit_filter_paginates_and_preserves_provenance(admin, tmp_path, database):
@@ -439,12 +435,9 @@ def test_invalid_production_artifact_keeps_admin_api_available(admin, seeded_set
 
 def test_revoked_admin_cannot_complete_promotion_after_validation(admin, seeded_settings, monkeypatch):
     client, headers, actor_id = admin
-    second = client.post(ACCOUNTS, headers=headers, json={
-        "role": "admin", "email": "backup-admin@example.test",
-    })
-    assert second.status_code == 201
+    second = legacy_invited_account(client, "backup-admin@example.test", "admin")
     assert client.post("/api/v1/auth/activate-invite", json={
-        "token": second.json()["invite_token"], "new_password": PASSWORD,
+        "token": second["invite_token"], "new_password": PASSWORD,
     }).status_code == 200
     sign_in = client.post(LOGIN, json={"email": "backup-admin@example.test", "password": PASSWORD})
     backup = bearer(sign_in.json()["access_token"])
@@ -655,10 +648,9 @@ def test_smtp_mailer_delivery_and_fallback_to_manual_link(admin, monkeypatch):
     client.app.state.settings.smtp_from_email = "noreply@example.test"
     client.app.state.settings.app_public_url = "https://riskdesk.example"
 
-    emailed = client.post(ACCOUNTS, headers=headers, json={
-        "email": "smtp-ok@example.test", "role": "analyst", "full_name": "SMTP User",
-    })
-    assert emailed.status_code == 201, emailed.text
+    account = legacy_invited_account(client, "smtp-ok@example.test")
+    emailed = client.post(f"{ACCOUNTS}/{account['id']}/reissue-invite", headers=headers)
+    assert emailed.status_code == 200, emailed.text
     assert emailed.json()["invite_delivery"] == "email"
     assert emailed.json()["invite_token"] is None
     assert len(sent_messages) == 1
@@ -670,9 +662,8 @@ def test_smtp_mailer_delivery_and_fallback_to_manual_link(admin, monkeypatch):
             raise smtplib.SMTPException("relay rejected")
 
     monkeypatch.setattr(smtplib, "SMTP", FailingSMTP)
-    fallback = client.post(ACCOUNTS, headers=headers, json={
-        "email": "smtp-fail@example.test", "role": "viewer", "full_name": "Fallback User",
-    })
-    assert fallback.status_code == 201, fallback.text
+    account = legacy_invited_account(client, "smtp-fail@example.test")
+    fallback = client.post(f"{ACCOUNTS}/{account['id']}/reissue-invite", headers=headers)
+    assert fallback.status_code == 200, fallback.text
     assert fallback.json()["invite_delivery"] == "manual_link"
     assert fallback.json()["invite_token"]
