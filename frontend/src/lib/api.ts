@@ -9,7 +9,23 @@ export type RequestData = <T>(path: string, options?: RequestOptions) => Promise
 
 const base = (import.meta.env?.VITE_API_URL ?? '').replace(/\/+$/, '')
 const sessionKey = 'riskdesk-session'
+const pwaSessionKey = 'riskdesk-pwa-session'
 export const DRAFT_STORAGE_PREFIX = 'riskdesk:draft:'
+
+// Installed applications can be terminated by iOS between visits. Keep their
+// existing, bounded access token across launches; ordinary browser tabs remain
+// session-scoped. No password or refresh credential is stored here.
+function isInstalledApp(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
+  return (navigator as Navigator & { standalone?: boolean }).standalone === true
+    || window.matchMedia?.('(display-mode: standalone)').matches === true
+}
+
+function clearPwaSession() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(pwaSessionKey)
+  } catch { /* Storage can be unavailable in restricted contexts. */ }
+}
 
 export class ApiError extends Error {
   status: number
@@ -68,6 +84,7 @@ export function clearDraftStorage() {
 }
 
 export function clearUserStorage() {
+  clearPwaSession()
   try {
     if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(sessionKey)
   } catch {
@@ -152,15 +169,30 @@ async function authenticate(path: 'login' | 'register', body: Schema<'LoginReque
 
 export function readSession(): Session | null {
   try {
-    if (typeof sessionStorage === 'undefined') return null
-    const value = JSON.parse(sessionStorage.getItem(sessionKey) ?? 'null') as Session | null
-    return value?.token && value.user && value.expiresAt > Date.now() ? value : null
+    let stored: string | null = null
+    if (isInstalledApp()) {
+      try {
+        if (typeof localStorage !== 'undefined') stored = localStorage.getItem(pwaSessionKey)
+      } catch { /* Fall back to the current window's session storage. */ }
+    }
+    if (stored === null && typeof sessionStorage !== 'undefined') stored = sessionStorage.getItem(sessionKey)
+    const value = JSON.parse(stored ?? 'null') as Session | null
+    if (value?.token && value.user && Number.isFinite(value.expiresAt) && value.expiresAt > Date.now()) return value
+    if (stored !== null) clearUserStorage()
+    return null
   } catch {
+    clearUserStorage()
     return null
   }
 }
 
 export function saveSession(session: Session | null) {
+  if (!session) clearPwaSession()
+  else if (isInstalledApp()) {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(pwaSessionKey, JSON.stringify(session))
+    } catch { /* The current window can still retain its session. */ }
+  }
   try {
     if (typeof sessionStorage === 'undefined') return
     if (session) sessionStorage.setItem(sessionKey, JSON.stringify(session))
