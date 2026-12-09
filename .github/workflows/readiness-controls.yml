@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   metadata:
+    environment: staging
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
