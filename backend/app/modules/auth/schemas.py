@@ -1,12 +1,15 @@
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
 from app.modules.users.schemas import Email, Name, Password, UserInfo
 
 __all__ = [
     "ActivateInviteRequest",
     "ChangePasswordRequest",
+    "RequestPasswordOtp",
+    "VerifyPasswordOtp",
+    "PasswordOtpGrant",
     "ForgotPasswordRequest",
     "ForgotPasswordResponse",
     "LoginRequest",
@@ -38,17 +41,26 @@ class RegistrationRequest(BaseModel):
     password: Password
 
 
+class RequestPasswordOtp(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current_password: Annotated[SecretStr, Field(min_length=1, max_length=72)]
+
+
+class VerifyPasswordOtp(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    challenge_id: Annotated[str, StringConstraints(min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")]
+    otp: Annotated[SecretStr, Field(min_length=6, max_length=6)]
+
+
+class PasswordOtpGrant(BaseModel):
+    verification_token: str
+    expires_in: int = 300
+
+
 class ChangePasswordRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-    current_password: Annotated[SecretStr, Field(min_length=1, max_length=72)]
+    verification_token: Annotated[SecretStr, Field(min_length=32, max_length=128)]
     new_password: Password
-
-    @model_validator(mode="after")
-    def require_distinct_password(self) -> Self:
-        if self.new_password.get_secret_value() == self.current_password.get_secret_value():
-            raise ValueError("New password must differ from current password")
-        return self
 
 
 class ActivateInviteRequest(BaseModel):
@@ -66,14 +78,13 @@ class ForgotPasswordRequest(BaseModel):
 
 class ForgotPasswordResponse(BaseModel):
     message: str
-    debug_reset_token: str | None = None
+    challenge_id: str
+    expires_in: int = 300
+    resend_after: int = 60
 
 
-class ResetPasswordRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    token: TokenString
-    new_password: Password
+class ResetPasswordRequest(ChangePasswordRequest):
+    pass
 
 
 class TokenResponse(BaseModel):
