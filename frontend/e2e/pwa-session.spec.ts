@@ -9,12 +9,19 @@ for (const outcome of ['reopen', 'logout', 'revoked', 'expired'] as const) {
   test(`installed app session after closing its window: ${outcome}`, async ({ context, page }) => {
     const user = { id: 60, email: 'pwa-session@example.test', full_name: 'PWA session fixture', role: 'analyst', is_active: true }
     let revoked = false
+    let releaseLogout = () => {}
+    const logoutResponse = new Promise<void>(resolve => { releaseLogout = resolve })
     await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
     await context.route('**/api/v1/**', async route => {
       const path = new URL(route.request().url()).pathname
       if (path.endsWith('/auth/login')) return route.fulfill({ json: { access_token: 'synthetic-pwa-token', expires_in: 300, token_type: 'bearer', user_info: user } })
       if (path.endsWith('/auth/me')) return route.fulfill(revoked ? { status: 401, json: { detail: 'Invalid token' } } : { json: user })
-      if (path.endsWith('/auth/logout')) return route.fulfill({ status: 204 })
+      if (path.endsWith('/auth/logout')) {
+        // Keep the response pending until the old window is gone. A logout
+        // must not depend on its async finally handler getting time to run.
+        await logoutResponse
+        return route.fulfill({ status: 204 }).catch(() => { /* Window already closed. */ })
+      }
       if (path.endsWith('/watchlists')) return route.fulfill({ json: [{ id: 1, name: 'Saved fixture watchlist', item_count: 1 }] })
       if (path.endsWith('/assigned')) return route.fulfill({ json: [] })
       return route.fulfill({ json: { items: [], total: 0 } })
@@ -32,6 +39,7 @@ for (const outcome of ['reopen', 'logout', 'revoked', 'expired'] as const) {
       localStorage.setItem('riskdesk-pwa-session', JSON.stringify({ ...saved, expiresAt: Date.now() - 1 }))
     })
     await page.close()
+    releaseLogout()
     const reopened = await context.newPage()
     await reopened.goto('/#/watchlists')
     if (outcome === 'reopen') {

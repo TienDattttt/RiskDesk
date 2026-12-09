@@ -68,17 +68,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async (message?: string) => {
     const activeToken = sessionRef.current?.token
+    // Clear the installed app's durable token before the network request. iOS
+    // may terminate this window while the revocation request is still in flight.
+    // Reset the ref too, so an earlier /auth/me response cannot save it again.
+    clearUserStorage()
+    sessionRef.current = null
+    updateSession(null)
+    setExpiryWarning('')
+    updateNotice(message ?? '')
+    if (typeof location !== 'undefined') location.hash = '#/'
     try {
       if (activeToken) await request<void>('/api/v1/auth/logout', activeToken, { method: 'POST' })
     } catch {
-      // Fail-safe: local session & drafts must still be cleared even if logout request fails.
-    } finally {
-      clearUserStorage()
-      sessionRef.current = null
-      updateSession(null)
-      setExpiryWarning('')
-      updateNotice(message ?? '')
-      if (typeof location !== 'undefined') location.hash = '#/'
+      // The local session is already gone even if server revocation fails.
     }
   }, [])
 
