@@ -271,7 +271,10 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     // (d) Account Dialog: update full_name (PATCH /users/me) + Change Password (wrong current password returns 400 & keeps user logged in; valid change prompts clean re-login).
     await page.getByRole('button', { name: 'Tài khoản và đổi mật khẩu', exact: true }).click()
-    const accountDialog = page.getByRole('dialog', { name: 'Tài khoản cá nhân' })
+    // The account dialog title follows the current task (profile, OTP, password).
+    const accountDialog = page.getByRole('dialog').filter({
+      has: page.getByRole('group', { name: 'Thiết lập tài khoản', exact: true }),
+    })
     await expect(accountDialog).toBeVisible()
     await accountDialog.getByLabel('Họ và tên', { exact: true }).fill('Audit Analyst Updated')
     const [patchMeResp] = await Promise.all([
