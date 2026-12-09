@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   alias:
+    environment: staging
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:

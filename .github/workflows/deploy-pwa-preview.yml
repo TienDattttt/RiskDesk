@@ -17,6 +17,7 @@ concurrency:
 jobs:
   preview:
     if: github.ref == 'refs/heads/codex/mobile-pwa'
+    environment: staging
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
