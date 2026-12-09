@@ -1,10 +1,12 @@
 import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
 import { expect, test, type Page } from '@playwright/test'
-import type { Schema } from '../src/lib/api'
+import type { Schema, Session } from '../src/lib/api'
 
 const auth = '/api/v1/auth'
+let acceptedSession: Session | null = null
 
 async function signIn(page: Page, email: string, password: string) {
+  const startedAt = Date.now()
   await openSignIn(page)
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
@@ -13,7 +15,9 @@ async function signIn(page: Page, email: string, password: string) {
     page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(),
   ])
   expect(response.status()).toBe(200)
-  return await response.json() as Schema<'TokenResponse'>
+  const result = await response.json() as Schema<'TokenResponse'>
+  acceptedSession = { token: result.access_token, user: result.user_info, expiresAt: startedAt + result.expires_in * 1000 }
+  return result
 }
 
 function buildSampleBatchCsv() {
@@ -133,8 +137,17 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
 
 test('US mobile workspace keeps all fields, reveals invalid groups and supports contextual help by keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/#/bankruptcy')
-  await signIn(page, process.env.PLAYWRIGHT_EMAIL!, process.env.PLAYWRIGHT_PASSWORD!)
+  // This case tests layout, not another login. Reuse the preceding real login
+  // in memory, honoring its original expiry and the unchanged server budgets.
+  if (acceptedSession && acceptedSession.expiresAt > Date.now()) {
+    await page.addInitScript(session => sessionStorage.setItem('riskdesk-session', JSON.stringify(session)), acceptedSession)
+    const verified = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/auth/me')
+    await page.goto('/#/bankruptcy')
+    expect((await verified).status()).toBe(200)
+  } else {
+    await page.goto('/#/bankruptcy')
+    await signIn(page, process.env.PLAYWRIGHT_EMAIL!, process.env.PLAYWRIGHT_PASSWORD!)
+  }
   await expect(page.locator('.bk-field-group')).toHaveCount(5)
   await expect(page.locator('.bk-field-group[open]')).toHaveCount(1)
   await expect(page.locator('input[id^="bk-X"]')).toHaveCount(18)
