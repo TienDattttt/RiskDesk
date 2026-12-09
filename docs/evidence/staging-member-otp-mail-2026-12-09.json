@@ -1,0 +1,50 @@
+{
+  "branch": "codex/mobile-pwa",
+  "code_commit": "7d57464",
+  "preview": "https://riskdesk-eu5bmgi50-pth-aimy04s-projects.vercel.app",
+  "frontend_changed": false,
+  "api_worker_changed": false,
+  "smtp_image": "riskdesk-pwa-smtp:members-7d57464",
+  "delivery_mode": "members_otp",
+  "delivery_left_enabled": true,
+  "uat_recipient_allowlist_removed_for_members": true,
+  "uat_three_message_ten_minute_limit_replaced": true,
+  "daily_global_budget": 200,
+  "hourly_global_budget": 40,
+  "daily_recipient_budget": 10,
+  "hourly_recipient_budget": 5,
+  "budgets_reserved_before_network_and_not_reset_on_restart": true,
+  "tests_local": {
+    "passed": 35,
+    "failed": 0
+  },
+  "tests_in_smtp_image_without_network": "passed",
+  "gmail_starttls_authentication": "passed",
+  "real_https_api": {
+    "registration": 201,
+    "change_password_request_otp": 200,
+    "forgot_password": 200,
+    "registered_recipient_outside_previous_allowlist": true,
+    "gmail_accepted_test_messages": 2,
+    "plaintext_test_otp_stored_in_capture": false,
+    "only_owned_temporary_test_account_deactivated": true,
+    "recipient_inbox_confirmation": "pending"
+  },
+  "observed_after_test": {
+    "daily_attempts": 3,
+    "daily_delivered": 3
+  },
+  "ci": {
+    "run": 48231473400,
+    "staging_mail": "success",
+    "frontend": "success",
+    "integration": "in_progress"
+  },
+  "production_container_fingerprints_unchanged": true,
+  "main_unchanged": true,
+  "real_member_iphone_confirmation": {
+    "otp_received": true,
+    "password_changed_successfully": true,
+    "confirmed_by_user": true
+  }
+}

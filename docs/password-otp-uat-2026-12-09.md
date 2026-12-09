@@ -1,5 +1,7 @@
 # Xác thực mật khẩu bằng OTP — Staging
 
+**Cập nhật vận hành:** Chủ hệ thống đã phê duyệt gửi OTP thật cho các thành viên đăng ký bằng email thật. Trạng thái hiện tại và giới hạn tại [OTP thật cho thành viên](staging-member-otp-mail-2026-12-09.md). Các nội dung về khôi phục thu thử/giới hạn 3 thư bên dưới là bằng chứng của phiên UAT ban đầu, không còn là chế độ gửi hiện tại.
+
 Phạm vi: `codex/mobile-pwa`, Staging và Vercel Preview. Không thay đổi Production, phân quyền, dữ liệu nghiệp vụ hoặc mô hình dự báo.
 
 ## Bản thử
