@@ -325,6 +325,9 @@ class PasswordOtpTests(unittest.TestCase):
         self.assertEqual(set(known.json()), set(missing.json()))
         self.assertEqual(known.json()['message'], missing.json()['message'])
         self.assertEqual(change.status_code, 503)
+        again = self.client.post('/api/v1/auth/forgot-password', json={'email': self.email})
+        self.assertEqual(known.json()['challenge_id'], again.json()['challenge_id'])
+        self.assertEqual(set(known.json()), set(again.json()))
 
     def test_redis_failure_fails_closed_without_credential_in_response(self):
         from redis.exceptions import ConnectionError
@@ -398,6 +401,19 @@ class PasswordOtpTests(unittest.TestCase):
         self.assertEqual(set(inactive.json()), {'message', 'challenge_id', 'expires_in', 'resend_after'})
         result = self.client.post('/api/v1/auth/password-reset/verify-otp', json={'challenge_id': inactive.json()['challenge_id'], 'otp': '123456'})
         self.assertEqual(result.status_code, 400)
+
+
+
+    def test_resend_response_uses_remaining_challenge_and_cooldown_lifetimes(self):
+        first = self.client.post('/api/v1/auth/forgot-password', json={'email': self.email}).json()
+        store = self.store()
+        self.redis.expire(store.challenge_key(first['challenge_id']), 250)
+        self.redis.expire(store.account_key(self.email, 'password_reset'), 250)
+        self.redis.expire(store.account_key(self.email, 'password_reset') + ':cooldown', 10)
+        second = self.client.post('/api/v1/auth/forgot-password', json={'email': self.email}).json()
+        self.assertEqual(second['challenge_id'], first['challenge_id'])
+        self.assertTrue(249 <= second['expires_in'] <= 250, second)
+        self.assertTrue(9 <= second['resend_after'] <= 10, second)
 
 
 if __name__ == '__main__':

@@ -118,10 +118,10 @@ def _otp_store(request):
     return PasswordOtpStore(request.app.state.redis, request.app.state.settings)
 
 
-def _otp_response(challenge):
+def _otp_response(challenge, expires_in, resend_after):
     return ForgotPasswordResponse(
         message="If an eligible account exists, a verification code will be sent to its email address.",
-        challenge_id=challenge,
+        challenge_id=challenge, expires_in=expires_in, resend_after=resend_after,
     )
 
 
@@ -146,13 +146,13 @@ def request_change_password_otp(body: RequestPasswordOtp, request: Request, user
     if user.password_set_at is None or not verify_password(body.current_password.get_secret_value(), user.hashed_password):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     store = _otp_store(request)
-    challenge, delivery = AuthService(session, request.app.state.settings).request_password_otp(
+    challenge, delivery, expires_in, resend_after = AuthService(session, request.app.state.settings).request_password_otp(
         store, email=user.email.casefold(), user=user, binding=token.jti)
     if delivery is None:
         raw = store._call('get', store.challenge_key(challenge))
         pending = json.loads(raw) if raw else None
         attempts = store._call('get', store.account_key(user.email, 'change_password') + ':attempts')
-        if (pending is None or pending['binding'] != token.jti or int(attempts or 0) >= 5):
+        if (pending is None or pending['user_id'] != user.id or pending['binding'] != token.jti or int(attempts or 0) >= 5):
             raise HTTPException(status_code=429, detail="Please wait before requesting another verification code",
                                 headers={"Retry-After": "60"})
     if delivery is not None:
@@ -163,7 +163,7 @@ def request_change_password_otp(body: RequestPasswordOtp, request: Request, user
         if not sent:
             store.invalidate(challenge)
             raise HTTPException(status_code=503, detail="Verification email is temporarily unavailable")
-    return _otp_response(challenge)
+    return _otp_response(challenge, expires_in, resend_after)
 
 
 def _verify_password_otp(body, request, *, purpose, binding, user=None):
@@ -223,10 +223,10 @@ def forgot_password(body: ForgotPasswordRequest, request: Request, session: DBSe
                     background_tasks: BackgroundTasks) -> ForgotPasswordResponse:
     _otp_limits(request, "issue", body.email)
     store = _otp_store(request)
-    challenge, delivery = AuthService(session, request.app.state.settings).request_password_otp(store, email=body.email)
+    challenge, delivery, expires_in, resend_after = AuthService(session, request.app.state.settings).request_password_otp(store, email=body.email)
     if delivery is not None:
         background_tasks.add_task(_deliver_background, request.app.state.settings, store, challenge, delivery)
-    return _otp_response(challenge)
+    return _otp_response(challenge, expires_in, resend_after)
 
 
 @router.post("/reset-password", status_code=204)

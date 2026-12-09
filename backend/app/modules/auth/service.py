@@ -96,14 +96,14 @@ class AuthService:
         purpose = "change_password" if user is not None else "password_reset"
         account = user or self.session.scalar(select(User).where(func.lower(User.email) == email))
         eligible = account is not None and account.is_active and account.password_set_at is not None
-        challenge, otp = store.issue(email=email, user_id=account.id if eligible else None,
+        challenge, otp, expires_in, resend_after = store.issue(email=email, user_id=account.id if eligible else None,
                                      auth_version=account.auth_version if eligible else 0,
-                                     purpose=purpose, binding=binding)
+                                     purpose=purpose, binding=binding, include_ttl=True)
         delivery = None
         if eligible and otp is not None:
             delivery = dict(to_email=account.email, full_name=account.full_name, otp=otp,
                             purpose="password_change" if purpose == "change_password" else purpose)
-        return challenge, delivery
+        return challenge, delivery, expires_in, resend_after
 
     def complete_password_otp(self, store: PasswordOtpStore, body, *, user: User | None = None,
                               binding: str = "") -> int:

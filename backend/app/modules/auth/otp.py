@@ -11,12 +11,25 @@ from app.core.config import Settings
 
 _ISSUE = """
 local latest = redis.call('GET', KEYS[2])
-if tonumber(redis.call('GET', KEYS[4]) or '0') >= 5 then return {latest or ARGV[1], 0} end
-if redis.call('EXISTS', KEYS[3]) == 1 then return {latest or ARGV[1], 0} end
+local cooldown = redis.call('TTL', KEYS[3])
+local attempts = tonumber(redis.call('GET', KEYS[4]) or '0')
+if latest and (attempts >= 5 or cooldown > 0) then
+    return {latest, 0, math.max(0, redis.call('TTL', KEYS[2])), math.max(0, cooldown)}
+end
+if attempts >= 5 then
+    redis.call('SET', KEYS[1], ARGV[2], 'EX', 300)
+    redis.call('SET', KEYS[2], ARGV[1], 'EX', 300)
+    return {ARGV[1], 0, 300, math.max(0, redis.call('TTL', KEYS[4]))}
+end
+if cooldown > 0 then
+    redis.call('SET', KEYS[1], ARGV[2], 'EX', 300)
+    redis.call('SET', KEYS[2], ARGV[1], 'EX', 300)
+    return {ARGV[1], 0, 300, cooldown}
+end
 redis.call('SET', KEYS[1], ARGV[2], 'EX', 300)
 redis.call('SET', KEYS[2], ARGV[1], 'EX', 300)
 redis.call('SET', KEYS[3], '1', 'EX', 60)
-return {ARGV[1], 1}
+return {ARGV[1], 1, 300, 60}
 """
 _VERIFY = """
 local raw = redis.call('GET', KEYS[1])
@@ -42,8 +55,14 @@ redis.call('DEL', KEYS[1], KEYS[2])
 return 1
 """
 _INVALIDATE = """
-redis.call('DEL', KEYS[1])
-if redis.call('GET', KEYS[2]) == ARGV[1] then redis.call('DEL', KEYS[2]) end
+local raw = redis.call('GET', KEYS[1])
+if raw then
+    local data = cjson.decode(raw)
+    data.digest = ''
+    data.user_id = 0
+    local ttl = redis.call('PTTL', KEYS[1])
+    if ttl > 0 then redis.call('SET', KEYS[1], cjson.encode(data), 'PX', ttl) end
+end
 return 1
 """
 
@@ -75,22 +94,22 @@ class PasswordOtpStore:
         except RedisError:
             raise HTTPException(status_code=503, detail='Password verification is temporarily unavailable') from None
 
-    def issue(self, *, email, user_id, auth_version, purpose, binding=''):
+    def issue(self, *, email, user_id, auth_version, purpose, binding='', include_ttl=False):
         challenge = secrets.token_urlsafe(32)
         otp = f'{secrets.randbelow(1_000_000):06d}'
         account = self.account_key(email, purpose)
         data = dict(account=account, challenge=challenge, user_id=user_id or 0,
                     auth_version=auth_version, purpose=purpose, binding=binding,
                     digest=self.digest('otp', challenge + '\0' + otp))
-        result, issued = self._call('eval', _ISSUE, 4, self.challenge_key(challenge), account,
+        result, issued, expires_in, resend_after = self._call('eval', _ISSUE, 4, self.challenge_key(challenge), account,
                                     account + ':cooldown', account + ':attempts', challenge, json.dumps(data))
-        return result, otp if issued == 1 else None
+        pair = (result, otp if issued == 1 else None)
+        return (*pair, expires_in, resend_after) if include_ttl else pair
 
     def invalidate(self, challenge):
-        raw = self._call('get', self.challenge_key(challenge))
-        if raw:
-            data = json.loads(raw)
-            self._call('eval', _INVALIDATE, 2, self.challenge_key(challenge), data['account'], challenge)
+        # Preserve opaque public metadata/cooldown for anti-enumeration even
+        # when mail fails; replace the credential with an unusable decoy.
+        self._call('eval', _INVALIDATE, 1, self.challenge_key(challenge))
 
     def verify(self, challenge, otp, *, purpose, binding):
         raw = self._call('get', self.challenge_key(challenge))
