@@ -1,10 +1,20 @@
 import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
-import { stagingAccountToken, stagingResetToken } from './staging-mail'
+import { capturedMailAvailable, stagingAccountToken, stagingPasswordOtp } from './staging-mail'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import type { Schema } from '../src/lib/api'
 
 const auth = '/api/v1/auth'
+
+async function enterPrivateOtp(page: Page, email: string, purpose: 'password_reset' | 'password_change', after: number) {
+  const field = page.getByRole('textbox', { name: 'Chữ số 1 của mã xác nhận', exact: true })
+  await expect(field).toBeVisible()
+  // An evaluation keeps the credential out of Playwright action call logs.
+  await field.evaluate((element, code) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, code)
+    element.dispatchEvent(new Event('input', { bubbles: true }))
+  }, await stagingPasswordOtp(email, purpose, after))
+}
 
 async function signIn(page: Page, email: string, password: string, expectedStatus = 200) {
   await openSignIn(page)
@@ -70,7 +80,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     expect(adminCreateResp.status()).toBe(201)
     const adminProvisioned = await adminCreateResp.json() as Schema<'UserProvisioned'>
     const adminActivateResp = await request.post(`${auth}/activate-invite`, {
-      data: { token: process.env.RISKDESK_STAGING_SSH_KEY ? stagingAccountToken(auditAdminEmail, 'invite') : adminProvisioned.invite_token, new_password: auditAdminPassword },
+      data: { token: capturedMailAvailable() ? stagingAccountToken(auditAdminEmail, 'invite') : adminProvisioned.invite_token, new_password: auditAdminPassword },
     })
     expect(adminActivateResp.status()).toBe(200)
     await expect(page.getByRole('heading', { name: 'Quản trị' })).toBeVisible()
@@ -86,7 +96,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     const inviteDialog = page.getByRole('dialog', { name: 'Liên kết kích hoạt tài khoản' })
     await expect(inviteDialog).toBeVisible()
-    const inviteUrl = process.env.RISKDESK_STAGING_SSH_KEY
+    const inviteUrl = capturedMailAvailable()
       ? new URL(page.url()).origin + '/#/activate?token=' + stagingAccountToken(analystEmail, 'invite')
       : await inviteDialog.getByLabel('Liên kết dùng một lần', { exact: true }).inputValue()
     expect(inviteUrl).toContain('#/activate?token=')
@@ -216,37 +226,34 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     const decreeRow = page.getByRole('row').filter({ has: page.getByText('Cảnh báo NĐ 155', { exact: true }) })
     await expect(decreeRow).toContainText('Ngoài phạm vi')
 
-    // (c) Forgot Password -> Reset Password flow end-to-end (debug_reset_token / #/reset-password?token=...) -> old password fails, new password logs in.
+    // (c) Real SMTP forgot-password OTP -> verify -> reset -> old password fails.
     await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
     ])
     await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
-
     await page.goto('/#/login')
     await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Quên mật khẩu' })).toBeVisible()
     await page.getByLabel('Email tài khoản', { exact: true }).fill(analystEmail)
+    const forgotRequestedAt = Date.now()
     const [forgotResp] = await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/forgot-password`),
-      page.getByRole('button', { name: 'Gửi yêu cầu đặt lại mật khẩu', exact: true }).click(),
+      page.getByRole('button', { name: 'Gửi mã xác nhận', exact: true }).click(),
     ])
     expect(forgotResp.status()).toBe(200)
-    const forgotJson = await forgotResp.json() as Schema<'ForgotPasswordResponse'>
-    if (process.env.RISKDESK_STAGING_SSH_KEY) {
-      expect(forgotJson.debug_reset_token).toBeFalsy()
-      const token = stagingResetToken(analystEmail)
-      await page.goto('/#/reset-password?token=' + encodeURIComponent(token))
-    } else {
-      expect(forgotJson.debug_reset_token).toBeTruthy()
-      const resetLink = page.getByRole('link', { name: 'Mở liên kết đặt lại mật khẩu', exact: true })
-      // Test-only transport supplies the token internally. End-user UI must never expose it.
-      await expect(resetLink).toHaveCount(0)
-      await page.goto('/#/reset-password?token=' + encodeURIComponent(forgotJson.debug_reset_token!))
-    }
-    await expect(page.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeVisible()
+    const forgotJson = await forgotResp.json() as { challenge_id: string; expires_in: number; resend_after: number }
+    expect(Object.keys(forgotJson).sort()).toEqual(['challenge_id', 'expires_in', 'message', 'resend_after'])
+    expect(forgotJson.expires_in).toBeGreaterThan(0)
+    expect(forgotJson.resend_after).toBeGreaterThan(0)
+    await enterPrivateOtp(page, analystEmail, 'password_reset', forgotRequestedAt)
+    const [verifyResetResp] = await Promise.all([
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/password-reset/verify-otp`),
+      page.getByRole('button', { name: 'Xác nhận mã', exact: true }).click(),
+    ])
+    expect(verifyResetResp.status()).toBe(200)
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword2)
-    await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(analystPassword2)
+    await page.getByLabel('Xác nhận mật khẩu mới', { exact: true }).fill(analystPassword2)
     const [resetResp] = await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/reset-password`),
       page.getByRole('button', { name: 'Đặt lại mật khẩu', exact: true }).click(),
@@ -277,19 +284,31 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     await accountDialog.getByRole('group', { name: 'Thiết lập tài khoản' }).getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click()
     await accountDialog.getByLabel('Mật khẩu hiện tại', { exact: true }).fill('WrongCurrentPassword!')
-    await accountDialog.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword3)
-    await accountDialog.getByLabel('Xác nhận mật khẩu mới', { exact: true }).fill(analystPassword3)
     allowOneExpected400 = true
     const [badChangeResp] = await Promise.all([
-      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/change-password`),
-      accountDialog.locator('form').getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click(),
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/change-password/request-otp`),
+      accountDialog.getByRole('button', { name: 'Gửi mã xác nhận', exact: true }).click(),
     ])
     expect(badChangeResp.status()).toBe(400)
     await expect(accountDialog).toBeVisible()
-    await expect(accountDialog.getByText('Mật khẩu hiện tại không đúng.', { exact: true })).toBeVisible()
+    await expect(accountDialog.getByRole('alert')).toBeVisible()
     expect(await page.evaluate(() => Boolean(sessionStorage.getItem('riskdesk-session')))).toBe(true)
 
     await accountDialog.getByLabel('Mật khẩu hiện tại', { exact: true }).fill(analystPassword2)
+    const changeRequestedAt = Date.now()
+    const [changeOtpResp] = await Promise.all([
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/change-password/request-otp`),
+      accountDialog.getByRole('button', { name: 'Gửi mã xác nhận', exact: true }).click(),
+    ])
+    expect(changeOtpResp.status()).toBe(200)
+    await enterPrivateOtp(page, analystEmail, 'password_change', changeRequestedAt)
+    const [verifyChangeResp] = await Promise.all([
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/change-password/verify-otp`),
+      accountDialog.getByRole('button', { name: 'Xác nhận mã', exact: true }).click(),
+    ])
+    expect(verifyChangeResp.status()).toBe(200)
+    await accountDialog.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword3)
+    await accountDialog.getByLabel('Xác nhận mật khẩu mới', { exact: true }).fill(analystPassword3)
     // change-password increments auth_version, so the follow-up fail-safe POST /auth/logout receives 401 before clearing storage.
     allowOneExpected401 = true
     const [goodChangeResp] = await Promise.all([

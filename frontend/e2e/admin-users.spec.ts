@@ -1,5 +1,5 @@
 import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
-import { stagingAccountToken } from './staging-mail'
+import { capturedMailAvailable, stagingAccountToken } from './staging-mail'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import type { Schema } from '../src/lib/api'
@@ -55,7 +55,7 @@ test('admin invites, deactivates, reactivates, reissues invite, and user activat
 
     const initialDialog = page.getByRole('dialog', { name: 'Liên kết kích hoạt tài khoản' })
     await expect(initialDialog).toBeVisible()
-    const initialInviteUrl = process.env.RISKDESK_STAGING_SSH_KEY
+    const initialInviteUrl = capturedMailAvailable()
       ? new URL(page.url()).origin + '/#/activate?token=' + stagingAccountToken(email, 'invite')
       : await initialDialog.getByLabel('Liên kết dùng một lần', { exact: true }).inputValue()
     expect(initialInviteUrl).toContain('#/activate?token=')
@@ -84,7 +84,7 @@ test('admin invites, deactivates, reactivates, reissues invite, and user activat
     await row.getByRole('button', { name: 'Cấp lại liên kết mời', exact: true }).click()
     const reissuedDialog = page.getByRole('dialog', { name: 'Liên kết kích hoạt tài khoản' })
     await expect(reissuedDialog).toBeVisible()
-    const reissuedInviteUrl = process.env.RISKDESK_STAGING_SSH_KEY
+    const reissuedInviteUrl = capturedMailAvailable()
       ? new URL(page.url()).origin + '/#/activate?token=' + stagingAccountToken(email, 'invite')
       : await reissuedDialog.getByLabel('Liên kết dùng một lần', { exact: true }).inputValue()
     expect(reissuedInviteUrl).toContain('#/activate?token=')
