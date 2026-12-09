@@ -281,10 +281,25 @@ def test_github_actions_production_deploy_workflow_is_valid_and_hardened():
     workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/deploy-production.yml").read_text(encoding="utf-8"))
     # PyYAML parses top-level YAML key `on:` as boolean True.
     triggers = workflow.get("on") or workflow.get(True)
-    assert "main" in triggers["push"]["branches"]
-    assert workflow["permissions"] == {"contents": "read"}
+    assert "push" not in triggers
+    assert "workflow_dispatch" in triggers
+    assert workflow["permissions"] == {"contents": "read", "actions": "read"}
     assert workflow["concurrency"]["cancel-in-progress"] is False
-    assert {"changes", "deploy-lightsail", "deploy-vercel"}.issubset(workflow["jobs"].keys())
+    job = workflow["jobs"]["release"]
+    assert job["environment"] == "production"
+    assert "github.ref == 'refs/heads/main'" in job["if"]
+    assert "vars.PRODUCTION_RELEASE_ENABLED == 'true'" in job["if"]
+    assert "inputs.backup_restore_verified" in job["if"]
+    assert "inputs.writes_frozen_and_queue_drained" in job["if"]
+    names = [step.get("name", "") for step in job["steps"]]
+    assert names.index("Upgrade backend only after approval and successful preflight") < names.index("Deploy matching frontend after backend readiness")
+    upgrade = (REPO_ROOT / "deploy/release/upgrade.sh").read_text(encoding="utf-8")
+    assert "--no-deps --no-build --pull never" in upgrade
+    assert "alembic upgrade" not in upgrade and "install_release" not in upgrade
+    assert "image prune" not in upgrade
+    vercel = json.loads((REPO_ROOT / "frontend/vercel.json").read_text(encoding="utf-8"))
+    assert vercel["git"]["deploymentEnabled"]["main"] is False
+
 
 
 def test_screening_report_allows_default_unfiltered_year_and_heading_wraps_cleanly():

@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "source_counts": {
+    "companies": 693,
+    "financial_features": 9895,
+    "scores": 8984
+  },
+  "latest_suite_accounts": 4,
+  "latest_suite_active_accounts": 0,
+  "role_fixture_accounts": 6,
+  "role_fixture_active_accounts": 0,
+  "smtp": "private capture",
+  "production_container_fingerprints": "six unchanged",
+  "production_containers_running": 6,
+  "isolation": "passed; reverified after full business UAT",
+  "staging_ready": true,
+  "historical": true,
+  "release_authority": "Historical milestone only. Use docs/final-release-validation.md and exact-head CI/current release artifacts; do not reinterpret emulation as a physical device."
+}

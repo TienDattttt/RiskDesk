@@ -1,0 +1,93 @@
+name: riskdesk-pwa-stage
+
+x-app: &app
+  image: ${STAGING_IMAGE:?Set a unique staging image}
+  env_file: .env.stage
+  networks: [staging]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  pids_limit: 128
+  init: true
+  logging:
+    driver: json-file
+    options: {max-size: 5m, max-file: '2'}
+
+services:
+  sql-gateway:
+    image: ${STAGING_IMAGE}
+    command: [python, /app/staging/sql_gateway.py]
+    environment: {SQL_UPSTREAM: riskdesk-prod-mssql-1}
+    networks: [staging, sql-upstream]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    pids_limit: 32
+    mem_limit: 24m
+    cpus: 0.05
+    restart: unless-stopped
+  redis:
+    image: ${REDIS_IMAGE:?Pin existing Redis image digest}
+    environment: {REDIS_PASSWORD: '${STAGING_REDIS_PASSWORD}'}
+    command: [sh, -ec, 'exec redis-server --requirepass "$$REDIS_PASSWORD" --maxmemory 32mb --maxmemory-policy noeviction --appendonly yes']
+    networks: [staging]
+    volumes: [redis-data:/data]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    cpus: 0.1
+    restart: unless-stopped
+  smtp:
+    image: ${STAGING_SMTP_IMAGE:-${STAGING_IMAGE}}
+    command: [python, /app/staging/capture_mail.py]
+    networks: [staging]
+    environment: {ENV: staging, STAGING_MAIL_MODE: '${STAGING_MAIL_MODE:-capture}'}
+    volumes:
+      - mail-data:/app/storage/mail
+      - type: bind
+        source: ./.secrets/gmail-uat.json
+        target: /run/secrets/gmail-uat.json
+        read_only: true
+        bind: {create_host_path: false}
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 32m
+    cpus: 0.05
+    restart: unless-stopped
+  api:
+    <<: *app
+    command: [uvicorn, 'staging.serve:app', --host, '0.0.0.0', --port, '8000', --no-access-log, --no-proxy-headers, --limit-concurrency, '32']
+    ports: ['127.0.0.1:18001:8000']
+    volumes: [model-artifacts:/model-artifacts:ro, reports-data:/app/storage/reports]
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 0.5
+    depends_on: [sql-gateway, redis, smtp]
+    restart: unless-stopped
+  worker:
+    <<: *app
+    command: [celery, -A, 'app.workers.celery_app:celery_app', worker, '--concurrency=1']
+    volumes: [model-artifacts:/model-artifacts:ro, reports-data:/app/storage/reports]
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 0.25
+    restart: unless-stopped
+  tunnel:
+    image: ${TUNNEL_IMAGE:?Pin official cloudflared image digest}
+    command: [tunnel, --no-autoupdate, --protocol, http2, --url, 'http://api:8000']
+    networks: [staging]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 64m
+    cpus: 0.1
+    restart: unless-stopped
+
+networks:
+  staging: {name: riskdesk-pwa-stage-private}
+  sql-upstream:
+    external: true
+    name: riskdesk-prod_riskdesk-internal
+
+volumes:
+  model-artifacts:
+  reports-data:
+  redis-data:
+  mail-data:

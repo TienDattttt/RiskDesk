@@ -35,7 +35,19 @@ def client(seeded_settings, database):
     AccountToken.__table__.create(database, checkfirst=True)
     try:
         with TestClient(create_app(seeded_settings)) as client:
-            yield client
+            # OTP state is keyed with per-account HMACs. Track the exact Redis
+            # keys touched by this test rather than deleting a shared namespace.
+            touched = set()
+            original_eval = client.app.state.redis.eval
+            def tracked_eval(script, count, *args):
+                touched.update(args[:count])
+                return original_eval(script, count, *args)
+            client.app.state.redis.eval = tracked_eval
+            try:
+                yield client
+            finally:
+                if touched:
+                    client.app.state.redis.delete(*touched)
     finally:
         AccountToken.__table__.drop(database, checkfirst=True)
 
@@ -144,36 +156,46 @@ def test_cli_provisioning_accepts_an_eight_char_unicode_password(client, databas
         assert session.get(User, account_id).password_set_at is not None
 
 
-def test_password_change_verifies_current_password_and_revokes_existing_sessions(client, login):
+@pytest.fixture
+def otp_mail(monkeypatch):
+    messages = []
+    def send(settings, **message):
+        messages.append(message)
+        return True
+    monkeypatch.setattr("app.modules.auth.router.send_password_otp_email", send)
+    return messages
+
+
+def change_grant(client, headers, otp_mail):
+    response = client.post(CHANGE_PASSWORD + "/request-otp", headers=headers, json={"current_password": "test-fixture-password"})
+    assert response.status_code == 200, response.text
+    verified = client.post(CHANGE_PASSWORD + "/verify-otp", headers=headers, json={
+        "challenge_id": response.json()["challenge_id"], "otp": otp_mail[-1]["otp"],
+    })
+    assert verified.status_code == 200, verified.text
+    return verified.json()["verification_token"]
+
+
+def test_password_change_verifies_current_password_and_revokes_existing_sessions(client, login, otp_mail):
     profile = login(client, "analyst")
     headers = bearer(profile["access_token"])
     second_headers = bearer(login(client, "analyst")["access_token"])
-    current = "test-fixture-password"
-    replacement = "é" * 7 + "a"
-    body = {"current_password": current, "new_password": replacement}
-    assert client.post(CHANGE_PASSWORD, json=body).status_code == 401
-    incorrect = client.post(CHANGE_PASSWORD, headers=headers, json={**body, "current_password": "incorrect"})
-    assert incorrect.status_code == 400
+    assert client.post(CHANGE_PASSWORD + "/request-otp", json={"current_password": "test-fixture-password"}).status_code == 401
+    assert client.post(CHANGE_PASSWORD + "/request-otp", headers=headers, json={"current_password": "incorrect"}).status_code == 400
+    grant = change_grant(client, headers, otp_mail)
     assert client.post(CHANGE_PASSWORD, headers=headers, json={
-        "current_password": current, "new_password": current,
+        "verification_token": grant, "new_password": "test-fixture-password",
     }).status_code == 422
-    assert client.get(ME, headers=headers).json() == profile["user_info"]
-
-    changed = client.post(CHANGE_PASSWORD, headers=headers | {"X-Request-ID": "pw-change-ok"}, json=body)
+    changed = client.post(CHANGE_PASSWORD, headers=headers | {"X-Request-ID": "pw-change-ok"}, json={
+        "verification_token": grant, "new_password": "é" * 7 + "a",
+    })
     assert changed.status_code == 204, changed.text
-    assert changed.content == b""
     assert client.get(ME, headers=headers).status_code == 401
     assert client.get(ME, headers=second_headers).status_code == 401
-    assert client.post(LOGIN, json={"email": "analyst@example.test", "password": current}).status_code == 401
-    signed_in = client.post(LOGIN, json={"email": "analyst@example.test", "password": replacement})
-    assert signed_in.status_code == 200, signed_in.text
-    assert signed_in.json()["user_info"] == profile["user_info"]
+    assert client.post(LOGIN, json={"email": "analyst@example.test", "password": "é" * 7 + "a"}).status_code == 200
     with client.app.state.session_factory() as session:
-        user = session.get(User, profile["user_info"]["id"])
-        assert user.auth_version == 1
-        assert user.hashed_password != replacement
-        audit_row = session.scalar(select(AuditLog).where(AuditLog.request_id == "pw-change-ok"))
-        assert audit_row is not None and audit_row.action == "auth.change_password"
+        assert session.get(User, profile["user_info"]["id"]).auth_version == 1
+        assert session.scalar(select(AuditLog).where(AuditLog.request_id == "pw-change-ok")).action == "auth.change_password"
 
 
 @pytest.mark.parametrize("password", ["a", "é" * 4, "aaaaaaaa", "é" * 8, "        ", "é" * 37, "abc\x00defgh"])
@@ -181,27 +203,28 @@ def test_password_change_rejects_invalid_new_passwords(client, login, password):
     profile = login(client, "analyst")
     headers = bearer(profile["access_token"])
     response = client.post(CHANGE_PASSWORD, headers=headers, json={
-        "current_password": "test-fixture-password", "new_password": password,
+        "verification_token": "v" * 64, "new_password": password,
     })
     assert response.status_code == 422, response.text
     assert response.json()["detail"][0]["location"] == ["body", "new_password"]
     assert client.get(ME, headers=headers).json() == profile["user_info"]
 
 
-def test_concurrent_password_changes_cannot_both_use_the_same_current_password(client, login):
+def test_concurrent_password_changes_cannot_both_use_the_same_verified_grant(client, login, otp_mail):
     profile = login(client, "analyst")
     headers = bearer(profile["access_token"])
+    grant = change_grant(client, headers, otp_mail)
     candidates = ["candidate-password-one", "candidate-password-two"]
 
     def change(candidate):
         return client.post(CHANGE_PASSWORD, headers=headers, json={
-            "current_password": "test-fixture-password", "new_password": candidate,
+            "verification_token": grant, "new_password": candidate,
         })
 
     with ThreadPoolExecutor(max_workers=2) as executor:
         responses = list(executor.map(change, candidates))
 
-    assert sorted(response.status_code for response in responses) == [204, 401]
+    assert sorted(response.status_code for response in responses) in ([204, 400], [204, 401])
     for candidate, response in zip(candidates, responses, strict=True):
         sign_in = client.post(LOGIN, json={"email": "analyst@example.test", "password": candidate})
         assert sign_in.status_code == (200 if response.status_code == 204 else 401)
@@ -209,14 +232,14 @@ def test_concurrent_password_changes_cannot_both_use_the_same_current_password(c
         assert session.get(User, profile["user_info"]["id"]).auth_version == 1
 
 
-def test_registration_creates_a_viewer_with_a_reusable_login(client):
+def test_registration_creates_a_member_with_a_reusable_login(client):
     credentials = {"email": " New.User@example.test ", "password": "registration-password", "full_name": " Nguyễn An "}
     assert client.get(REGISTER).json() == {"enabled": True}
     response = client.post(REGISTER, json=credentials)
     assert response.status_code == 201
     account = response.json()
     profile = account["user_info"]
-    assert profile == {"id": profile["id"], "email": "new.user@example.test", "full_name": "Nguyễn An", "role": "viewer"}
+    assert profile == {"id": profile["id"], "email": "new.user@example.test", "full_name": "Nguyễn An", "role": "analyst"}
     headers = bearer(account["access_token"])
     assert client.get(ME, headers=headers).json() == profile
     assert client.get("/api/v1/admin/users", headers=headers).status_code == 403
@@ -296,12 +319,12 @@ def test_invalid_token_returns_401(client):
     ("POST", "/predict/batch", [SCORING_INPUT]),
     ("GET", "/model-info", None),
 ])
-def test_technical_inference_routes_reject_missing_token_and_viewer(client, login, method, path, body):
+def test_technical_inference_routes_require_auth_and_allow_legacy_members(client, login, method, path, body):
     viewer = login(client, "viewer")["access_token"]
 
     url = INFERENCE + path
     assert client.request(method, url, json=body).status_code == 401
-    assert client.request(method, url, json=body, headers=bearer(viewer)).status_code == 403
+    assert client.request(method, url, json=body, headers=bearer(viewer)).status_code == 200
     assert client.get(ME, headers=bearer(viewer)).status_code == 200
 
 
@@ -327,7 +350,7 @@ def test_inference_uses_current_role_and_rejects_inactive_user(client, login):
     assert client.post(url, json=SCORING_INPUT, headers=headers).status_code == 200
     with client.app.state.session_factory.begin() as session:
         session.get(User, auth["user_info"]["id"]).role = "viewer"
-    assert client.post(url, json=SCORING_INPUT, headers=headers).status_code == 403
+    assert client.post(url, json=SCORING_INPUT, headers=headers).status_code == 200
     with client.app.state.session_factory.begin() as session:
         session.get(User, auth["user_info"]["id"]).is_active = False
     assert client.get(ME, headers=headers).status_code == 401
@@ -343,7 +366,7 @@ def test_audit_records_only_marked_routes_including_denied_requests(client, logi
     assert client.get(f"{INFERENCE}/model-info", headers=headers).status_code == 200
     assert client.post(LOGIN, json={"email": "analyst@example.test", "password": "bad"}).status_code == 401
     assert client.post(url, json=SCORING_INPUT).status_code == 401
-    assert client.post(url, json=SCORING_INPUT, headers=bearer(viewer["access_token"])).status_code == 403
+    assert client.post(url, json=SCORING_INPUT, headers=bearer(viewer["access_token"])).status_code == 200
     assert client.post(url, json=SCORING_INPUT, headers={**headers, "X-Request-ID": "audit-test"}).status_code == 200
     assert client.post(f"{url}/batch", json=[SCORING_INPUT], headers=headers).status_code == 200
 
@@ -358,7 +381,7 @@ def test_audit_records_only_marked_routes_including_denied_requests(client, logi
         ("login", analyst_id, LOGIN, 200),
         ("login", None, LOGIN, 401),
         ("predict", None, url, 401),
-        ("predict", viewer_id, url, 403),
+        ("predict", viewer_id, url, 200),
         ("predict", analyst_id, url, 200),
         ("predict", analyst_id, f"{url}/batch", 200),
     ]
@@ -397,18 +420,18 @@ def test_logout_writes_audit_log_entry(client, login):
 def test_change_password_is_rate_limited_per_user(client, login):
     headers = bearer(login(client, "analyst")["access_token"])
     for _ in range(5):
-        res = client.post(CHANGE_PASSWORD, headers=headers, json={
-            "current_password": "wrong-password", "new_password": "new-password-123",
+        res = client.post(CHANGE_PASSWORD + "/request-otp", headers=headers, json={
+            "current_password": "wrong-password",
         })
         assert res.status_code == 400
-    limited = client.post(CHANGE_PASSWORD, headers=headers, json={
-        "current_password": "wrong-password", "new_password": "new-password-123",
+    limited = client.post(CHANGE_PASSWORD + "/request-otp", headers=headers, json={
+        "current_password": "wrong-password",
     })
     assert limited.status_code == 429
     assert 1 <= int(limited.headers["Retry-After"]) <= 60
 
 
-def test_invite_activation_and_password_reset_lifecycle(client, login):
+def test_invite_activation_keeps_single_use_links(client, login):
     admin_headers = bearer(login(client, "admin")["access_token"])
     provisioned = client.post("/api/v1/admin/users", headers=admin_headers, json={
         "email": "invited@example.test", "role": "analyst", "full_name": "Invited Analyst",
@@ -424,7 +447,7 @@ def test_invite_activation_and_password_reset_lifecycle(client, login):
     assert client.post(LOGIN, json={"email": "invited@example.test", "password": "anything-here"}).status_code == 401
     unactivated_forgot = client.post(FORGOT_PASSWORD, json={"email": "invited@example.test"})
     assert unactivated_forgot.status_code == 200
-    assert unactivated_forgot.json()["debug_reset_token"] is None
+    assert "debug_reset_token" not in unactivated_forgot.json()
 
     # Activate with invite token -> returns JWT & activates account.
     activated = client.post(ACTIVATE_INVITE, json={
@@ -440,64 +463,18 @@ def test_invite_activation_and_password_reset_lifecycle(client, login):
         "token": "not-a-valid-token", "new_password": "Activated-Password-2",
     }).status_code == 400
 
-    # Forgot password returns 200 anti-enumeration for missing & activated users.
-    unknown_forgot = client.post(FORGOT_PASSWORD, json={"email": "nobody@example.test"})
-    assert unknown_forgot.status_code == 200
-    assert unknown_forgot.json()["debug_reset_token"] is None
-
-    forgot = client.post(FORGOT_PASSWORD, json={"email": "invited@example.test"})
-    assert forgot.status_code == 200
-    reset_token = forgot.json()["debug_reset_token"]
-    assert reset_token
-
-    # Same password rejected with 422; valid new password resets with 204 and revokes existing session.
-    assert client.post(RESET_PASSWORD, json={
-        "token": reset_token, "new_password": "Activated-Password-1",
-    }).status_code == 422
-    reset_resp = client.post(RESET_PASSWORD, json={
-        "token": reset_token, "new_password": "Reset-Password-2",
-    })
-    assert reset_resp.status_code == 204
-    assert client.get(ME, headers=bearer(activated.json()["access_token"])).status_code == 401
-    assert client.post(RESET_PASSWORD, json={
-        "token": reset_token, "new_password": "Reset-Password-3",
-    }).status_code == 400
-    assert client.post(LOGIN, json={
-        "email": "invited@example.test", "password": "Reset-Password-2",
-    }).status_code == 200
+def test_forgot_password_returns_no_debug_credentials_in_any_environment(client):
+    for environment in ("test", "production"):
+        client.app.state.settings.env = environment
+        response = client.post(FORGOT_PASSWORD, json={"email": "missing@example.test"})
+        assert response.status_code == 200
+        assert set(response.json()) == {"message", "challenge_id", "expires_in", "resend_after"}
+    response = client.post(RESET_PASSWORD, json={"token": "legacy-token", "new_password": "Replacement-Password-1"})
+    assert response.status_code == 422
+    assert "legacy-token" not in response.text
 
 
-def test_forgot_password_hides_debug_token_in_production_and_expired_tokens_fail(client, login):
-    analyst = login(client, "analyst")
-    client.app.state.settings.env = "production"
-    prod_forgot = client.post(FORGOT_PASSWORD, json={"email": "analyst@example.test"})
-    assert prod_forgot.status_code == 200
-    assert prod_forgot.json()["debug_reset_token"] is None
-    client.app.state.settings.env = "test"
-
-    with client.app.state.session_factory.begin() as session:
-        token_row = session.scalar(
-            select(AccountToken).where(AccountToken.user_id == analyst["user_info"]["id"])
-        )
-        assert token_row is not None
-        token_row.expires_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=1)
-
-    forgot2 = client.post(FORGOT_PASSWORD, json={"email": "analyst@example.test"})
-    raw_token = forgot2.json()["debug_reset_token"]
-    with client.app.state.session_factory.begin() as session:
-        row = session.scalar(
-            select(AccountToken).where(
-                AccountToken.user_id == analyst["user_info"]["id"],
-                AccountToken.used_at.is_(None),
-            )
-        )
-        row.expires_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(seconds=5)
-    assert client.post(RESET_PASSWORD, json={
-        "token": raw_token, "new_password": "New-Password-99",
-    }).status_code == 400
-
-
-def test_users_me_profile_patch_and_assignable_excludes_viewers(client, login):
+def test_users_me_profile_patch_and_assignable_includes_legacy_members(client, login):
     viewer = login(client, "viewer")
     analyst = login(client, "analyst")
     viewer_headers = bearer(viewer["access_token"])
@@ -508,11 +485,11 @@ def test_users_me_profile_patch_and_assignable_excludes_viewers(client, login):
     assert res.json()["full_name"] == "Updated Viewer"
     assert client.patch(USERS_ME, headers=viewer_headers, json={"role": "admin"}).status_code == 422
 
-    assert client.get(USERS_ASSIGNABLE, headers=viewer_headers).status_code == 403
+    assert client.get(USERS_ASSIGNABLE, headers=viewer_headers).status_code == 200
     assignable = client.get(USERS_ASSIGNABLE, headers=analyst_headers)
     assert assignable.status_code == 200
     roles = {row["role"] for row in assignable.json()}
-    assert roles == {"admin", "analyst"}
+    assert roles == {"admin", "analyst", "viewer"}
 
 
 def test_cli_reset_password_updates_password_and_revokes_sessions(client, login, database):

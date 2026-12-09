@@ -1,0 +1,8 @@
+**
+!deploy/
+!deploy/staging/
+!deploy/staging/capture_mail.py
+!deploy/staging/gmail_uat.py
+!deploy/staging/member_mail.py
+**/.secrets
+**/.secrets/**

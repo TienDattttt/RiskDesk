@@ -155,7 +155,7 @@ def test_watchlist_ownership_covers_collection_detail_changes_and_mutations(work
         ("POST", f"{path}/items", {"ticker": "BBB"}),
         ("PATCH", item_path, {"note": "x"}),
     ):
-        assert client.request(method, url, headers=headers["viewer"], json=payload).status_code == 403
+        assert client.request(method, url, headers=headers["viewer"], json=payload).status_code == (200 if url in (WATCHLISTS, f"{WATCHLISTS}/assigned") else 404)
     for role in ("second", "admin"):
         for url in (path, f"{path}/changes"):
             assert client.get(url, headers=headers[role]).status_code == 404
@@ -167,9 +167,9 @@ def test_watchlist_ownership_covers_collection_detail_changes_and_mutations(work
         ("PATCH", item_path, {"note": "Unauthorized"}),
         ("DELETE", item_path, None),
     ]:
-        for role, status_code in (("second", 404), ("viewer", 403), ("admin", 404)):
+        for role, status_code in (("second", 404), ("viewer", 404), ("admin", 404)):
             assert client.request(method, url, headers=headers[role], json=payload).status_code == status_code
-    assert client.post(WATCHLISTS, headers=headers["viewer"], json={"name": "Viewer list"}).status_code == 403
+    assert client.post(WATCHLISTS, headers=headers["viewer"], json={"name": "Member list"}).status_code == 201
 
 
 def test_item_validation_and_duplicate_insert_preserve_existing_item(working_list):
@@ -353,7 +353,7 @@ def test_compare_scores_marks_basis_changed_across_model_versions_and_assignable
 
     client, headers, _, _ = working_list
     assert client.get("/api/v1/users/assignable").status_code == 401
-    assert client.get("/api/v1/users/assignable", headers=headers["viewer"]).status_code == 403
+    assert client.get("/api/v1/users/assignable", headers=headers["viewer"]).status_code == 200
     for role in ("analyst", "admin"):
         res = client.get("/api/v1/users/assignable", headers=headers[role])
         assert res.status_code == 200
@@ -362,7 +362,7 @@ def test_compare_scores_marks_basis_changed_across_model_versions_and_assignable
         assert all(set(row) == {"id", "full_name", "role"} for row in rows)
 
 
-def test_watchlist_rejects_viewer_assignee_and_supports_assigned_endpoint_and_assignee_patch(working_list):
+def test_watchlist_accepts_legacy_member_assignee_and_limits_assignee_patch(working_list):
     client, headers, users, companies = working_list
     analyst = headers["analyst"]
     second = headers["second"]
@@ -370,7 +370,7 @@ def test_watchlist_rejects_viewer_assignee_and_supports_assigned_endpoint_and_as
     inactive_path = create_watchlist(client, analyst)
     assert client.post(
         f"{path}/items", headers=analyst, json={"ticker": "CCC", "assigned_to": users["viewer"]},
-    ).status_code == 422
+    ).status_code == 201
 
     item_a = add_item(client, path, analyst, "AAA", note="Initial note", assigned_to=users["second"])
     add_item(client, path, analyst, "BBB", assigned_to=users["admin"])
@@ -379,7 +379,8 @@ def test_watchlist_rejects_viewer_assignee_and_supports_assigned_endpoint_and_as
 
     assert client.patch(
         f"{path}/items/{companies['AAA']}", headers=analyst, json={"assigned_to": users["viewer"]},
-    ).status_code == 422
+    ).status_code == 200
+    assert client.patch(f"{path}/items/{companies['AAA']}", headers=analyst, json={"assigned_to": users["second"]}).status_code == 200
 
     with client.app.state.session_factory.begin() as session:
         session.add(score(companies["AAA"], datetime(2025, 6, 1), 0.75))
@@ -396,7 +397,7 @@ def test_watchlist_rejects_viewer_assignee_and_supports_assigned_endpoint_and_as
     assert rows[0]["latest_score"]["score"] == 0.75
     assert rows[0]["latest_score"]["risk_level"] == "high"
 
-    assert client.get(f"{WATCHLISTS}/assigned", headers=headers["viewer"]).status_code == 403
+    assert client.get(f"{WATCHLISTS}/assigned", headers=headers["viewer"]).status_code == 200
 
     # Assignee can update status and note, but not assigned_to
     updated = client.patch(

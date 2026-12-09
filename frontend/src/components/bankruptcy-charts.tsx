@@ -1,3 +1,4 @@
+import { bankruptcyFeatureLabel } from '@/lib/bankruptcy-input'
 import {
   Bar,
   BarChart,
@@ -77,14 +78,14 @@ export function BankruptcyFactors({
   if (result.base_value != null && Number.isFinite(result.base_value)) {
     let running = result.base_value
     waterfall.push({ label: 'Điểm nền', range: [Math.min(0, running), Math.max(0, running)], delta: running, neutral: true })
-    const main = sorted.slice(0, 6).map(item => ({ label: item.label, delta: item.contribution }))
+    const main = sorted.slice(0, 6).map(item => ({ label: bankruptcyFeatureLabel(item.label), delta: item.contribution }))
     const rest = sorted.slice(6).reduce((sum, item) => sum + item.contribution, 0)
     if (sorted.length > 6) {
       main.push({ label: 'Các yếu tố còn lại', delta: rest })
     }
     for (const item of main) {
       waterfall.push({
-        label: item.label,
+        label: bankruptcyFeatureLabel(item.label),
         range: [Math.min(running, running + item.delta), Math.max(running, running + item.delta)],
         delta: item.delta,
       })
@@ -107,7 +108,7 @@ export function BankruptcyFactors({
       contributions={sorted.map(item => ({
         feature: item.feature,
         contribution: item.contribution,
-        label: item.label,
+        label: bankruptcyFeatureLabel(item.label),
         value: item.value,
       }))}
       tone="bankruptcy"
@@ -119,7 +120,7 @@ export function BankruptcyFactors({
       Đây là cách mô hình diễn giải theo từng chỉ tiêu, không khẳng định quan hệ nhân quả gây phá sản.
     </p>
     {waterfall.length > 0 && <details className="bk-details">
-      <summary>Khám phá chuỗi cộng dồn từ điểm nền (Waterfall)</summary>
+      <summary>Khám phá các yếu tố cộng dồn từ mức ban đầu</summary>
       <p className="bk-chart-note">
         Từ điểm nền đến đầu ra cuối. Sáu yếu tố lớn nhất được tách riêng; các yếu tố còn lại được cộng chung để giữ đúng tổng.
       </p>
@@ -389,7 +390,7 @@ export function EvaluationByYearChart({
             if (!active || !row) return null
             return <div className="chart-tooltip" role="status" aria-atomic="true">
               <strong>Năm mục tiêu {row.year}</strong>
-              <span><span>AP (PR-AUC)</span><b>{percent(row.ap)}</b></span>
+              <span><span>Chính xác trung bình (AP)</span><b>{percent(row.ap)}</b></span>
               <span><span>Recall</span><b>{percent(row.recall)}</b></span>
               <small>{count(row.n)} quan sát · {count(row.positives)} mẫu dương</small>
             </div>
@@ -406,9 +407,9 @@ export function EvaluationByYearChart({
         caption="Chỉ số kiểm định theo năm mục tiêu"
         columns={[
           { key: 'year', label: 'Năm mục tiêu', className: 'numeric', cell: row => row.year },
-          { key: 'n', label: 'Quan sát / Dương', className: 'numeric', cell: row => `${count(row.n)} / ${count(row.positives)}` },
-          { key: 'ap', label: 'AP (PR-AUC)', className: 'numeric', cell: row => percent(row.ap) },
-          { key: 'recall', label: 'Recall', className: 'numeric', cell: row => percent(row.recall) },
+          { key: 'n', label: 'Hồ sơ / Có sự kiện', className: 'numeric', cell: row => `${count(row.n)} / ${count(row.positives)}` },
+          { key: 'ap', label: 'Chính xác trung bình (AP)', className: 'numeric', cell: row => percent(row.ap) },
+          { key: 'recall', label: 'Nhận diện rủi ro', className: 'numeric', cell: row => percent(row.recall) },
         ]}
       />
     </ChartDisclosure>
@@ -438,7 +439,7 @@ export function BatchScatterChart({
   })
 
   if (!points.length) {
-    return <State title="Không có hồ sơ hợp lệ đủ cả điểm ML và Altman Z (1968) để vẽ phân tán." />
+    return <State title="Không có hồ sơ hợp lệ đủ cả điểm mô hình và Altman Z (1968) để vẽ phân tán." />
   }
 
   const threshold = points[0].threshold
@@ -460,7 +461,7 @@ export function BatchScatterChart({
       <ScatterChart
         margin={{ top: 10, right: 16, bottom: 4, left: 0 }}
         accessibilityLayer
-        aria-label="Biểu đồ phân tán đối chiếu điểm ML và Altman Z của lô CSV"
+        aria-label="Biểu đồ phân tán đối chiếu điểm mô hình và Altman Z của lô CSV"
       >
         <CartesianGrid stroke="var(--grid)" strokeDasharray="3 4" />
         <XAxis
@@ -477,7 +478,7 @@ export function BatchScatterChart({
         <YAxis
           type="number"
           dataKey="y"
-          name="Điểm ML"
+          name="Điểm mô hình"
           tick={axisTick}
           tickLine={false}
           axisLine={false}
@@ -496,8 +497,8 @@ export function BatchScatterChart({
             if (!active || !pt) return null
             return <div className="chart-tooltip" role="status" aria-atomic="true">
               <strong>{pt.name}</strong>
-              <span><span>Điểm ML</span><b>{score(pt.y)}</b></span>
-              <span><span>Kết luận ML (ngưỡng {score(pt.threshold)})</span><b>{pt.prediction === 1 ? 'Vượt ngưỡng cảnh báo' : 'Dưới ngưỡng cảnh báo'}</b></span>
+              <span><span>Điểm mô hình</span><b>{score(pt.y)}</b></span>
+              <span><span>Kết luận mô hình (ngưỡng {score(pt.threshold)})</span><b>{pt.prediction === 1 ? 'Vượt ngưỡng cảnh báo' : 'Dưới ngưỡng cảnh báo'}</b></span>
               <span><span>Altman Z (1968)</span><b>{number(pt.altmanZ)}</b></span>
               {pt.zone && <span><span>Vùng Altman Z</span><b>{altmanZoneLabels[pt.zone] ?? pt.zone}</b></span>}
             </div>
@@ -520,17 +521,17 @@ export function BatchScatterChart({
       </ScatterChart>
     </ChartContainer>
     <p className="bk-chart-note">
-      Trục ngang dùng thang phi tuyến asinh quanh các mốc tham chiếu Altman Z (1,81 và 2,99); đường ngang đứt là ngưỡng ML {score(threshold)}.
+      Trục ngang nén các giá trị quá lớn hoặc nhỏ để dễ đối chiếu, giữ các mốc Altman Z (1,81 và 2,99); đường ngang đứt là ngưỡng mô hình {score(threshold)}.
     </p>
-    <ChartDisclosure summary="Xem bảng đối chiếu điểm ML và Altman Z lô CSV">
+    <ChartDisclosure summary="Xem bảng đối chiếu điểm mô hình và Altman Z lô CSV">
       <DataTable
         items={points}
         rowKey={pt => pt.rowId}
-        caption="Bảng đối chiếu điểm ML và Altman Z (1968) của các hồ sơ hợp lệ trong lô CSV"
+        caption="Bảng đối chiếu điểm mô hình và Altman Z (1968) của các hồ sơ hợp lệ trong lô CSV"
         columns={[
           { key: 'name', label: 'Hồ sơ', cell: pt => pt.name },
-          { key: 'score', label: 'Điểm ML', className: 'numeric', cell: pt => score(pt.y) },
-          { key: 'ml', label: 'Kết luận ML', cell: pt => pt.prediction === 1 ? 'Vượt ngưỡng cảnh báo' : 'Dưới ngưỡng cảnh báo' },
+          { key: 'score', label: 'Điểm mô hình', className: 'numeric', cell: pt => score(pt.y) },
+          { key: 'ml', label: 'Kết luận mô hình', cell: pt => pt.prediction === 1 ? 'Vượt ngưỡng cảnh báo' : 'Dưới ngưỡng cảnh báo' },
           { key: 'z', label: 'Altman Z (1968)', className: 'numeric', cell: pt => number(pt.altmanZ) },
           { key: 'zone', label: 'Vùng Altman Z', cell: pt => pt.zone ? (altmanZoneLabels[pt.zone] ?? pt.zone) : '—' },
         ]}

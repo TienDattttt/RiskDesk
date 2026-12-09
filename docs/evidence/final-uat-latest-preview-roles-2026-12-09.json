@@ -1,0 +1,155 @@
+{
+  "preview": "https://riskdesk-mmpog6qzs-pth-aimy04s-projects.vercel.app",
+  "browser": "Chromium",
+  "physicalIPhone": false,
+  "results": [
+    {
+      "role": "viewer",
+      "mobile": false,
+      "path": "/companies",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": false,
+      "path": "/watchlists",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": false,
+      "path": "/alerts",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": false,
+      "path": "/reports",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": false,
+      "path": "/more",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": false,
+      "path": "/admin",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": true,
+      "path": "/companies",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": true,
+      "path": "/watchlists",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": true,
+      "path": "/alerts",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": true,
+      "path": "/reports",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": true,
+      "path": "/more",
+      "passed": true
+    },
+    {
+      "role": "viewer",
+      "mobile": true,
+      "path": "/admin",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": false,
+      "path": "/companies",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": false,
+      "path": "/watchlists",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": false,
+      "path": "/alerts",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": false,
+      "path": "/reports",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": false,
+      "path": "/more",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": false,
+      "path": "/admin",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": true,
+      "path": "/companies",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": true,
+      "path": "/watchlists",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": true,
+      "path": "/alerts",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": true,
+      "path": "/reports",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": true,
+      "path": "/more",
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "mobile": true,
+      "path": "/admin",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "fixturesDeactivated": true,
+  "historical": true,
+  "release_authority": "Historical milestone only. Use docs/final-release-validation.md and exact-head CI/current release artifacts; do not reinterpret emulation as a physical device."
+}

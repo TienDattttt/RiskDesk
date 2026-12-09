@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from importlib.metadata import version
 from io import BytesIO
@@ -20,6 +21,8 @@ from pypdf import PdfReader
 from pydantic import ValidationError
 from redis import Redis
 from sqlalchemy import text
+
+from otp_mail_capture import captured_invite, captured_otp
 
 from app.core.config import Settings, get_settings
 from app.db.create_admin import create_admin
@@ -64,6 +67,7 @@ class Http:
         result = self.json("POST", f"{API}/auth/login", json={"email": email, "password": password})
         assert result["token_type"].lower() == "bearer" and result["expires_in"] > 0
         return result["access_token"]
+
 
 
 def register_alternate():
@@ -195,19 +199,23 @@ def verify_auth(http, password):
     http.call("POST", f"{API}/admin/users", token=admin, status=422, json={
         "email": analysts_email, "password": password, "role": "analyst",
     })
+    invite_started = time()
     provisioned = http.json("POST", f"{API}/admin/users", token=admin, status=201, json={
         "email": analysts_email, "role": "analyst", "full_name": "Release Analyst",
     })
-    assert provisioned["password_set"] is False and provisioned["invite_token"]
+    assert provisioned["password_set"] is False
+    first_invite = captured_invite(provisioned, analysts_email, after=invite_started)
     http.call("POST", f"{API}/auth/login", status=401, json={"email": analysts_email, "password": password})
+    reissue_started = time()
     reissued = http.json("POST", f"{API}/admin/users/{provisioned['id']}/reissue-invite", token=admin,
                          path=f"{API}/admin/users/{{id}}/reissue-invite")
-    assert reissued["invite_token"] and reissued["invite_token"] != provisioned["invite_token"]
+    reissued_token = captured_invite(reissued, analysts_email, after=reissue_started)
+    assert reissued_token != first_invite
     http.call("POST", f"{API}/auth/activate-invite", status=400, json={
-        "token": provisioned["invite_token"], "new_password": password,
+        "token": first_invite, "new_password": password,
     })
     activated_analyst = http.json("POST", f"{API}/auth/activate-invite", status=200, json={
-        "token": reissued["invite_token"], "new_password": password,
+        "token": reissued_token, "new_password": password,
     })
     assert activated_analyst["user_info"]["role"] == "analyst"
     updated_me = http.json("PATCH", f"{API}/users/me", token=activated_analyst["access_token"],
@@ -216,15 +224,24 @@ def verify_auth(http, password):
 
     registration = f"{API}/auth/register"
     assert http.json("GET", registration) == {"enabled": True}
-    credentials = {"email": f"viewer-{token_hex(6)}@example.test", "password": token_hex(18), "full_name": "Độc giả"}
+    credentials = {"email": f"member-{token_hex(6)}@example.test", "password": token_hex(18), "full_name": "Thành viên mới"}
     http.call("POST", registration, status=422, json={**credentials, "role": "admin"})
-    registered_viewer = http.json("POST", registration, status=201, json=credentials)
-    assert registered_viewer["user_info"]["role"] == "viewer"
-    http.call("GET", f"{API}/admin/users", token=registered_viewer["access_token"], status=403)
+    registered_member = http.json("POST", registration, status=201, json=credentials)
+    assert registered_member["user_info"]["role"] == "analyst"
+    http.call("GET", f"{API}/admin/users", token=registered_member["access_token"], status=403)
     http.call("POST", registration, status=409, json=credentials)
-    assert http.json("GET", f"{API}/auth/me", token=http.login(credentials["email"], credentials["password"])) == registered_viewer["user_info"]
+    assert http.json("GET", f"{API}/auth/me", token=http.login(credentials["email"], credentials["password"])) == registered_member["user_info"]
+    # Retain a real legacy viewer code to check backwards compatibility, independently of signup.
+    legacy_started = time()
+    legacy = http.json("POST", f"{API}/admin/users", token=admin, status=201, json={
+        "email": f"legacy-viewer-{token_hex(6)}@example.test", "role": "viewer", "full_name": "Legacy member",
+    })
+    legacy_invite = captured_invite(legacy, legacy["email"], after=legacy_started)
+    activated_viewer = http.json("POST", f"{API}/auth/activate-invite", json={
+        "token": legacy_invite, "new_password": password,
+    })
     tokens = {
-        "admin": admin, "analyst": activated_analyst["access_token"], "viewer": registered_viewer["access_token"],
+        "admin": admin, "analyst": activated_analyst["access_token"], "viewer": activated_viewer["access_token"],
     }
     ids = {}
     for role, token in tokens.items():
@@ -232,7 +249,7 @@ def verify_auth(http, password):
         assert user["role"] == role
         ids[role] = user["id"]
     viewer = tokens["viewer"]
-    http.call("GET", f"{API}/inference/model-info", token=viewer, status=403)
+    http.call("GET", f"{API}/inference/model-info", token=viewer, status=200)
     http.call("GET", f"{API}/admin/users", token=viewer, status=403)
     return tokens, ids
 
@@ -442,14 +459,16 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     detail_path = f"{base}/{{id}}"
     assert watchlist in http.json("GET", base, token=analyst)
     assert http.json("PATCH", detail, token=analyst, path=detail_path, json={"description": "E2E 2025"})["description"]
-    http.call("GET", detail, token=viewer, status=403)
+    http.call("GET", detail, token=viewer, status=404)
     items = {}
     for symbol in dict.fromkeys((ticker, changing, missing)):
         items[symbol] = http.json("POST", f"{detail}/items", token=analyst, status=201,
                                   path=f"{detail_path}/items", json={"ticker": symbol})
     item_route = f"{detail}/items/{items[ticker]['company_id']}"
     item_path = f"{detail_path}/items/{{company_id}}"
-    http.call("PATCH", item_route, token=analyst, status=422, json={"assigned_to": ids["viewer"]})
+    # Historical viewer accounts are members under the PWA policy.
+    assert http.json("PATCH", item_route, token=analyst, json={"assigned_to": ids["viewer"]})["assigned_to"] == ids["viewer"]
+    http.call("PATCH", item_route, token=analyst, status=422, json={"assigned_to": 2_147_483_647})
     assert http.json("PATCH", item_route, token=analyst, path=item_path, json={
         "status": "under_review", "note": "Đã đối chiếu", "assigned_to": ids["admin"],
     })["assigned_to"] == ids["admin"]
@@ -464,9 +483,9 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     assert first_view["previous_viewed_at"] is None
     assignable = http.json("GET", f"{API}/users/assignable", token=analyst)
     assignable_ids = {user["id"] for user in assignable}
-    assert ids["admin"] in assignable_ids and ids["analyst"] in assignable_ids and ids["viewer"] not in assignable_ids
+    assert ids["admin"] in assignable_ids and ids["analyst"] in assignable_ids and ids["viewer"] in assignable_ids
     assert all("email" not in user for user in assignable)
-    http.call("GET", f"{API}/users/assignable", token=viewer, status=403)
+    http.call("GET", f"{API}/users/assignable", token=viewer, status=200)
     configs = {"score_threshold": {"threshold": 0.0}, "score_change": {"threshold": 0.0},
                "risk_level_change": {}, "missing_data": {}}
     rules = {}
@@ -536,7 +555,10 @@ def verify_watchlist_alerts(http, engine, settings, celery, tokens, ids, year, r
     assert any(item["new_alerts"] for item in second["items"])
     assert http.json("GET", alerts, token=viewer)["total"] == 0
     alert_id = next(alert["id"] for alert in inbox["items"] if alert["rule_id"] == rid)
-    http.call("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, status=422, json={"assigned_to": ids["viewer"]})
+    assert http.json("PATCH", f"{alerts}/{alert_id}/assign", token=analyst,
+                     json={"assigned_to": ids["viewer"]})["assigned_to"] == ids["viewer"]
+    http.call("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, status=422,
+              json={"assigned_to": 2_147_483_647})
     assert http.json("PATCH", f"{alerts}/{alert_id}/assign", token=analyst, path=f"{alerts}/{{id}}/assign",
                      json={"assigned_to": ids["admin"]})["assigned_to"] == ids["admin"]
     assert http.json("GET", alerts, token=admin, params={"is_read": "false", "severity": "warning"})["total"] == 1
@@ -558,12 +580,14 @@ def verify_admin(http, tokens, registered, alternate, sample, year, batch_task):
     users = f"{base}/users"
     password = token_hex(18)
     email = f"operator-{token_hex(6)}@example.test"
+    invite_started = time()
     provisioned = http.json("POST", users, token=admin, status=201,
                             json={"email": email, "role": "viewer"})
     user_id = provisioned["id"]
-    assert provisioned["password_set"] is False and provisioned["invite_token"]
+    assert provisioned["password_set"] is False
+    invite_token = captured_invite(provisioned, email, after=invite_started)
     http.json("POST", f"{API}/auth/activate-invite", status=200,
-              json={"token": provisioned["invite_token"], "new_password": password})
+              json={"token": invite_token, "new_password": password})
     url = f"{users}/{user_id}"
     path = f"{users}/{{id}}"
     new_user = next(
@@ -592,22 +616,48 @@ def verify_admin(http, tokens, registered, alternate, sample, year, batch_task):
     reactivated_token = http.login(email, password)
     profile = {key: reactivated[key] for key in ("id", "email", "full_name", "role")}
     assert http.json("GET", f"{API}/auth/me", token=reactivated_token) == profile
-    http.call("POST", f"{API}/auth/change-password", token=reactivated_token, status=400,
-              json={"current_password": "wrong-current-password", "new_password": token_hex(18)})
+    request_otp = f"{API}/auth/change-password/request-otp"
+    verify_change = f"{API}/auth/change-password/verify-otp"
+    http.call("POST", request_otp, token=reactivated_token, status=400,
+              json={"current_password": "wrong-current-password"})
+    change_started = time()
+    challenge = http.json("POST", request_otp, token=reactivated_token, json={"current_password": password})
+    assert challenge["expires_in"] == 300 and challenge["resend_after"] == 60
+    code = captured_otp(email, after=change_started, purpose="password_change")
+    wrong = "000000" if code != "000000" else "111111"
+    http.call("POST", verify_change, token=reactivated_token, status=400,
+              json={"challenge_id": challenge["challenge_id"], "otp": wrong})
+    verified = http.json("POST", verify_change, token=reactivated_token,
+                         json={"challenge_id": challenge["challenge_id"], "otp": code})
     new_password = token_hex(18)
     http.call("POST", f"{API}/auth/change-password", token=reactivated_token, status=204,
-              json={"current_password": password, "new_password": new_password})
+              json={"verification_token": verified["verification_token"], "new_password": new_password})
     http.call("GET", f"{API}/auth/me", token=reactivated_token, status=401)
-    reset_link = http.json("POST", f"{url}/reset-link", token=admin, path=f"{path}/reset-link")
-    assert reset_link["reset_token"]
-    reset_pw = token_hex(18)
-    http.call("POST", f"{API}/auth/reset-password", status=204,
-              json={"token": reset_link["reset_token"], "new_password": reset_pw})
+    http.call("POST", verify_change, token=reactivated_token, status=401,
+              json={"challenge_id": challenge["challenge_id"], "otp": code})
+    reset_guidance = http.json("POST", f"{url}/reset-link", token=admin, path=f"{path}/reset-link")
+    assert reset_guidance.get("reset_token") is None
+    http.call("POST", f"{API}/auth/reset-password", status=422,
+              json={"token": "retired-reset-link", "new_password": token_hex(18)})
+    forgot_started = time()
     forgot = http.json("POST", f"{API}/auth/forgot-password", json={"email": email})
-    assert forgot["debug_reset_token"]
-    final_password = token_hex(18)
-    http.call("POST", f"{API}/auth/reset-password", status=204,
-              json={"token": forgot["debug_reset_token"], "new_password": final_password})
+    assert set(forgot) == {"message", "challenge_id", "expires_in", "resend_after"}
+    reset_code = captured_otp(email, after=forgot_started, purpose="password_reset")
+    reset_verified = http.json("POST", f"{API}/auth/password-reset/verify-otp",
+                               json={"challenge_id": forgot["challenge_id"], "otp": reset_code})
+    candidates = [token_hex(18), token_hex(18)]
+    def save_once(candidate):
+        return http.client.post(f"{API}/auth/reset-password", json={
+            "verification_token": reset_verified["verification_token"], "new_password": candidate,
+        })
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        saves = list(pool.map(save_once, candidates))
+    # Exercise the real SQL Server lock and Redis one-use grant together.
+    assert sorted(response.status_code for response in saves) == [204, 400]
+    http.covered.add(("post", f"{API}/auth/reset-password"))
+    final_password = next(candidate for candidate, response in zip(candidates, saves, strict=True) if response.status_code == 204)
+    reset_body = {"verification_token": reset_verified["verification_token"], "new_password": final_password}
+    http.call("POST", f"{API}/auth/reset-password", status=400, json=reset_body)
     changed_token = http.login(email, final_password)
     assert http.json("GET", f"{API}/auth/me", token=changed_token) == profile
     http.call("POST", f"{API}/auth/logout", token=changed_token, status=204)
@@ -720,6 +770,11 @@ def main():
             "vn_distress_model": "ok",
             "us_bankruptcy_model": "ok",
         }
+        public = http.call("GET", f"{API}/public/overview")
+        assert public.headers["cache-control"] == "no-store"
+        overview = public.json()
+        assert set(overview) == {"summary", "trend"}
+        assert overview["summary"] and overview["trend"]
         preflight = http.call("OPTIONS", f"{API}/admin/jobs/batch-scoring", headers={
             "Origin": ORIGIN, "Access-Control-Request-Method": "POST",
             "Access-Control-Request-Headers": "Authorization,Content-Type,X-Request-ID",
@@ -760,7 +815,7 @@ def main():
                  'features': {**bankruptcy_example['features'], 'X10': -500.0}},
             ],
         }
-        http.call('POST', f'{API}/bankruptcy/predict/batch', token=viewer, json=batch_payload, status=403)
+        http.call('POST', f'{API}/bankruptcy/predict/batch', token=viewer, json=batch_payload, status=200)
         batch_resp = http.json('POST', f'{API}/bankruptcy/predict/batch', token=analyst, json=batch_payload)
         assert (batch_resp['total'], batch_resp['succeeded'], batch_resp['failed']) == (2, 1, 1)
         assessments_page = http.json('GET', f'{API}/bankruptcy/assessments', token=viewer)

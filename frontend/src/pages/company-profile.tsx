@@ -50,10 +50,14 @@ export default function CompanyProfile({
   ticker,
   onTrack,
   trackSuccess = '',
+  following = false,
+  followPending = false,
 }: {
   ticker: string
   onTrack: () => void
   trackSuccess?: string
+  following?: boolean
+  followPending?: boolean
 }) {
   const { session, api, downloadReport } = useSession()
   const { params } = useRoute()
@@ -141,7 +145,7 @@ export default function CompanyProfile({
         <a className="text-link company-heading-link" href={compareHref}>
           <ArrowsLeftRight size={17} /> {topPeers.length ? 'So sánh với nhóm quy mô' : 'So sánh'}
         </a>
-        {session?.user.role !== 'viewer' && <ActionButton onAction={onTrack}><Plus size={16} /> Theo dõi</ActionButton>}
+        {Boolean(session) && <ActionButton disabled={followPending} onAction={onTrack}><Plus size={16} /> {followPending ? 'Đang kiểm tra theo dõi…' : following ? 'Đang theo dõi' : 'Theo dõi'}</ActionButton>}
         {current?.ml_score != null && (
           <ActionButton disabled={report.busy} onAction={exportReport}>
             <DownloadSimple size={16} /> Tải báo cáo PDF
@@ -149,7 +153,7 @@ export default function CompanyProfile({
         )}
         {hasAnyStatements && (
           <ActionButton onAction={exportAllFinancials}>
-            <DownloadSimple size={16} /> Tải CSV BCTC
+            <DownloadSimple size={16} /> Tải báo cáo tài chính CSV
           </ActionButton>
         )}
       </>}
@@ -279,8 +283,8 @@ function CompanyOverview({
   return <>
     <Panel
       title={'Tổng quan tín hiệu rủi ro · ' + row.year}
-      description="Tín hiệu proxy kế toán hồi tố trên thang 0–1 (chưa hiệu chuẩn xác suất vỡ nợ)."
-      action={<a className="text-link" href={companyPath(ticker, row.year, 'risk')}>Chẩn đoán chi tiết</a>}
+      description="Điểm từ số liệu kế toán quá khứ trên thang 0–1; chưa được hiệu chuẩn thành xác suất vỡ nợ."
+      action={<a className="text-link" href={companyPath(ticker, row.year, 'risk')}>Xem phân tích chi tiết</a>}
     >
       <div className="company-exec-grid">
         <div className="risk-readout">
@@ -330,17 +334,17 @@ function CompanyOverview({
         </div>
         <dl className="company-exec-metrics">
           <div>
-            <dt>Biến động YoY</dt>
+            <dt>Thay đổi so với năm trước</dt>
             <dd><ScoreDelta value={change} showSmallNote /></dd>
             <small>{change != null ? `So với năm ${row.year - 1}` : 'Chưa đủ dữ liệu kỳ trước cùng mô hình'}</small>
           </div>
           <div>
-            <dt>Bách phân vị thị trường</dt>
+            <dt title="Vị trí tương đối của điểm trong thị trường, trên thang 0–100. Giá trị cao hơn tương ứng với điểm rủi ro cao hơn.">Bách phân vị thị trường</dt>
             <dd>{marketPercentile != null ? percent(marketPercentile) : '—'}</dd>
             <small>Toàn thị trường cùng kỳ &amp; phiên bản</small>
           </div>
           <div>
-            <dt>Bách phân vị nhóm quy mô</dt>
+            <dt title="Vị trí tương đối của điểm trong nhóm cùng quy mô, trên thang 0–100. Giá trị cao hơn tương ứng với điểm rủi ro cao hơn.">Bách phân vị nhóm quy mô</dt>
             <dd>{peerPercentile != null ? percent(peerPercentile) : '—'}</dd>
             <small>Cùng sàn &amp; nhóm quy mô tài sản</small>
           </div>
@@ -355,7 +359,7 @@ function CompanyOverview({
                   className="risk-badge medium"
                   title="Nợ phải trả dưới 1% tổng tài sản khiến hệ số Vốn chủ sở hữu / Nợ đẩy Altman Z″ lên rất cao."
                 >
-                  Nợ rất nhỏ (&lt;1% TS)
+                  Nợ rất nhỏ (&lt;1% tài sản)
                 </Badge>
               )}
             </dd>
@@ -404,7 +408,7 @@ function CompanyOverview({
       </Panel>
       <Panel
         title="Yếu tố ảnh hưởng nổi bật"
-        description="Các chỉ tiêu đóng góp lớn nhất vào điểm dự báo (log-odds)."
+        description="Các chỉ tiêu đóng góp lớn nhất vào điểm dự báo, đo bằng log-odds (logarit tỷ số khả năng xảy ra so với không xảy ra dấu hiệu kiệt quệ). Đây không phải mức thay đổi xác suất vỡ nợ."
         action={<a className="text-link" href={companyPath(ticker, row.year, 'risk')}>Xem đầy đủ</a>}
       >
         {breakdownLoading || breakdownError
@@ -494,8 +498,8 @@ function Statements({
         <FinancialBars kind={statement} rows={chartRows} selected={year} />
       </Panel>}
     <Panel
-      title="EBIT vs Chi phí lãi vay và Biên lợi nhuận"
-      description="Kiểm chứng điều kiện proxy kế toán của mô hình (EBIT < Chi phí lãi vay)."
+      title="EBIT, chi phí lãi vay và biên lợi nhuận"
+      description="Đối chiếu EBIT (lợi nhuận trước lãi vay và thuế) với chi phí lãi vay. Mô hình xét dấu hiệu EBIT thấp hơn chi phí lãi vay trong 2 năm liên tiếp."
     >
       <EbitInterestAndMarginCharts rows={chartRows} selectedYear={year} />
     </Panel>
@@ -595,7 +599,7 @@ function Forecast({
           { key: 'year', label: 'Năm tài chính', className: 'numeric', cell: item => item.year },
           { key: 'risk', label: 'Mức rủi ro', cell: item => <RiskBadge level={item.risk_level} /> },
           { key: 'model', label: 'Phiên bản mô hình', cell: item => item.model_version ? <span className="model-cell">{item.model_version}</span> : <span className="muted">—</span> },
-          { key: 'shortfall', label: 'EBIT < Lãi vay', cell: item => {
+          { key: 'shortfall', label: 'EBIT < Chi phí lãi vay', cell: item => {
             const flag = resolveInterestShortfall(item)
             return flag == null ? '—' : flag ? 'Có' : 'Không'
           } },
@@ -690,7 +694,7 @@ function PeerAnalysis({
         </State>
       </Panel>
     ) : <>
-    <Panel title="Định vị vị thế so với trung vị nhóm (P50)" description={sizeDescription}>
+    <Panel title="Vị thế so với trung vị nhóm (P50)" description={sizeDescription}>
       {peersResult.loading || peersResult.error ? <LoadState {...peersResult} /> : !comparison
         ? <State title="Chưa có dữ liệu đối chiếu cho năm này." />
         : <PeerPositionPlot ticker={ticker} items={peerPositionItems} />}
@@ -701,12 +705,12 @@ function PeerAnalysis({
           <DataTable items={peerKeys} rowKey={key => key} caption="Đối chiếu chỉ số tài chính" columns={[
             { label: 'Chỉ số', cell: key => metricLabel(key) },
             { label: ticker, className: 'numeric', cell: key => formatMetric(key, readMetric(key)?.value) },
-            { label: 'Bách phân vị', className: 'numeric', cell: key => {
+            { label: <span title="Vị trí tương đối của chỉ số trong nhóm, trên thang 0–100; giá trị cao hơn tương ứng với chỉ số lớn hơn.">Bách phân vị</span>, className: 'numeric', cell: key => {
               const pct = readMetric(key)?.percentile
               return pct != null ? percent(pct) : '—'
             } },
             { label: 'Trung bình nhóm', className: 'numeric', cell: key => formatMetric(key, readMetric(key)?.peer_average) },
-            { label: 'Trung vị nhóm', className: 'numeric', cell: key => formatMetric(key, readMetric(key)?.peer_median) },
+            { label: <span title="Trung vị (P50) là giá trị ở giữa khi sắp xếp các doanh nghiệp theo chỉ số.">Trung vị nhóm</span>, className: 'numeric', cell: key => formatMetric(key, readMetric(key)?.peer_median) },
             ...(industry ? [
               { label: 'Trung bình ngành', className: 'numeric', cell: (key: string) => formatMetric(key, readMetric(key)?.industry_average) },
               { label: 'Trung vị ngành', className: 'numeric', cell: (key: string) => formatMetric(key, readMetric(key)?.industry_median) },

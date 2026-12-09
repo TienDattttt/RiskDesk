@@ -1,12 +1,11 @@
 import {
-  ArrowRight, ChartBar, Eye, EyeSlash, Key, MagnifyingGlass, SignIn, SlidersHorizontal, UserCircle, UserPlus,
+  ArrowRight, MagnifyingGlass,
 } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import {
-  ApiError,
   login,
   query,
   register,
@@ -20,71 +19,24 @@ import { useLoad, useTask } from '@/lib/async'
 import { metricLabel } from '@/lib/format'
 import { useRoute } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
+import { safeNext } from '@/lib/mobile-access'
+import { PasswordField } from './password-field'
+import { PasswordOtpForm } from './password-otp-form'
+import { passwordHint } from '@/lib/user-messages'
 import { Feedback, LoadState, Segmented, State } from './common'
-
-function PasswordField({
-  label,
-  name,
-  autoComplete,
-  value,
-  onChange,
-  readOnly,
-  maxLength = 72,
-  describedBy,
-  required = true,
-}: {
-  label: string
-  name: string
-  autoComplete: string
-  value: string
-  onChange: (value: string) => void
-  readOnly?: boolean
-  maxLength?: number
-  describedBy?: string
-  required?: boolean
-}) {
-  const [visible, setVisible] = useState(false)
-  return (
-    <label>
-      {label}
-      <div className="inline-actions" style={{ gap: '6px' }}>
-        <Input
-          name={name}
-          type={visible ? 'text' : 'password'}
-          autoComplete={autoComplete}
-          aria-describedby={describedBy}
-          value={value}
-          readOnly={readOnly}
-          required={required}
-          maxLength={maxLength}
-          onChange={event => onChange(event.target.value)}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="icon-button"
-          aria-label={visible ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`}
-          aria-pressed={visible}
-          onClick={() => setVisible(v => !v)}
-        >
-          {visible ? <EyeSlash size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
-        </Button>
-      </div>
-    </label>
-  )
-}
 
 export function LoginPage({ header, connected }: { header: ReactNode; connected?: boolean }) {
   const { notice } = useSession()
   const route = useRoute()
   const heading = useRef<HTMLHeadingElement>(null)
-  const [registering, setRegistering] = useState(false)
+  const [registering, setRegistering] = useState(route.path === '/register')
   const [forgotMode, setForgotMode] = useState(false)
   const [localNotice, setLocalNotice] = useState('')
+  const [otpStage, setOtpStage] = useState<'issue' | 'verify' | 'save'>('issue')
   const registration = useLoad('auth/register', signal =>
     request<Schema<'RegistrationStatus'>>('/api/v1/auth/register', undefined, { signal }))
 
+  useEffect(() => { setRegistering(route.path === '/register'); setForgotMode(false) }, [route.path])
   const isActivateRoute = route.path === '/activate'
   const isResetRoute = route.path === '/reset-password'
   const isForgotRoute = route.path === '/forgot-password'
@@ -108,46 +60,41 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
 
   const headingMeta: Record<typeof viewMode, { title: string; desc: string }> = {
     login: {
-      title: 'Đăng nhập RiskDesk',
-      desc: 'Đăng nhập để truy cập không gian làm việc.',
+      title: 'Đăng nhập',
+      desc: 'Truy cập không gian làm việc của bạn.',
     },
     register: {
-      title: 'Tạo tài khoản RiskDesk',
-      desc: 'Tạo tài khoản Người xem để tra cứu báo cáo và xem biểu đồ phân tích.',
+      title: 'Tạo tài khoản',
+      desc: 'Đăng ký tài khoản thành viên.',
     },
     forgot: {
       title: 'Quên mật khẩu',
-      desc: 'Nhập email tài khoản để nhận hướng dẫn đặt lại mật khẩu.',
+      desc: 'Nhận mã xác nhận qua email đã đăng ký.',
     },
     activate: {
-      title: 'Kích hoạt tài khoản RiskDesk',
+      title: 'Kích hoạt tài khoản',
       desc: 'Đặt mật khẩu lần đầu để kích hoạt tài khoản được cấp.',
     },
     reset: {
       title: 'Đặt lại mật khẩu',
-      desc: 'Tạo mật khẩu mới cho tài khoản RiskDesk của bạn.',
+      desc: 'Hãy yêu cầu mã xác nhận qua email để đặt lại mật khẩu.',
     },
   }
 
   const activeNotice = viewMode === 'login' ? (localNotice || notice) : ''
 
-  return <div className="login-shell">
+  const otpView = viewMode === 'forgot' || viewMode === 'reset'
+  const title = otpView && otpStage !== 'issue' ? (otpStage === 'verify' ? 'Xác thực email' : 'Tạo mật khẩu mới') : headingMeta[viewMode].title
+
+  return <div className="login-shell account-auth">
     <header className="login-header">{header}</header>
     <main className="login-layout">
-      <div className="login-intro">
-        <p className="login-intro-heading">Phân tích tài chính doanh nghiệp</p>
-        <p className="login-intro-description">Tra cứu, so sánh và theo dõi doanh nghiệp niêm yết trên HOSE và HNX.</p>
-        <ul className="login-capabilities">
-          <li><MagnifyingGlass size={20} aria-hidden /> Báo cáo tài chính và so sánh doanh nghiệp</li>
-          <li><SlidersHorizontal size={20} aria-hidden /> Sàng lọc theo chỉ tiêu tài chính</li>
-          <li><ChartBar size={20} aria-hidden /> Dự báo kiệt quệ tài chính</li>
-        </ul>
-      </div>
       <section className="login-panel" aria-labelledby="login-title">
-        <div>
-          <h1 id="login-title" tabIndex={-1} ref={heading}>{headingMeta[viewMode].title}</h1>
-          <p>{headingMeta[viewMode].desc}</p>
+        <div className="mobile-auth-heading">
+          <h1 id="login-title" tabIndex={-1} ref={heading}>{title}</h1>
+          {(!otpView || otpStage === 'issue') && <p>{headingMeta[viewMode].desc}</p>}
         </div>
+        <div className="auth-form-surface">
         {activeNotice && <div className="login-notice" role="status">{activeNotice}</div>}
 
         {viewMode === 'activate' && (
@@ -155,39 +102,30 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
             token={routeToken}
             onBackToLogin={() => {
               setLocalNotice('')
-              location.hash = '#/'
+              location.hash = '#/login'
             }}
           />
         )}
 
-        {viewMode === 'reset' && (
-          <ResetPasswordForm
-            token={routeToken}
-            onSuccess={() => {
+        {(viewMode === 'forgot' || viewMode === 'reset') && (
+          <>
+            {viewMode === 'reset' && <p className="field-hint">Liên kết đặt lại mật khẩu trước đây đã được thay bằng mã xác nhận gửi qua email.</p>}
+            <PasswordOtpForm mode="forgot" onStageChange={setOtpStage} onSuccess={() => {
               setRegistering(false)
               setForgotMode(false)
               setLocalNotice('Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.')
-              location.hash = '#/'
-            }}
-            onBackToLogin={() => {
-              location.hash = '#/'
-            }}
-          />
-        )}
-
-        {viewMode === 'forgot' && (
-          <ForgotPasswordForm
-            onBackToLogin={() => {
+              location.hash = '#/login'
+            }} onCancel={() => {
               setForgotMode(false)
-              if (isForgotRoute) location.hash = '#/'
-            }}
-          />
+              if (isForgotRoute || isResetRoute) location.hash = '#/login'
+            }} />
+          </>
         )}
 
         {(viewMode === 'login' || viewMode === 'register') && (
           <>
             <AuthForm
-              key={String(registering)}
+              key={viewMode}
               registering={registering}
               onForgot={() => {
                 setLocalNotice('')
@@ -195,16 +133,14 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
               }}
               onSwitch={registration.data?.enabled ? () => {
                 setLocalNotice('')
-                setRegistering(value => !value)
+                location.hash = (registering ? '#/login' : '#/register') + '?next=' + encodeURIComponent(safeNext(route.params.get('next')))
               } : undefined}
             />
             {registration.data?.enabled === false && <p>Liên hệ quản trị viên để được cấp tài khoản.</p>}
           </>
         )}
 
-        <div className="login-connection connection" role="status">
-          <i className={connected === undefined ? '' : connected ? 'up' : 'down'} aria-hidden />
-          <span>{connected === undefined ? 'Đang kiểm tra kết nối' : connected ? 'Máy chủ sẵn sàng' : 'Máy chủ chưa sẵn sàng'}</span>
+        {connected === false && <div className="login-connection connection" role="status"><i className="down" aria-hidden /><span>Kết nối đang gián đoạn. Vui lòng thử lại.</span></div>}
         </div>
       </section>
     </main>
@@ -221,6 +157,7 @@ function AuthForm({
   onSwitch?: () => void
 }) {
   const { setSession } = useSession()
+  const route = useRoute()
   const task = useTask()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -243,7 +180,7 @@ function AuthForm({
       const result = registering
         ? await register({ full_name: fullName.trim(), email: email.trim(), password }, controller.signal)
         : await login(email.trim(), password, controller.signal)
-      if (!controller.signal.aborted) setSession(result)
+      if (!controller.signal.aborted) { setSession(result); location.hash = '#' + safeNext(route.params.get('next')) }
     })
   }
 
@@ -261,7 +198,7 @@ function AuthForm({
           readOnly={task.busy}
           onChange={setPassword}
         />
-        {registering && <p id="signup-password-hint" className="field-hint">Tối thiểu 8 ký tự (tối đa 72 byte UTF-8), ít nhất 2 ký tự khác nhau.</p>}
+        {registering && <p id="signup-password-hint" className="field-hint">{passwordHint}</p>}
       </div>
       {registering && (
         <PasswordField
@@ -275,13 +212,11 @@ function AuthForm({
       )}
       <Feedback {...task} />
       <Button className="desk-button form-primary" type="submit" disabled={task.busy}>
-        {registering ? <UserPlus size={17} aria-hidden /> : <SignIn size={17} aria-hidden />}
         {registering ? (task.busy ? 'Đang tạo tài khoản…' : 'Tạo tài khoản') : (task.busy ? 'Đang đăng nhập…' : 'Đăng nhập')}
       </Button>
     </form>
     {!registering && (
       <p className="login-switch">
-        <span>Quên mật khẩu đăng nhập?</span>
         <Button variant="link" type="button" disabled={task.busy} onClick={onForgot}>Quên mật khẩu?</Button>
       </p>
     )}
@@ -294,59 +229,6 @@ function AuthForm({
   </>
 }
 
-function ForgotPasswordForm({ onBackToLogin }: { onBackToLogin: () => void }) {
-  const [email, setEmail] = useState('')
-  const [debugToken, setDebugToken] = useState<string | null>(null)
-  const task = useTask()
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    void task.run(async () => {
-      const trimmed = email.trim()
-      if (!trimmed) throw new Error('Hãy nhập địa chỉ email của tài khoản.')
-      const res = await request<Schema<'ForgotPasswordResponse'>>('/api/v1/auth/forgot-password', undefined, {
-        method: 'POST',
-        body: { email: trimmed } satisfies Schema<'ForgotPasswordRequest'>,
-      })
-      setDebugToken(res.debug_reset_token ?? null)
-    }, 'Nếu email tồn tại và đã kích hoạt, hướng dẫn đặt lại mật khẩu đã được ghi nhận.')
-  }
-
-  return <>
-    <form className="form-stack login-form" onSubmit={submit} aria-busy={task.busy}>
-      <label>
-        Email tài khoản
-        <Input
-          name="email"
-          type="email"
-          autoComplete="username"
-          value={email}
-          readOnly={task.busy}
-          required
-          maxLength={255}
-          onChange={event => setEmail(event.target.value)}
-        />
-      </label>
-      <Feedback {...task} />
-      {debugToken && (
-        <p className="feedback" role="status">
-          Liên kết thử nghiệm:{' '}
-          <a className="text-link" href={'#/reset-password?token=' + encodeURIComponent(debugToken)}>
-            Mở liên kết đặt lại mật khẩu
-          </a>
-        </p>
-      )}
-      <Button className="desk-button form-primary" type="submit" disabled={task.busy}>
-        <Key size={17} aria-hidden />
-        {task.busy ? 'Đang gửi yêu cầu…' : 'Gửi yêu cầu đặt lại mật khẩu'}
-      </Button>
-    </form>
-    <p className="login-switch">
-      <Button variant="link" type="button" disabled={task.busy} onClick={onBackToLogin}>Quay lại đăng nhập</Button>
-    </p>
-  </>
-}
-
 function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToLogin: () => void }) {
   const { setSession } = useSession()
   const [newPassword, setNewPassword] = useState('')
@@ -356,7 +238,7 @@ function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToL
   function submit(event: FormEvent) {
     event.preventDefault()
     void task.run(async () => {
-      if (!token) throw new Error('Liên kết kích hoạt thiếu mã token. Hãy mở đúng liên kết được quản trị viên cấp.')
+      if (!token) throw new Error('Liên kết kích hoạt chưa đầy đủ. Hãy mở lại liên kết được quản trị viên cấp.')
       const passwordError = validatePasswordInput(newPassword)
       if (passwordError) throw new Error(passwordError)
       if (newPassword !== confirmPassword) throw new Error('Xác nhận mật khẩu không khớp.')
@@ -371,7 +253,7 @@ function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToL
 
   return <>
     {!token && (
-      <Feedback error="Liên kết kích hoạt không có mã token hợp lệ. Vui lòng yêu cầu quản trị viên cấp lại liên kết mới." success="" />
+      <Feedback error="Liên kết kích hoạt không hợp lệ. Vui lòng yêu cầu quản trị viên cấp lại liên kết mới." success="" />
     )}
     <form className="form-stack login-form" onSubmit={submit} aria-busy={task.busy}>
       <PasswordField
@@ -383,7 +265,7 @@ function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToL
         readOnly={task.busy || !token}
         onChange={setNewPassword}
       />
-      <p id="activate-password-hint" className="field-hint">Tối thiểu 8 ký tự (tối đa 72 byte UTF-8), ít nhất 2 ký tự khác nhau.</p>
+      <p id="activate-password-hint" className="field-hint">{passwordHint}</p>
       <PasswordField
         label="Xác nhận mật khẩu"
         name="confirm_password"
@@ -394,71 +276,7 @@ function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToL
       />
       <Feedback {...task} />
       <Button className="desk-button form-primary" type="submit" disabled={task.busy || !token}>
-        <UserPlus size={17} aria-hidden />
         {task.busy ? 'Đang kích hoạt…' : 'Kích hoạt tài khoản'}
-      </Button>
-    </form>
-    <p className="login-switch">
-      <Button variant="link" type="button" disabled={task.busy} onClick={onBackToLogin}>Quay lại đăng nhập</Button>
-    </p>
-  </>
-}
-
-function ResetPasswordForm({
-  token,
-  onSuccess,
-  onBackToLogin,
-}: {
-  token: string
-  onSuccess: () => void
-  onBackToLogin: () => void
-}) {
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const task = useTask()
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    void task.run(async () => {
-      if (!token) throw new Error('Liên kết đặt lại mật khẩu thiếu mã token.')
-      const passwordError = validatePasswordInput(newPassword)
-      if (passwordError) throw new Error(passwordError)
-      if (newPassword !== confirmPassword) throw new Error('Xác nhận mật khẩu không khớp.')
-      await request<void>('/api/v1/auth/reset-password', undefined, {
-        method: 'POST',
-        body: { token, new_password: newPassword } satisfies Schema<'ResetPasswordRequest'>,
-      })
-      onSuccess()
-    })
-  }
-
-  return <>
-    {!token && (
-      <Feedback error="Liên kết đặt lại mật khẩu không có mã token hợp lệ." success="" />
-    )}
-    <form className="form-stack login-form" onSubmit={submit} aria-busy={task.busy}>
-      <PasswordField
-        label="Mật khẩu mới"
-        name="new_password"
-        autoComplete="new-password"
-        describedBy="reset-password-hint"
-        value={newPassword}
-        readOnly={task.busy || !token}
-        onChange={setNewPassword}
-      />
-      <p id="reset-password-hint" className="field-hint">Tối thiểu 8 ký tự (tối đa 72 byte UTF-8), ít nhất 2 ký tự khác nhau.</p>
-      <PasswordField
-        label="Xác nhận mật khẩu"
-        name="confirm_password"
-        autoComplete="new-password"
-        value={confirmPassword}
-        readOnly={task.busy || !token}
-        onChange={setConfirmPassword}
-      />
-      <Feedback {...task} />
-      <Button className="desk-button form-primary" type="submit" disabled={task.busy || !token}>
-        <Key size={17} aria-hidden />
-        {task.busy ? 'Đang cập nhật…' : 'Đặt lại mật khẩu'}
       </Button>
     </form>
     <p className="login-switch">
@@ -477,12 +295,9 @@ export function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 function AccountDialogContents({ user, onClose }: { user: User; onClose: () => void }) {
   const { api, updateUser, logout } = useSession()
   const [tab, setTab] = useState<'profile' | 'password'>('profile')
+  const [otpStage, setOtpStage] = useState<'issue' | 'verify' | 'save'>('issue')
   const [fullName, setFullName] = useState(user.full_name)
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const profileTask = useTask()
-  const passwordTask = useTask()
 
   function saveProfile(event: FormEvent) {
     event.preventDefault()
@@ -497,37 +312,10 @@ function AccountDialogContents({ user, onClose }: { user: User; onClose: () => v
     }, 'Đã cập nhật hồ sơ cá nhân.')
   }
 
-  function changePassword(event: FormEvent) {
-    event.preventDefault()
-    void passwordTask.run(async () => {
-      if (!currentPassword) throw new Error('Hãy nhập mật khẩu hiện tại.')
-      const passwordError = validatePasswordInput(newPassword)
-      if (passwordError) throw new Error(passwordError)
-      if (newPassword === currentPassword) throw new Error('Mật khẩu mới phải khác mật khẩu hiện tại.')
-      if (newPassword !== confirmPassword) throw new Error('Xác nhận mật khẩu mới không khớp.')
-      try {
-        await api<void>('/api/v1/auth/change-password', {
-          method: 'POST',
-          body: {
-            current_password: currentPassword,
-            new_password: newPassword,
-          } satisfies Schema<'ChangePasswordRequest'>,
-        })
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 400) {
-          throw new Error('Mật khẩu hiện tại không đúng.')
-        }
-        throw error
-      }
-      onClose()
-      await logout('Đã đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.')
-    })
-  }
-
-  return <DialogContent className="workspace-dialog">
+  return <DialogContent className="workspace-dialog account-dialog">
     <DialogHeader>
-      <DialogTitle className="inline-actions"><UserCircle size={20} aria-hidden /> Tài khoản cá nhân</DialogTitle>
-      <DialogDescription>{user.email} · {metricLabel(user.role)}</DialogDescription>
+      <DialogTitle>{tab === 'profile' ? 'Tài khoản cá nhân' : otpStage === 'verify' ? 'Xác thực email' : otpStage === 'save' ? 'Tạo mật khẩu mới' : 'Đổi mật khẩu'}</DialogTitle>
+      <DialogDescription>{user.email}{tab === 'profile' ? ` · ${metricLabel(user.role)}` : ''}</DialogDescription>
     </DialogHeader>
     <Segmented
       label="Thiết lập tài khoản"
@@ -568,41 +356,10 @@ function AccountDialogContents({ user, onClose }: { user: User; onClose: () => v
         </div>
       </form>
     ) : (
-      <form className="form-stack" onSubmit={changePassword}>
-        <PasswordField
-          label="Mật khẩu hiện tại"
-          name="current_password"
-          autoComplete="current-password"
-          value={currentPassword}
-          readOnly={passwordTask.busy}
-          onChange={setCurrentPassword}
-        />
-        <PasswordField
-          label="Mật khẩu mới"
-          name="new_password"
-          autoComplete="new-password"
-          describedBy="account-password-hint"
-          value={newPassword}
-          readOnly={passwordTask.busy}
-          onChange={setNewPassword}
-        />
-        <p id="account-password-hint" className="field-hint">Tối thiểu 8 ký tự (tối đa 72 byte UTF-8), ít nhất 2 ký tự khác nhau.</p>
-        <PasswordField
-          label="Xác nhận mật khẩu mới"
-          name="confirm_password"
-          autoComplete="new-password"
-          value={confirmPassword}
-          readOnly={passwordTask.busy}
-          onChange={setConfirmPassword}
-        />
-        <Feedback {...passwordTask} />
-        <div className="inline-actions wrap">
-          <Button className="desk-button" type="submit" disabled={passwordTask.busy}>
-            {passwordTask.busy ? 'Đang đổi mật khẩu…' : 'Đổi mật khẩu'}
-          </Button>
-          <Button className="desk-button" type="button" variant="ghost" onClick={onClose}>Đóng</Button>
-        </div>
-      </form>
+      <PasswordOtpForm mode="change" email={user.email} onStageChange={setOtpStage} onCancel={onClose} onSuccess={async () => {
+        onClose()
+        await logout('Đã đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.')
+      }} />
     )}
   </DialogContent>
 }

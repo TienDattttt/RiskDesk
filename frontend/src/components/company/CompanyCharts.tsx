@@ -136,8 +136,8 @@ export function CompanyScoreHistoryChart({
               {pt.riskLevel && <span><span>Mức rủi ro</span><b>{riskLabels[pt.riskLevel]}</b></span>}
               {pointThreshold != null && <span><span>Ngưỡng cảnh báo</span><b>{score(pointThreshold)}</b></span>}
               {pt.interestShortfall != null && <span>
-                <span>EBIT vs lãi vay</span>
-                <b>{pt.interestShortfall ? 'EBIT < Lãi vay' : 'EBIT ≥ Lãi vay'}</b>
+                <span>EBIT so với chi phí lãi vay</span>
+                <b>{pt.interestShortfall ? 'EBIT < Chi phí lãi vay' : 'EBIT ≥ Chi phí lãi vay'}</b>
               </span>}
             </div>
           }}
@@ -177,7 +177,7 @@ export function CompanyScoreHistoryChart({
           { key: 'value', label: 'Điểm dự báo', className: 'numeric', cell: item => score(item.value) },
           { key: 'threshold', label: 'Ngưỡng', className: 'numeric', cell: item => score(item.threshold ?? activeThreshold) },
           { key: 'risk', label: 'Mức rủi ro', cell: item => item.riskLevel ? riskLabels[item.riskLevel] : '—' },
-          { key: 'shortfall', label: 'EBIT < Lãi vay', cell: item => item.interestShortfall == null ? '—' : item.interestShortfall ? 'Có (thiếu hụt)' : 'Không' },
+          { key: 'shortfall', label: 'EBIT < Chi phí lãi vay', cell: item => item.interestShortfall == null ? '—' : item.interestShortfall ? 'Có (thiếu hụt)' : 'Không' },
         ]}
       />
     </ChartDisclosure>
@@ -223,10 +223,10 @@ export function EbitInterestAndMarginCharts({
   return <>
     <div className="detail-grid">
       <div className="company-subchart">
-        <h3>EBIT và Chi phí lãi vay (tỷ đồng)</h3>
+        <h3>EBIT và chi phí lãi vay (tỷ đồng)</h3>
         {hasEbitInterest ? <>
           <LegendRow entries={[
-            { label: 'LN trước lãi vay và thuế (EBIT)', color: 'var(--chart-line)' },
+            { label: 'Lợi nhuận trước lãi vay và thuế (EBIT)', color: 'var(--chart-line)' },
             { label: 'Chi phí lãi vay', color: 'var(--risk-high)' },
           ]} />
           <ChartContainer
@@ -254,7 +254,7 @@ export function EbitInterestAndMarginCharts({
                     <strong>Năm {row.year}</strong>
                     <span><span><i style={{ backgroundColor: 'var(--chart-line)' }} aria-hidden />EBIT</span><b>{billion(row.rawEbit)}</b></span>
                     <span><span><i style={{ backgroundColor: 'var(--risk-high)' }} aria-hidden />Chi phí lãi vay</span><b>{billion(row.rawInterest)}</b></span>
-                    {row.shortfall != null && <small>{row.shortfall ? 'Proxy: EBIT < Chi phí lãi vay' : 'EBIT ≥ Chi phí lãi vay'}</small>}
+                    {row.shortfall != null && <small>{row.shortfall ? 'Dấu hiệu kế toán: EBIT < Chi phí lãi vay' : 'EBIT ≥ Chi phí lãi vay'}</small>}
                   </div>
                 }}
               />
@@ -294,8 +294,8 @@ export function EbitInterestAndMarginCharts({
                   if (!active || !row) return null
                   return <div className="chart-tooltip analytics-tooltip" role="status" aria-atomic="true">
                     <strong>Năm {row.year}</strong>
-                    <span><span><i style={{ backgroundColor: 'var(--chart-line)' }} aria-hidden />Biên LN gộp</span><b>{percent(row.grossMarginPct)}</b></span>
-                    <span><span><i style={{ backgroundColor: 'var(--chart-blue)' }} aria-hidden />Biên LN ròng</span><b>{percent(row.netMarginPct)}</b></span>
+                    <span><span><i style={{ backgroundColor: 'var(--chart-line)' }} aria-hidden />Biên lợi nhuận gộp</span><b>{percent(row.grossMarginPct)}</b></span>
+                    <span><span><i style={{ backgroundColor: 'var(--chart-blue)' }} aria-hidden />Biên lợi nhuận ròng</span><b>{percent(row.netMarginPct)}</b></span>
                   </div>
                 }}
               />
@@ -315,8 +315,8 @@ export function EbitInterestAndMarginCharts({
           { key: 'year', label: 'Năm', className: 'numeric', cell: item => item.year },
           { key: 'ebit', label: 'EBIT', className: 'numeric', cell: item => billion(item.rawEbit) },
           { key: 'interest', label: 'Chi phí lãi vay', className: 'numeric', cell: item => billion(item.rawInterest) },
-          { key: 'gross', label: 'Biên LN gộp', className: 'numeric', cell: item => percent(item.grossMarginPct) },
-          { key: 'net', label: 'Biên LN ròng', className: 'numeric', cell: item => percent(item.netMarginPct) },
+          { key: 'gross', label: 'Biên lợi nhuận gộp', className: 'numeric', cell: item => percent(item.grossMarginPct) },
+          { key: 'net', label: 'Biên lợi nhuận ròng', className: 'numeric', cell: item => percent(item.netMarginPct) },
         ]}
       />
     </ChartDisclosure>
@@ -344,13 +344,13 @@ export function CompareRatioBarCharts({
   const active = companies.slice(0, COMPANY_COLORS.length)
 
   const pctMetrics: Array<{ key: string; label: string; mobileLabel: string; read: (f?: Schema<'ReportedFinancials'> | null) => number | null }> = [
-    { key: 'gross_margin', label: 'Biên LN gộp', mobileLabel: 'LN gộp', read: f => financialRatio(f?.gross_profit, f?.revenue) },
-    { key: 'net_margin', label: 'Biên LN ròng', mobileLabel: 'LN ròng', read: f => financialRatio(f?.net_income, f?.revenue) },
-    { key: 'debt_to_assets', label: 'Nợ / Tổng TS', mobileLabel: 'Nợ / TS', read: f => financialRatio(f?.liabilities, f?.total_assets) },
+    { key: 'gross_margin', label: 'Biên lợi nhuận gộp', mobileLabel: 'Biên gộp', read: f => financialRatio(f?.gross_profit, f?.revenue) },
+    { key: 'net_margin', label: 'Biên lợi nhuận ròng', mobileLabel: 'Biên ròng', read: f => financialRatio(f?.net_income, f?.revenue) },
+    { key: 'debt_to_assets', label: 'Nợ / Tổng tài sản', mobileLabel: 'Nợ / Tài sản', read: f => financialRatio(f?.liabilities, f?.total_assets) },
   ]
   const multMetrics: Array<{ key: string; label: string; mobileLabel: string; read: (f?: Schema<'ReportedFinancials'> | null) => number | null }> = [
-    { key: 'current_ratio', label: 'Thanh toán hiện hành', mobileLabel: 'TT hiện hành', read: f => financialRatio(f?.current_assets, f?.current_liabilities) },
-    { key: 'revenue_to_assets', label: 'Doanh thu / Tổng TS', mobileLabel: 'DT / TS', read: f => financialRatio(f?.revenue, f?.total_assets) },
+    { key: 'current_ratio', label: 'Thanh toán hiện hành', mobileLabel: 'Hiện hành', read: f => financialRatio(f?.current_assets, f?.current_liabilities) },
+    { key: 'revenue_to_assets', label: 'Doanh thu / Tổng tài sản', mobileLabel: 'Doanh thu / TS', read: f => financialRatio(f?.revenue, f?.total_assets) },
   ]
 
   const pctRows: GroupedBarRow[] = pctMetrics.map(m => {
@@ -405,7 +405,7 @@ export function CompareRatioBarCharts({
     }))} />
     <div className="detail-grid">
       <div className="company-subchart">
-        <h3>Biên lợi nhuận & Đòn bẩy (%) · {year}</h3>
+        <h3>Biên lợi nhuận và đòn bẩy (%) · {year}</h3>
         {hasPctData ? <ChartContainer {...pctPointer.containerProps} config={config} className="compare-bar-plot">
           <BarChart data={pctRows} margin={margin} accessibilityLayer aria-label={`So sánh tỷ lệ phần trăm năm ${year}`}>
             <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 4" />
@@ -441,7 +441,7 @@ export function CompareRatioBarCharts({
         </ChartContainer> : <State title="Chưa có dữ liệu biên lợi nhuận và đòn bẩy cho năm này." />}
       </div>
       <div className="company-subchart">
-        <h3>Thanh khoản & Hiệu suất tài sản (lần) · {year}</h3>
+        <h3>Thanh khoản và hiệu suất tài sản (lần) · {year}</h3>
         {hasMultData ? <ChartContainer {...multPointer.containerProps} config={config} className="compare-bar-plot">
           <BarChart data={multRows} margin={margin} accessibilityLayer aria-label={`So sánh hệ số thanh khoản và vòng quay tài sản năm ${year}`}>
             <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 4" />

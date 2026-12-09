@@ -285,10 +285,11 @@ Từ `backend/`, dùng Python 3.11 và một virtual environment riêng.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -e '.[test]'
-pytest tests/
+$env:PYTHONPATH = (Resolve-Path ..).Path
+python -m pytest tests/
 ```
 
-Trong Bash, kích hoạt bằng `source .venv/bin/activate`. Các test tích hợp cần Microsoft ODBC Driver 18 và SQL Server 2022 hoặc mới hơn. Dùng `MSSQL_TEST_DATABASE_URL` trỏ đến một database SQL Server trống dành riêng cho kiểm thử. Test tạo và xóa schema trong database đó. Khi biến này không được đặt, Testcontainers khởi động một SQL Server 2022 tạm qua Docker. Các test độc lập và biên dịch DDL vẫn chạy khi môi trường thiếu SQL Server hoặc driver.
+Trong Bash, kích hoạt bằng `source .venv/bin/activate`, rồi dùng `PYTHONPATH=.. python -m pytest tests/` để giữ namespace fixture ở workspace root. Các test tích hợp cần Microsoft ODBC Driver 18 và SQL Server 2022 hoặc mới hơn. Dùng `MSSQL_TEST_DATABASE_URL` trỏ đến một database SQL Server trống dành riêng cho kiểm thử. Test tạo và xóa schema trong database đó. Khi biến này không được đặt, Testcontainers khởi động một SQL Server 2022 tạm qua Docker. Các test độc lập và biên dịch DDL vẫn chạy khi môi trường thiếu SQL Server hoặc driver.
 
 ### Kiểm thử end-to-end với dữ liệu thật
 

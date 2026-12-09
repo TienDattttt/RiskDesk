@@ -22,6 +22,11 @@ $variables = @{
     PLAYWRIGHT_BASE_URL = ''
     PLAYWRIGHT_EMAIL = ''
     PLAYWRIGHT_PASSWORD = ''
+    MAIL_CAPTURE_ROOT = ''
+    RISKDESK_MAIL_CAPTURE_CONTAINER = ''
+    RISKDESK_STAGING_SSH_KEY = ''
+    SMTP_USERNAME = ''
+    SMTP_PASSWORD = ''
 }
 $previous = @{}
 $envFile = New-TemporaryFile
@@ -57,6 +62,7 @@ try {
     $runner = Invoke-E2eDocker ($compose + @('ps', '-q', 'runner'))
     Invoke-E2eDocker @('exec', $runner, 'python', '-c',
         'import os, pyarrow, pytest, httpx, testcontainers, pypdf; assert os.getuid() != 0; assert os.environ.get(''PIP_NO_INDEX'') == ''1''')
+    Invoke-E2eDocker @('exec', $runner, 'python', '/workspace/backend/tests/smtp_capture_smoke.py')
     Invoke-E2eDocker @('exec', $runner, 'python', '/workspace/backend/tests/real_data_e2e.py')
     # Provision only in this disposable stack. Credentials live in process env;
     # unittest exercises real HTTP auth and checks the persisted SQL audit row.
@@ -127,6 +133,12 @@ python -c "from xml.etree import ElementTree; tree=ElementTree.parse('/tmp/regre
     }
 
     if ($BrowserE2E) {
+        $captureRunner = ($runner | Select-Object -Last 1).Trim()
+        if ($captureRunner -notmatch '^[a-f0-9]{12,64}$') {
+            throw 'Disposable runner container ID is invalid.'
+        }
+        $env:MAIL_CAPTURE_ROOT = '/tmp/riskdesk-mail'
+        $env:RISKDESK_MAIL_CAPTURE_CONTAINER = $captureRunner
         $address = Invoke-E2eDocker ($compose + @('port', 'web', '8080'))
         $env:PLAYWRIGHT_BASE_URL = 'http://' + ($address | Select-Object -Last 1).Trim()
         $env:PLAYWRIGHT_EMAIL = $env:BANKRUPTCY_TEST_EMAIL

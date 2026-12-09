@@ -134,7 +134,7 @@ def test_watchlist_workbook_keeps_rows_and_has_no_view_side_effect(reporting):
             "status": "under_review",
         })
         assert added.status_code == 201, added.text
-    assert client.post(f"{REPORTS}/watchlist/{watchlist}", headers=headers["viewer"]).status_code == 403
+    assert client.post(f"{REPORTS}/watchlist/{watchlist}", headers=headers["viewer"]).status_code == 404
     created = client.post(f"{REPORTS}/watchlist/{watchlist}", headers=analyst)
     assert created.status_code == 201, created.text
     listing = client.get(REPORTS, headers=analyst).json()
@@ -233,7 +233,7 @@ def test_screening_export_supports_risk_level_and_from_risk_level_consistently(r
 
         assert client.post(
             f"{REPORTS}/screening", headers=analyst, json={"filters": {"year": 2025, "conditions": {}}},
-        ).status_code == 422
+        ).status_code == 201  # Reports allow the complete year's universe (BaseFilterRequest).
 
         cases = [
             ("medium-only", {"year": 2025, "conditions": {}, "risk_level": "medium"}, ["DDD"]),

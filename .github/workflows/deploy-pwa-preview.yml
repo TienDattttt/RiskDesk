@@ -1,0 +1,72 @@
+name: Deploy PWA Preview
+
+on:
+  push:
+    branches: [codex/mobile-pwa]
+    paths:
+      - frontend/**
+      - .github/workflows/deploy-pwa-preview.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pwa-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/codex/mobile-pwa'
+    environment: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_ENV: preview
+      VITE_PWA_PREVIEW_API_URL: https://idol-convicted-define-blogs.trycloudflare.com
+      VITE_API_URL: https://api-52-77-1-54.sslip.io
+      VITE_PREVIEW_API_PROXY: '1'
+    steps:
+      - name: Validate existing Vercel credentials
+        run: |
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing repository secret ${name}; no deployment attempted."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+      - name: Build Preview only
+        run: |
+          npx --yes vercel@68.9.0 pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          npx --yes vercel@68.9.0 build --token="$VERCEL_TOKEN"
+          python3 deploy/staging/test_preview_proxy.py
+          python3 deploy/staging/configure_preview_proxy.py
+      - name: Deploy Preview only
+        id: deployment
+        run: |
+          npx --yes vercel@68.9.0 deploy --prebuilt --meta pwaBranch=codex/mobile-pwa --meta pwaCommit="$GITHUB_SHA" --token="$VERCEL_TOKEN" > pwa-preview-url.txt
+          echo "url=$(cat pwa-preview-url.txt)" >> "$GITHUB_OUTPUT"
+          cat pwa-preview-url.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish only this Preview URL
+        env:
+          PWA_PREVIEW_URL: ${{ steps.deployment.outputs.url }}
+          PWA_DEPLOY_COMMIT: ${{ github.sha }}
+        run: python3 deploy/staging/publish_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwa-preview-url
+          path: pwa-preview-url.txt
+          retention-days: 7

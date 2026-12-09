@@ -94,7 +94,7 @@ def evaluate_alert_rules(session: Session, batch_id: str, fiscal_year: int, mode
     rules = session.scalars(
         select(AlertRule).join(User, User.id == AlertRule.owner_id).where(
             AlertRule.is_active == true(), AlertRule.deleted_at.is_(None),
-            User.is_active == true(), User.role.in_(("analyst", "admin")),
+            User.is_active == true(), User.role.in_(("viewer", "analyst", "admin")),
             AlertRule.rule_type.in_(list(RuleType)),
         ).order_by(AlertRule.id).with_hint(AlertRule, "WITH (UPDLOCK, ROWLOCK)", dialect_name="mssql")
     ).all()

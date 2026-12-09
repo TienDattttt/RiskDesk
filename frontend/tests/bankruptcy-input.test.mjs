@@ -5,7 +5,14 @@ import {
   parseBankruptcyAmount,
   parseBankruptcyCsv,
   validateBankruptcyFeatures,
+  bankruptcyFeatureLabel,
 } from '../src/lib/bankruptcy-input.ts'
+
+test('financial abbreviations have understandable end-user labels',()=>{
+  assert.equal(bankruptcyFeatureLabel('EBITDA'),'Lợi nhuận trước lãi vay, thuế và khấu hao (EBITDA)')
+  assert.equal(bankruptcyFeatureLabel('EBIT'),'Lợi nhuận trước lãi vay và thuế (EBIT)')
+  assert.equal(bankruptcyFeatureLabel('Tài sản ngắn hạn'),'Tài sản ngắn hạn')
+})
 
 function sampleFeatures() {
   return {
@@ -53,7 +60,7 @@ test('parseBankruptcyCsv parses mixed valid and invalid rows and rejects over 20
   assert.equal(parsed.headerError, null)
   assert.equal(parsed.rows.length, 3)
   assert.equal(parsed.rows[0].error, null)
-  assert.match(parsed.rows[1].error ?? '', /X10/)
+  assert.match(parsed.rows[1].error ?? '', /Tổng tài sản/)
   assert.equal(parsed.rows[2].error, null)
 
   const header = lines[1]

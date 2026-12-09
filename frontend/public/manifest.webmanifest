@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "RiskDesk · Phân tích doanh nghiệp",
+  "short_name": "RiskDesk",
+  "description": "Phân tích tài chính, theo dõi doanh nghiệp và cảnh báo rủi ro.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f9f5",
+  "theme_color": "#255b44",
+  "icons": [
+    {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

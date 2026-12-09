@@ -18,6 +18,11 @@ import { useLoad, useTask } from '@/lib/async'
 import { metricLabel } from '@/lib/format'
 import { decodeSegment, getFiscalYear, useRoute } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
+import { routeAccess } from '@/lib/access-policy'
+import { GuestWorkspace, InstallPage, MobileMore, MobileNav } from '@/components/mobile-shell'
+import { PwaStatus } from '@/pwa/status'
+import '@/styles/mobile.css'
+import '@/components/account.css'
 
 const Dashboard = lazy(() => import('@/pages/dashboard'))
 const Analytics = lazy(() => import('@/pages/analytics'))
@@ -81,11 +86,9 @@ function DeskSidebar({
   const initials = user.full_name.trim().split(/\s+/).slice(-2).map(name => name[0]?.toUpperCase()).join('')
   const groups = sections.map(group => ({
     ...group,
-    pages: user.role === 'viewer'
-      ? group.pages.filter(page => page.path !== '/watchlists')
-      : group.pages,
+    pages: group.pages,
   }))
-  if (user.role === 'admin') groups.push({ label: 'Hệ thống', pages: [
+  if (routeAccess(user.role, '/admin') === 'allowed') groups.push({ label: 'Hệ thống', pages: [
     { path: '/admin', label: 'Quản trị', icon: Waveform },
   ] })
 
@@ -170,6 +173,7 @@ function Restricted({
 
 export default function App() {
   const { session } = useSession()
+  const route = useRoute()
   const [theme, setTheme] = useState(getTheme)
   const status = useLoad(session ? 'readiness/workspace' : 'readiness/login', signal => request<{ status: string }>('/ready', undefined, { signal }))
   const connected = status.loading ? undefined : status.data?.status === 'ready'
@@ -184,10 +188,16 @@ export default function App() {
     try { localStorage.setItem('riskdesk-appearance', theme) } catch { /* Theme still changes in memory. */ }
   }, [theme])
 
-  if (!session) return <LoginPage header={<><Brand />{themeControl}</>} connected={connected} />
+  const header=<><Brand />{themeControl}</>
+  const access = routeAccess(session?.user.role, route.path)
+  if (!session || access === 'account' || access === 'public' || access === 'login') return <><PwaStatus />{access === 'account'
+    ? <LoginPage header={<>{header}<a className="text-link" href="#/">Tổng quan</a></>} connected={connected} />
+    : <GuestWorkspace header={header} desktopBrand={<Brand/>} themeControl={themeControl}/>}</>
+
 
   const expanded = !document.cookie.split('; ').includes('sidebar_state=false')
   return <TooltipProvider>
+    <PwaStatus />
     <SidebarProvider className="workspace" defaultOpen={expanded}>
       <Workspace user={session.user} connected={connected} themeControl={themeControl} />
     </SidebarProvider>
@@ -195,7 +205,8 @@ export default function App() {
 }
 
 function Workspace({ user, connected, themeControl }: { user: User; connected?: boolean; themeControl: ReactNode }) {
-  const { expiryWarning } = useSession()
+  const { expiryWarning, logout } = useSession()
+  const logoutTask = useTask()
   const route = useRoute()
   const { path, params } = route
   const [showSearch, setShowSearch] = useState(false)
@@ -204,7 +215,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef(path)
   const current = sections.flatMap(section => section.pages).find(page => page.path === path || (page.path !== '/' && path.startsWith(page.path + '/')))
-  const breadcrumb = current?.label ?? (path === '/admin' ? 'Quản trị' : 'Không tìm thấy')
+  const breadcrumb = current?.label ?? (path === '/admin' ? 'Quản trị' : path === '/more' ? 'Thêm' : path === '/install' ? 'Cài ứng dụng' : 'Không tìm thấy')
   const companySegment = /^\/companies\/([^/]+)$/.exec(path)?.[1]
   const listSegment = /^\/watchlists\/(\d+)$/.exec(path)?.[1]
   const ticker = companySegment ? decodeSegment(companySegment).toUpperCase() : undefined
@@ -236,25 +247,22 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
   }, [isMobile, openMobile])
 
   let content
-  if (path === '/') content = <Dashboard />
+  if (routeAccess(user.role, path) === 'forbidden') content = <Restricted />
+  else if (path === '/') content = <Dashboard />
   else if (path === '/analytics') content = oldTicker || oldDirectory ? <div className="page"><LoadState loading error={null} /></div> : <Analytics />
   else if (path === '/screening') content = <Screening key={year ?? 'latest'} initialYear={year} />
   else if (path === '/compare') content = <Compare />
   else if (path === '/companies' || ticker) content = <Companies key={ticker ?? 'list'} ticker={ticker} />
   else if (path === '/watchlists' || listSegment) {
-    content = user.role === 'viewer'
-      ? <Restricted
-          title="Danh sách theo dõi"
-          heading="Không có quyền truy cập"
-          message="Tài khoản Người xem không có quyền quản lý danh sách theo dõi."
-        />
-      : <Watchlists key={listSegment ?? 'list'} id={listSegment ? Number(listSegment) : undefined} />
+    content = <Watchlists key={listSegment ?? 'list'} id={listSegment ? Number(listSegment) : undefined} />
   }
   else if (path === '/alerts') content = <Alerts />
   else if (path === '/reports') content = <Reports userId={user.id} />
   else if (path === '/scoring') content = <Scoring />
   else if (path === '/bankruptcy') content = <Bankruptcy />
-  else if (path === '/admin') content = user.role === 'admin' ? <Admin /> : <Restricted />
+  else if (path === '/install') content = <InstallPage />
+  else if (path === '/more') content = <MobileMore user={user} onAccount={()=>setShowAccount(true)} busy={logoutTask.busy} onLogout={()=>void logoutTask.run(()=>logout())} feedback={<Feedback {...logoutTask}/>} />
+  else if (path === '/admin') content = <Admin />
   else content = <div className="page"><PageHeading title="Không tìm thấy trang" /><a className="text-link" href="#/">Về tổng quan <ArrowSquareOut size={14} /></a></div>
 
   return <>
@@ -262,6 +270,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
     <DeskSidebar path={path} connected={connected} user={user} onOpenAccount={() => setShowAccount(true)} />
     <SidebarInset className="workspace-shell">
       <header className="topbar">
+        <div className="mobile-workspace-brand mobile-only"><Brand /></div>
         <div className="topbar-start">
           <SidebarTrigger className="icon-button" />
           <Separator orientation="vertical" className="toolbar-divider" />
@@ -273,7 +282,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
                 <BreadcrumbItem><BreadcrumbLink href="#/companies">Doanh nghiệp</BreadcrumbLink></BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem><BreadcrumbPage>{ticker}</BreadcrumbPage></BreadcrumbItem>
-              </> : listSegment && user.role !== 'viewer' ? <>
+              </> : listSegment ? <>
                 <BreadcrumbItem><BreadcrumbLink href="#/watchlists">Danh sách theo dõi</BreadcrumbLink></BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem><BreadcrumbPage>Danh sách #{listSegment}</BreadcrumbPage></BreadcrumbItem>
@@ -287,6 +296,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
           <Button variant="outline" className="top-search" type="button" aria-label="Tìm doanh nghiệp" aria-haspopup="dialog" onClick={() => setShowSearch(true)}>
             <MagnifyingGlass size={17} aria-hidden /><span>Tìm mã doanh nghiệp</span><kbd>Ctrl K</kbd>
           </Button>
+          <a className="mobile-header-link mobile-only" href="#/alerts" aria-label="Mở cảnh báo"><Bell size={22}/></a>
           {themeControl}
         </div>
       </header>
@@ -297,6 +307,7 @@ function Workspace({ user, connected, themeControl }: { user: User; connected?: 
         </Suspense>
       </main>
     </SidebarInset>
+    <MobileNav path={path}/>
     <SearchDialog open={showSearch} onOpenChange={setShowSearch} />
     <AccountDialog open={showAccount} onOpenChange={setShowAccount} />
   </>

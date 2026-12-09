@@ -1,9 +1,13 @@
+import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
 import { expect, test, type Page } from '@playwright/test'
-import type { Schema } from '../src/lib/api'
+import type { Schema, Session } from '../src/lib/api'
 
 const auth = '/api/v1/auth'
+let acceptedSession: Session | null = null
 
 async function signIn(page: Page, email: string, password: string) {
+  const startedAt = Date.now()
+  await openSignIn(page)
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   const [response] = await Promise.all([
@@ -11,7 +15,9 @@ async function signIn(page: Page, email: string, password: string) {
     page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(),
   ])
   expect(response.status()).toBe(200)
-  return await response.json() as Schema<'TokenResponse'>
+  const result = await response.json() as Schema<'TokenResponse'>
+  acceptedSession = { token: result.access_token, user: result.user_info, expiresAt: startedAt + result.expires_in * 1000 }
+  return result
 }
 
 function buildSampleBatchCsv() {
@@ -40,7 +46,7 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
   const browserErrors: string[] = []
   const serverErrors: string[] = []
   page.on('console', message => {
-    if (message.type() === 'error') browserErrors.push(message.text())
+    if (message.type() === 'error' && !isPreviewToolbarCspMessage(message.text())) browserErrors.push(message.text())
   })
   page.on('pageerror', error => browserErrors.push(error.message))
   page.on('response', response => {
@@ -60,11 +66,12 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
 
     // Market locked to US GAAP with redirect link to #/scoring; no Vietnam experimental option.
     await expect(page.getByText(/Việt Nam · thử nghiệm/)).toHaveCount(0)
-    await expect(page.locator('.bk-research-banner')).toContainText('Hoa Kỳ (NYSE/NASDAQ · US GAAP · dataset_native)')
+    await expect(page.locator('.page-heading')).toContainText('US GAAP')
+    await expect(page.locator('.bk-research-banner')).toContainText('chưa hiệu chuẩn xác suất phá sản')
     await expect(page.locator('.bk-research-banner a[href="#/scoring"]')).toBeVisible()
 
     // Honest evaluation disclosure shows unseen_companies side by side with full test.
-    await expect(page.getByRole('heading', { name: /unseen_companies/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /toàn bộ mẫu và doanh nghiệp chưa xuất hiện khi huấn luyện/ })).toBeVisible()
 
     // 1. Negative X10 is blocked by client validation before submitting.
     await page.getByRole('button', { name: 'Điền mẫu', exact: true }).click()
@@ -92,14 +99,14 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
     await expect(page.getByText('Đã tải báo cáo PDF phá sản US.')).toBeVisible()
 
     // 3. CSV batch (2 valid + 1 invalid row preview & submission).
-    await page.getByRole('tab', { name: /Nhập CSV hàng loạt/ }).click()
-    await page.locator('input[type="file"][aria-label="Tệp CSV hồ sơ phá sản US"]').setInputFiles({
+    await page.getByRole('tab', { name: /Nhập CSV/ }).click()
+    await page.locator('input[type="file"][aria-label="Tệp CSV hồ sơ phá sản Hoa Kỳ"]').setInputFiles({
       name: 'us-batch.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(buildSampleBatchCsv(), 'utf8'),
     })
     await expect(page.getByText('Đã đọc 3 hồ sơ từ CSV')).toBeVisible()
-    await expect(page.getByText('Chỉ tiêu X10 không được âm.')).toBeVisible()
+    await expect(page.getByText('Tổng tài sản không được âm.')).toBeVisible()
     const [batchResp] = await Promise.all([
       page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === '/api/v1/bankruptcy/predict/batch'),
       page.getByRole('button', { name: /Chạy chấm điểm lô/ }).click(),
@@ -108,7 +115,7 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
     await expect(page.getByRole('heading', { name: '2/3 hồ sơ thành công · 1 lỗi' })).toBeVisible()
 
     // 4. History tab shows persisted assessments.
-    await page.getByRole('tab', { name: /Lịch sử đã phân tích/ }).click()
+    await page.getByRole('tab', { name: /Lịch sử phân tích/ }).click()
     await expect(page.getByText('E2E Playwright US Co').first()).toBeVisible()
     await expect(page.getByText('Batch US Valid 1').first()).toBeVisible()
 
@@ -125,5 +132,45 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
   } finally {
     expect.soft(browserErrors, 'All console errors and uncaught page errors').toEqual([])
     expect.soft(serverErrors, 'All HTTP responses with status >= 500').toEqual([])
+  }
+})
+
+test('US mobile workspace keeps all fields, reveals invalid groups and supports contextual help by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  // This case tests layout, not another login. Reuse the preceding real login
+  // in memory, honoring its original expiry and the unchanged server budgets.
+  if (acceptedSession && acceptedSession.expiresAt > Date.now()) {
+    await page.addInitScript(session => sessionStorage.setItem('riskdesk-session', JSON.stringify(session)), acceptedSession)
+    const verified = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/auth/me')
+    await page.goto('/#/bankruptcy')
+    expect((await verified).status()).toBe(200)
+  } else {
+    await page.goto('/#/bankruptcy')
+    await signIn(page, process.env.PLAYWRIGHT_EMAIL!, process.env.PLAYWRIGHT_PASSWORD!)
+  }
+  await expect(page.locator('.bk-field-group')).toHaveCount(5)
+  await expect(page.locator('.bk-field-group[open]')).toHaveCount(1)
+  await expect(page.locator('input[id^="bk-X"]')).toHaveCount(18)
+  const tabs = await page.getByRole('tab').all()
+  const bounds = await Promise.all(tabs.map(tab => tab.boundingBox()))
+  expect(new Set(bounds.map(box => Math.round(box!.y))).size).toBe(1)
+  await page.getByRole('button', { name: /Phân tích rủi ro/ }).click()
+  await expect(page.locator('.bk-field-group[open]')).toHaveCount(5)
+  await expect(page.locator('#bk-X1')).toBeFocused()
+  await expect(page.locator('#bk-X1')).toHaveAttribute('inputmode', 'decimal')
+  const help = page.locator('.bk-field-help > summary').first()
+  await help.focus()
+  await page.keyboard.press('Enter')
+  const description = page.locator('.bk-field-help[open] > p').first()
+  await expect(description).toBeVisible()
+  const box = await description.boundingBox()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bk-field-help[open]')).toHaveCount(0)
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 420 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(await page.locator('#bk-X1').evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
   }
 })

@@ -27,10 +27,10 @@ function ScoringWorkspace() {
   const [inputMode, setInputMode] = useState<'statements' | 'ratios'>('statements')
   if (model.loading || model.error || !model.data) return <LoadState {...model} />
   const supportsStatements = model.data.statement_input_supported
-  if (!supportsStatements && session?.user.role === 'viewer') {
+  if (!supportsStatements && !session) {
     return (
       <State title="Chưa thể chấm điểm từ báo cáo tài chính trên mô hình hiện tại.">
-        Mô hình đang kích hoạt chỉ hỗ trợ nhập trực tiếp bộ tỷ số tài chính. Tài khoản Người xem không sử dụng chế độ nhập tỷ số thủ công.
+        Mô hình hiện tại chỉ hỗ trợ nhập trực tiếp các tỷ số tài chính. Bạn cần đăng nhập để sử dụng cách nhập này.
       </State>
     )
   }
@@ -98,7 +98,7 @@ function evaluateRatioChecks(values: Record<string, string>, featureNames: strin
       key: 'qr-cr',
       label: 'Thanh toán nhanh ≤ Hiện hành',
       status: qr <= cr ? 'ok' : 'warn',
-      detail: qr <= cr ? 'Khớp' : 'Nhanh > Hiện hành',
+      detail: qr <= cr ? 'Khớp' : 'Thanh toán nhanh lớn hơn thanh toán hiện hành',
     })
   }
   if (!checks.length) {
@@ -270,7 +270,7 @@ function RatioScoring({ model }: { model: Schema<'CompanyModelInfoResponse'> }) 
             finally { setImporting(false) }
           }} />
           <Button className="desk-button scoring-import-ratios" type="button" variant="outline" disabled={task.busy || importing}
-            onClick={() => file.current?.click()}><UploadSimple size={16} /> {importing ? 'Đang đọc…' : 'Nhập JSON'}</Button>
+            onClick={() => file.current?.click()}><UploadSimple size={16} /> {importing ? 'Đang đọc…' : 'Nhập tỷ số từ tệp JSON'}</Button>
           <div className={'scoring-matrix scoring-columns' + (hasPrevious ? '' : ' scoring-single')} aria-hidden="true">
             <span>Chỉ số</span><span>{year ?? 'Kỳ gần nhất'}</span>{hasPrevious && <span>{year ? year - 1 : 'Kỳ liền trước'}</span>}
           </div>
@@ -347,7 +347,7 @@ function RatioScoring({ model }: { model: Schema<'CompanyModelInfoResponse'> }) 
           <div className="scoring-boundary-box">
             <strong>Phạm vi mô hình HOSE/HNX</strong>
             <span>
-              Điểm mô hình trên thang 0–1 phản ánh tín hiệu proxy kế toán hồi tố (EBIT &lt; chi phí lãi vay 2 năm liên tiếp) trên doanh nghiệp phi tài chính.
+              Điểm mô hình trên thang 0–1 phản ánh dấu hiệu kiệt quệ tài chính được xác định từ số liệu kế toán quá khứ (lợi nhuận trước lãi vay và thuế — EBIT — thấp hơn chi phí lãi vay trong 2 năm liên tiếp) ở doanh nghiệp phi tài chính. Điểm chưa được hiệu chuẩn thành xác suất vỡ nợ và không phải khuyến nghị đầu tư.
             </span>
           </div>
         </div>

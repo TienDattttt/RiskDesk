@@ -23,8 +23,8 @@ import '@/styles/ops.css'
 
 const base = '/api/v1/admin'
 const tabs = [{ value: 'models', label: 'Mô hình và tác vụ' }, { value: 'users', label: 'Tài khoản' }, { value: 'audit', label: 'Nhật ký' }] as const
-const familyFilters = [{ value: 'all', label: 'Tất cả' }, { value: 'vn_distress', label: 'Kiệt quệ VN' }, { value: 'us_bankruptcy', label: 'Phá sản US' }] as const
-const compareFamilyOptions = [{ value: 'vn_distress', label: 'Kiệt quệ VN' }, { value: 'us_bankruptcy', label: 'Phá sản US' }] as const
+const familyFilters = [{ value: 'all', label: 'Tất cả' }, { value: 'vn_distress', label: 'Kiệt quệ tài chính Việt Nam' }, { value: 'us_bankruptcy', label: 'Phá sản Hoa Kỳ' }] as const
+const compareFamilyOptions = [{ value: 'vn_distress', label: 'Kiệt quệ tài chính Việt Nam' }, { value: 'us_bankruptcy', label: 'Phá sản Hoa Kỳ' }] as const
 const auditEntityOptions = [
   { value: '', label: 'Mọi đối tượng' },
   { value: 'user', label: 'Tài khoản' },
@@ -37,9 +37,9 @@ const auditEntityOptions = [
   { value: 'screening_view', label: 'Bộ lọc lưu' },
   { value: 'audit_log', label: 'Nhật ký' },
   { value: 'job', label: 'Tác vụ nền' },
-  { value: 'endpoint', label: 'Điểm truy cập API' },
+  { value: 'endpoint', label: 'Truy cập hệ thống' },
 ] as const
-const roles = ['viewer', 'analyst', 'admin'] as const
+const roles = ['analyst', 'admin'] as const
 type Role = typeof roles[number]
 type FamilyFilter = typeof familyFilters[number]['value']
 type ModelFamily = typeof compareFamilyOptions[number]['value']
@@ -58,7 +58,7 @@ const JOB_STATUS_LABELS: Record<string, string> = {
 }
 
 function jobStatusLabel(status: string) {
-  return JOB_STATUS_LABELS[status] ?? status
+  return JOB_STATUS_LABELS[status] ?? 'Chưa xác định trạng thái'
 }
 
 function jobStatusTone(status: string) {
@@ -69,16 +69,16 @@ function jobStatusTone(status: string) {
 }
 
 function familyLabel(family: string) {
-  if (family === 'vn_distress') return 'Kiệt quệ VN'
-  if (family === 'us_bankruptcy') return 'Phá sản US'
-  return family
+  if (family === 'vn_distress') return 'Kiệt quệ tài chính Việt Nam'
+  if (family === 'us_bankruptcy') return 'Phá sản Hoa Kỳ'
+  return 'Nhóm mô hình khác'
 }
 
 function stageLabel(stage: string) {
-  if (stage === 'production') return 'Sản xuất'
+  if (stage === 'production') return 'Đang sử dụng'
   if (stage === 'staging') return 'Thử nghiệm'
   if (stage === 'archived') return 'Lưu trữ'
-  return stage
+  return 'Chưa xác định giai đoạn'
 }
 
 function stageTone(stage: string) {
@@ -90,7 +90,7 @@ function stageTone(stage: string) {
 function formatResultValue(value: unknown, kind: 'text' | 'count' | 'mode' = 'text') {
   if (value == null) return '—'
   if (kind === 'count' && typeof value === 'number') return count(value)
-  if (kind === 'mode') return value === 'production' ? 'Sản xuất (Production)' : value === 'shadow' ? 'Chạy thử (Shadow)' : String(value)
+  if (kind === 'mode') return value === 'production' ? 'Đang sử dụng' : value === 'shadow' ? 'Chạy thử' : 'Chưa xác định chế độ'
   return String(value)
 }
 
@@ -116,23 +116,23 @@ function ProductionStatusCard({ family, title, version }: {
     <div className="ops-prod-head">
       <div>
         <h2>{title}</h2>
-        <small>{version ? `${familyLabel(family)} · Huấn luyện ${date(version.trained_at)}` : 'Chưa có phiên bản sản xuất trong registry'}</small>
+        <small>{version ? `${familyLabel(family)} · Huấn luyện ${date(version.trained_at)}` : 'Chưa có phiên bản đang sử dụng'}</small>
       </div>
       {version
-        ? <Badge variant="outline" className="risk-badge low"><i aria-hidden />Sản xuất</Badge>
+        ? <Badge variant="outline" className="risk-badge low"><i aria-hidden />Đang sử dụng</Badge>
         : <Badge variant="outline" className="risk-badge unknown"><i aria-hidden />Chưa kích hoạt</Badge>}
     </div>
     {version && metrics && <>
       <div className="inline-actions wrap">
         <strong className="mono">{version.version}</strong>
         <span className="muted">Ngưỡng: <b className="mono">{score(version.threshold)}</b></span>
-        {featuresCount != null && <span className="muted">· {count(featuresCount)} đặc trưng</span>}
+        {featuresCount != null && <span className="muted">· {count(featuresCount)} chỉ tiêu đầu vào</span>}
       </div>
       <div className="ops-prod-metrics">
-        <div><span>AP</span><strong>{formatNumber(metrics.ap)}</strong></div>
-        <div><span>ROC-AUC</span><strong>{formatNumber(metrics.rocAuc)}</strong></div>
-        <div><span>Recall</span><strong>{formatNumber(metrics.recall)}</strong></div>
-        <div><span>F2</span><strong>{formatNumber(metrics.f2)}</strong></div>
+        <div><span title="Độ chính xác trung bình trên các mức ngưỡng cảnh báo">AP</span><strong>{formatNumber(metrics.ap)}</strong></div>
+        <div><span title="Khả năng phân biệt hai nhóm; giá trị cao hơn thường tốt hơn">ROC-AUC</span><strong>{formatNumber(metrics.rocAuc)}</strong></div>
+        <div><span title="Tỷ lệ trường hợp thực sự có sự kiện được mô hình phát hiện">Tỷ lệ phát hiện</span><strong>{formatNumber(metrics.recall)}</strong></div>
+        <div><span title="Chỉ số kết hợp độ chính xác và tỷ lệ phát hiện, ưu tiên phát hiện trường hợp có sự kiện">F2</span><strong>{formatNumber(metrics.f2)}</strong></div>
       </div>
     </>}
   </article>
@@ -236,7 +236,7 @@ function Models() {
 
   return <>
     <Feedback {...task} />
-    {!models.loading && !models.error && <div className="ops-prod-grid" role="region" aria-label="Trạng thái mô hình đang chạy Production">
+    {!models.loading && !models.error && <div className="ops-prod-grid" role="region" aria-label="Trạng thái mô hình đang sử dụng">
       <ProductionStatusCard family="vn_distress" title="Kiệt quệ tài chính (VN)" version={prodVn} />
       <ProductionStatusCard family="us_bankruptcy" title="Phá sản doanh nghiệp (US)" version={prodUs} />
     </div>}
@@ -268,7 +268,7 @@ function Models() {
               onClick={() => setExpandedModelId(isOpen ? null : row.id)}
             >
               {isOpen ? <CaretUp size={14} /> : <CaretDown size={14} />}
-              {isOpen ? 'Thu gọn' : 'Kỹ thuật'}
+              {isOpen ? 'Thu gọn' : 'Chi tiết'}
             </Button>
           } },
           { label: 'Thao tác', cell: row => {
@@ -279,13 +279,13 @@ function Models() {
               const target = row.rollback_target_version
               const message = canRollback
                 ? `Quay lại phiên bản ${target} để thay cho ${row.version}?`
-                : `Đưa phiên bản ${row.version} lên production?`
+                : `Sử dụng phiên bản ${row.version} cho các kết quả và cảnh báo mới?`
               if (!window.confirm(message)) return
               void task.run(async () => {
                 await api(base + '/model-versions/' + row.id + (canRollback ? '/rollback' : '/promote'), { method: 'POST' })
                 models.reload()
               }, 'Đã cập nhật phiên bản đang hoạt động.')
-            }}>{canRollback ? 'Quay lại bản ' + row.rollback_target_version : row.stage === 'archived' ? 'Kích hoạt lại' : 'Đưa lên production'}</Button>
+            }}>{canRollback ? 'Quay lại bản ' + row.rollback_target_version : row.stage === 'archived' ? 'Kích hoạt lại' : 'Đưa vào sử dụng'}</Button>
           } },
         ]} />
         {expandedModel && <div className="ops-model-detail" role="region" aria-label={`Chi tiết kỹ thuật ${expandedModel.version}`}>
@@ -294,9 +294,9 @@ function Models() {
             <Button type="button" className="desk-button" variant="ghost" onClick={() => setExpandedModelId(null)}>Đóng</Button>
           </div>
           <div className="ops-model-meta">
-            <div><span>Artifact SHA-256</span><code>{expandedModel.artifact_sha256}</code></div>
-            <div><span>Số đặc trưng đầu vào</span><strong className="mono">{count(featureCountFromModel(expandedModel.feature_names) ?? 0)}</strong></div>
-            <div><span>Kích hoạt production</span><strong className="mono">{date(expandedModel.promoted_at)}</strong></div>
+            <div><span>Mã kiểm chứng tệp mô hình (SHA-256)</span><code>{expandedModel.artifact_sha256}</code></div>
+            <div><span>Số chỉ tiêu đầu vào</span><strong className="mono">{count(featureCountFromModel(expandedModel.feature_names) ?? 0)}</strong></div>
+            <div><span>Đưa vào sử dụng</span><strong className="mono">{date(expandedModel.promoted_at)}</strong></div>
             <div><span>Precision / Recall / F2</span><strong className="mono">
               {(() => {
                 const m = extractModelMetrics(expandedModel.metrics)
@@ -309,7 +309,7 @@ function Models() {
     </Panel>
     {!models.loading && !models.error && allModels.length > 0 && <Panel
       title="Đối chiếu chỉ số kiểm định theo phiên bản"
-      description="So sánh AP, ROC-AUC, Precision, Recall và F2 giữa các phiên bản trong cùng họ mô hình."
+      description="So sánh trong cùng nhóm mô hình: AP là độ chính xác trung bình; ROC-AUC thể hiện khả năng phân biệt; Precision là tỷ lệ cảnh báo đúng; Recall là tỷ lệ phát hiện; F2 kết hợp độ chính xác và tỷ lệ phát hiện, ưu tiên phát hiện trường hợp có sự kiện."
       action={familyFilter === 'all' && <Segmented label="Họ mô hình đối chiếu" options={compareFamilyOptions} value={compareFamily} onChange={setCompareFamily} />}
     >
       <ModelMetricsChart versions={comparedVersions} familyLabel={familyLabel(activeCompareFamily)} />
@@ -333,12 +333,12 @@ function Models() {
             />
             {yearError && <span className="ops-field-error" role="alert">{yearError}</span>}
           </label>
-          <label>Phiên bản mô hình (Kiệt quệ VN)<SelectField label="Phiên bản mô hình" value={modelId} onChange={event => setModelId(event.target.value)}>
-            <option value="">Production đang hoạt động</option>{vnModels.map(item => <option key={item.id} value={item.id}>{`${item.version} (${stageLabel(item.stage)}${item.rolled_back_at ? ' · Đã hoàn tác' : ''})`}</option>)}
+          <label>Phiên bản mô hình (Kiệt quệ tài chính Việt Nam)<SelectField label="Phiên bản mô hình" value={modelId} onChange={event => setModelId(event.target.value)}>
+            <option value="">Phiên bản đang sử dụng</option>{vnModels.map(item => <option key={item.id} value={item.id}>{`${item.version} (${stageLabel(item.stage)}${item.rolled_back_at ? ' · Đã hoàn tác' : ''})`}</option>)}
           </SelectField></label>
         </div>
         {isShadowRun && <p className="feedback" role="status">
-          <strong>Chế độ Shadow:</strong> Phiên bản <code className="mono">{selectedVnModel?.version}</code> chưa ở giai đoạn Sản xuất; điểm sẽ được lưu tách biệt, không kích hoạt cảnh báo và không thay đổi số liệu production.
+          <strong>Chế độ chạy thử:</strong> Phiên bản <code className="mono">{selectedVnModel?.version}</code> chưa được đưa vào sử dụng; điểm được lưu riêng để đối chiếu, không kích hoạt cảnh báo và không thay đổi kết quả đang sử dụng.
         </p>}
         <div className="inline-actions wrap"><label className="checkbox-label"><input type="checkbox" checked={overwrite} onChange={event => setOverwrite(event.target.checked)} /> Ghi đè điểm đã có</label>
           <Button className="desk-button" type="submit" disabled={task.busy}><Pulse size={16} /> Gửi tác vụ</Button>
@@ -361,7 +361,7 @@ function Models() {
           ref={jobInputRef}
           className="job-input"
           aria-label="Mã tác vụ"
-          placeholder="Nhập mã tác vụ (UUID)…"
+          placeholder="Nhập mã tác vụ…"
           aria-invalid={Boolean(jobInputError)}
           value={jobInput}
           onChange={event => {
@@ -403,7 +403,7 @@ function Models() {
           { label: 'Chỉ tiêu', cell: item => item.label },
           { label: 'Giá trị', className: 'numeric', cell: item => <span className="mono">{item.value}</span> },
         ]} />}
-        {jobStatus.error && <Feedback error={jobStatus.error} success="" />}
+        {jobStatus.error && <Feedback error="Không hoàn tất được tác vụ. Hãy kiểm tra dữ liệu và thử lại." success="" />}
       </div>)}
     </Panel>
   </>
@@ -491,8 +491,7 @@ function Users() {
 
   const usersList = result.data ?? []
   const adminCount = usersList.filter(u => u.role === 'admin').length
-  const analystCount = usersList.filter(u => u.role === 'analyst').length
-  const viewerCount = usersList.filter(u => u.role === 'viewer').length
+  const memberCount = usersList.filter(u => u.role === 'analyst' || u.role === 'viewer').length
   const activeCount = usersList.filter(u => u.is_active).length
 
   function toggleActive(row: Schema<'UserSummary'>) {
@@ -537,15 +536,8 @@ function Users() {
   function issueResetLink(row: Schema<'UserSummary'>) {
     setBanner('')
     void task.run(async () => {
-      const res = await api<Schema<'ResetLinkResponse'>>(`${base}/users/${row.id}/reset-link`, { method: 'POST' })
-      setTokenDialog({
-        kind: 'reset',
-        email: res.email,
-        token: res.reset_token,
-        expiresAt: res.expires_at,
-        delivery: res.delivery,
-      })
-    }, `Đã tạo liên kết đặt lại mật khẩu cho ${row.email}.`)
+      await api<Schema<'ResetLinkResponse'>>(`${base}/users/${row.id}/reset-link`, { method: 'POST' })
+    }, `Đã gửi hướng dẫn cho ${row.email}. Thành viên mở Quên mật khẩu để nhận mã xác nhận.`)
   }
 
   return <>
@@ -554,8 +546,7 @@ function Users() {
       items={[
         { key: 'total', label: 'Tổng tài khoản khớp lọc', value: count(usersList.length), detail: `${count(activeCount)} đang hoạt động` },
         { key: 'admin', label: 'Quản trị viên', value: count(adminCount), tone: 'accent' },
-        { key: 'analyst', label: 'Chuyên viên', value: count(analystCount), tone: 'low' },
-        { key: 'viewer', label: 'Người xem', value: count(viewerCount) },
+        { key: 'member', label: 'Thành viên', value: count(memberCount), tone: 'low' },
       ]}
     />}
     <Panel title="Tài khoản hệ thống" className="table-panel" action={<ActionButton primary onAction={() => { setBanner(''); setEditing('new') }}><Plus size={16} /> Tạo tài khoản</ActionButton>}>
@@ -569,7 +560,7 @@ function Users() {
       </div>
       <Feedback error={task.error} success={task.success || banner} />
       {result.loading || result.error ? <LoadState {...result} /> : <DataTable items={usersList} rowKey={row => row.id} caption="Tài khoản hệ thống" columns={[
-        { label: 'ID', cell: row => <span className="mono">#{row.id}</span> },
+        { label: 'Mã tài khoản', cell: row => <span className="mono">#{row.id}</span> },
         { label: 'Tên', cell: row => <strong>{row.full_name}{row.id === session?.user.id ? ' (Bạn)' : ''}</strong> },
         { label: 'Email', cell: row => row.email },
         { label: 'Vai trò', cell: row => metricLabel(row.role) },
@@ -585,10 +576,10 @@ function Users() {
         { label: 'Thao tác', cell: row => <div className="inline-actions wrap">
           {row.is_active && <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => { setBanner(''); setEditing(row) }}>Sửa</Button>}
           {row.is_active && !row.password_set && (
-            <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => reissueInvite(row)}>Cấp lại link mời</Button>
+            <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => reissueInvite(row)}>Cấp lại liên kết mời</Button>
           )}
           {row.is_active && row.password_set && (
-            <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => issueResetLink(row)}>Link đặt lại MK</Button>
+            <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => issueResetLink(row)}>Đặt lại mật khẩu</Button>
           )}
           <Button className="desk-button" variant="outline" disabled={task.busy} onClick={() => toggleActive(row)}>
             {row.is_active ? 'Vô hiệu hóa' : 'Kích hoạt lại'}
@@ -636,7 +627,8 @@ function UserForm({
   const { api, session, logout } = useSession()
   const [email, setEmail] = useState(item?.email ?? '')
   const [name, setName] = useState(item?.full_name ?? '')
-  const [role, setRole] = useState<Role>((item?.role as Role) ?? 'viewer')
+  const [role, setRole] = useState<Role>(item?.role === 'admin' ? 'admin' : 'analyst')
+  const savedRole: Schema<'UserSummary'>['role'] = item?.role === 'viewer' && role === 'analyst' ? 'viewer' : role
   const [errors, setErrors] = useState<{ email?: string; name?: string }>({})
   const emailRef = useRef<HTMLInputElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
@@ -663,7 +655,7 @@ function UserForm({
         return
       }
       const nameChanged = trimmedName !== item.full_name
-      const roleChanged = role !== item.role
+      const roleChanged = savedRole !== item.role
       if (!nameChanged && !roleChanged) {
         onUpdated('')
         return
@@ -686,11 +678,11 @@ function UserForm({
         onCreated(provisioned)
       } else {
         const patch: Schema<'UserPatch'> = {
-          ...(role !== item.role ? { role } : {}),
+          ...(savedRole !== item.role ? { role: savedRole } : {}),
           ...(trimmedName !== item.full_name ? { full_name: trimmedName } : {}),
         }
         await api<Schema<'UserSummary'>>(base + '/users/' + item.id, { method: 'PATCH', body: patch })
-        if (session && item.id === session.user.id && role !== item.role) {
+        if (session && item.id === session.user.id && savedRole !== item.role) {
           await logout('Vai trò tài khoản của bạn đã được cập nhật. Vui lòng đăng nhập lại.')
           return
         }
@@ -828,8 +820,8 @@ function Audit() {
     {result.loading || result.error ? <LoadState {...result} /> : <>
       <DataTable items={result.data?.items ?? []} rowKey={row => row.id} caption="Nhật ký hệ thống" columns={[
         { label: 'Thời điểm', cell: row => date(row.created_at) },
-        { label: 'Thao tác', cell: row => <strong title={row.action}>{formatAuditAction(row.action)}</strong> },
-        { label: 'Đối tượng', cell: row => <span title={row.entity_type}>
+        { label: 'Thao tác', cell: row => <strong>{formatAuditAction(row.action)}</strong> },
+        { label: 'Đối tượng', cell: row => <span>
           {formatAuditEntity(row.entity_type)}
           {row.entity_id ? <> <span className="mono">#{row.entity_id}</span></> : ''}
         </span> },
@@ -844,17 +836,13 @@ function Audit() {
     </>}
     <Dialog open={detail !== null} onOpenChange={open => { if (!open) setDetail(null) }}>
       {detail && <DialogContent className="workspace-dialog">
-        <DialogHeader><DialogTitle>{formatAuditAction(detail.action)}</DialogTitle><DialogDescription>{date(detail.created_at)}{detail.request_id ? ' · ' + detail.request_id : ''}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{formatAuditAction(detail.action)}</DialogTitle><DialogDescription>{date(detail.created_at)}</DialogDescription></DialogHeader>
         {detailEntries.length > 0 && <dl className="ops-audit-table">
-          {detailEntries.map(entry => <div key={entry.key} className="ops-audit-row">
+          {detailEntries.map(entry => <div key={entry.sourceKey} className="ops-audit-row">
             <dt>{entry.key}</dt>
             <dd>{entry.value}</dd>
           </div>)}
         </dl>}
-        <details className="chart-disclosure">
-          <summary>Xem JSON gốc</summary>
-          <pre className="audit-payload">{JSON.stringify(detail.payload, null, 2)}</pre>
-        </details>
       </DialogContent>}
     </Dialog>
   </Panel>

@@ -8,7 +8,7 @@ import { CaretRight as ChevronRightIcon, DotsThree as MoreHorizontalIcon } from 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label="Vị trí hiện tại"
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}

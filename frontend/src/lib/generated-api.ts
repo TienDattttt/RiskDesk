@@ -159,6 +159,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/change-password/request-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Change Password Otp */
+        post: operations["request_change_password_otp_api_v1_auth_change_password_request_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/verify-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Reset Otp */
+        post: operations["verify_reset_otp_api_v1_auth_password_reset_verify_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/change-password/verify-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Change Otp */
+        post: operations["verify_change_otp_api_v1_auth_change_password_verify_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/change-password": {
         parameters: {
             query?: never;
@@ -559,6 +610,23 @@ export interface paths {
         };
         /** Sector Heatmap */
         get: operations["sector_heatmap_api_v1_portfolio_sector_heatmap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_public_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2052,6 +2120,29 @@ export interface components {
             positives: number;
             metrics?: components["schemas"]["BankruptcyMetricSet"] | null;
         };
+        /** BaseFilterRequest */
+        BaseFilterRequest: {
+            /** Year */
+            year: number;
+            /**
+             * Logic
+             * @default AND
+             * @enum {string}
+             */
+            logic: "AND" | "OR";
+            /** Conditions */
+            conditions: {
+                [key: string]: components["schemas"]["FilterCondition"];
+            };
+            /** Exchange */
+            exchange?: ("HOSE" | "HNX") | null;
+            /** Risk Level */
+            risk_level?: ("low" | "medium" | "high" | "unscored") | null;
+            /** From Risk Level */
+            from_risk_level?: ("low" | "medium" | "high") | null;
+            /** Transition */
+            transition?: ("entered_high" | "improved_from_high") | null;
+        };
         /** BatchScoringRequest */
         BatchScoringRequest: {
             /** Year */
@@ -2067,10 +2158,10 @@ export interface components {
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /**
-             * Current Password
+             * Verification Token
              * Format: password
              */
-            current_password: string;
+            verification_token: string;
             /**
              * New Password
              * Format: password
@@ -2341,8 +2432,18 @@ export interface components {
         ForgotPasswordResponse: {
             /** Message */
             message: string;
-            /** Debug Reset Token */
-            debug_reset_token?: string | null;
+            /** Challenge Id */
+            challenge_id: string;
+            /**
+             * Expires In
+             * @default 300
+             */
+            expires_in: number;
+            /**
+             * Resend After
+             * @default 60
+             */
+            resend_after: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2533,6 +2634,16 @@ export interface components {
             /** Items */
             items: components["schemas"]["Mover"][];
         };
+        /** PasswordOtpGrant */
+        PasswordOtpGrant: {
+            /** Verification Token */
+            verification_token: string;
+            /**
+             * Expires In
+             * @default 300
+             */
+            expires_in: number;
+        };
         /** PeerCompany */
         PeerCompany: {
             /** Ticker */
@@ -2620,6 +2731,11 @@ export interface components {
         ProfilePatch: {
             /** Full Name */
             full_name: string;
+        };
+        /** PublicOverview */
+        PublicOverview: {
+            summary: components["schemas"]["Summary"];
+            trend: components["schemas"]["Trend"];
         };
         /** RankingPage */
         RankingPage: {
@@ -2797,6 +2913,14 @@ export interface components {
             /** Ending Cash */
             ending_cash: number | null;
         };
+        /** RequestPasswordOtp */
+        RequestPasswordOtp: {
+            /**
+             * Current Password
+             * Format: password
+             */
+            current_password: string;
+        };
         /** ResetLinkResponse */
         ResetLinkResponse: {
             /** User Id */
@@ -2818,8 +2942,11 @@ export interface components {
         };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
-            /** Token */
-            token: string;
+            /**
+             * Verification Token
+             * Format: password
+             */
+            verification_token: string;
             /**
              * New Password
              * Format: password
@@ -3094,7 +3221,7 @@ export interface components {
         };
         /** ScreeningReportRequest */
         ScreeningReportRequest: {
-            filters: components["schemas"]["FilterRequest"];
+            filters: components["schemas"]["BaseFilterRequest"];
         };
         /** ScreeningSummary */
         ScreeningSummary: {
@@ -3364,6 +3491,16 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VerifyPasswordOtp */
+        VerifyPasswordOtp: {
+            /** Challenge Id */
+            challenge_id: string;
+            /**
+             * Otp
+             * Format: password
+             */
+            otp: string;
         };
         /** ViewCreate */
         ViewCreate: {
@@ -3947,6 +4084,105 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    request_change_password_otp_api_v1_auth_change_password_request_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPasswordOtp"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgotPasswordResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_reset_otp_api_v1_auth_password_reset_verify_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyPasswordOtp"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordOtpGrant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_change_otp_api_v1_auth_change_password_verify_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyPasswordOtp"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordOtpGrant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -4745,6 +4981,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_public_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicOverview"];
                 };
             };
         };

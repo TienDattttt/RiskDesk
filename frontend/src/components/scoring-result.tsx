@@ -21,7 +21,7 @@ const statementRatioLabels: Record<string, string> = {
   cash_to_assets: 'Tiền và tương đương tiền / Tổng tài sản',
   revenue_to_assets: 'Doanh thu thuần / Tổng tài sản',
   cfo_to_liabilities: 'Dòng tiền kinh doanh / Tổng nợ phải trả',
-  ebit_to_assets: 'EBIT / Tổng tài sản',
+  ebit_to_assets: 'Lợi nhuận trước lãi vay và thuế / Tổng tài sản',
 }
 
 export function scoringMetricLabel(key: string): string {
@@ -90,7 +90,7 @@ export function ScoringResult({
       rows.push([
         `Thiếu hụt EBIT < lãi vay năm ${year}`,
         company.current_interest_shortfall ? 'Có' : 'Không',
-        'Điều kiện proxy kiểm tra trên năm gần nhất',
+        'Đối chiếu điều kiện kế toán trên năm gần nhất',
       ])
     }
     if (currentFeatures.length) {
@@ -176,7 +176,7 @@ export function ScoringResult({
       <div className="scoring-boundary-box">
         <strong>Lưu ý ranh giới mô hình (HOSE/HNX)</strong>
         <span>
-          Điểm mô hình trên thang 0–1 là tín hiệu proxy kế toán hồi tố (nhận diện doanh nghiệp có EBIT thấp hơn chi phí lãi vay trong 2 năm liên tiếp),
+          Điểm mô hình trên thang 0–1 là tín hiệu từ số liệu kế toán quá khứ (nhận diện doanh nghiệp có lợi nhuận trước lãi vay và thuế — EBIT — thấp hơn chi phí lãi vay trong 2 năm liên tiếp),
           chưa hiệu chuẩn thành xác suất vỡ nợ thực tế và không phải khuyến nghị đầu tư. Mẫu huấn luyện là doanh nghiệp phi tài chính niêm yết tại Việt Nam.
         </span>
       </div>

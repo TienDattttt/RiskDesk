@@ -1,4 +1,5 @@
 import type { components } from './generated-api.ts'
+import { httpErrorText, userErrorText } from './user-messages.ts'
 
 export type Schema<K extends keyof components['schemas']> = components['schemas'][K]
 export type User = Schema<'UserInfo'>
@@ -8,32 +9,41 @@ export type RequestData = <T>(path: string, options?: RequestOptions) => Promise
 
 const base = (import.meta.env?.VITE_API_URL ?? '').replace(/\/+$/, '')
 const sessionKey = 'riskdesk-session'
+const pwaSessionKey = 'riskdesk-pwa-session'
 export const DRAFT_STORAGE_PREFIX = 'riskdesk:draft:'
+
+// Installed applications can be terminated by iOS between visits. Keep their
+// existing, bounded access token across launches; ordinary browser tabs remain
+// session-scoped. No password or refresh credential is stored here.
+function isInstalledApp(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
+  return (navigator as Navigator & { standalone?: boolean }).standalone === true
+    || window.matchMedia?.('(display-mode: standalone)').matches === true
+}
+
+function clearPwaSession() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(pwaSessionKey)
+  } catch { /* Storage can be unavailable in restricted contexts. */ }
+}
 
 export class ApiError extends Error {
   status: number
   requestId: string | null
+  /** Kept for internal diagnosis, never included in rendered copy. */
+  diagnostic: unknown
 
-  constructor(message: string, status: number, requestId: string | null = null) {
+  constructor(message: string, status: number, requestId: string | null = null, diagnostic: unknown = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.requestId = requestId
+    this.diagnostic = diagnostic
   }
 }
 
-const errors: Record<number, string> = {
-  401: 'Thông tin đăng nhập không hợp lệ hoặc phiên đã hết hạn.',
-  403: 'Tài khoản hiện tại không có quyền thực hiện thao tác này.',
-  404: 'Không tìm thấy dữ liệu yêu cầu.',
-  409: 'Dữ liệu đã thay đổi hoặc thao tác bị trùng.',
-  422: 'Dữ liệu nhập chưa hợp lệ.',
-  429: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
-  503: 'Dịch vụ dữ liệu đang tạm thời gián đoạn. Hãy thử lại.',
-}
-
 export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Đã xảy ra lỗi. Hãy thử lại.'
+  return userErrorText(error instanceof Error ? error.message : null)
 }
 
 export function validatePasswordInput(password: string): string | null {
@@ -45,10 +55,10 @@ export function validatePasswordInput(password: string): string | null {
     return 'Mật khẩu chứa ký tự không hợp lệ.'
   }
   if (codepoints.length < 8 || utf8Bytes < 8 || utf8Bytes > 72) {
-    return 'Mật khẩu phải có ít nhất 8 ký tự và không vượt quá 72 byte UTF-8.'
+    return codepoints.length < 8 ? 'Mật khẩu cần ít nhất 8 ký tự.' : 'Mật khẩu quá dài. Hãy rút ngắn, đặc biệt khi dùng ký tự có dấu hoặc biểu tượng.'
   }
   if (password.includes('\u0000')) {
-    return 'Mật khẩu không được chứa ký tự null.'
+    return 'Mật khẩu chứa ký tự không được hỗ trợ. Hãy nhập lại.'
   }
   if (!password.trim()) {
     return 'Mật khẩu không được chỉ gồm khoảng trắng.'
@@ -74,6 +84,7 @@ export function clearDraftStorage() {
 }
 
 export function clearUserStorage() {
+  clearPwaSession()
   try {
     if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(sessionKey)
   } catch {
@@ -86,35 +97,6 @@ export function query(values: Record<string, string | number | boolean | undefin
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(values)) if (value != null && value !== '') params.set(key, String(value))
   return params.size ? '?' + params : ''
-}
-
-function formatValidationIssue(item: unknown): string {
-  if (typeof item === 'string') return item.trim()
-  if (!item || typeof item !== 'object') return ''
-  const record = item as {
-    msg?: unknown
-    message?: unknown
-    location?: unknown
-    loc?: unknown
-    type?: unknown
-  }
-  if (typeof record.msg === 'string' && record.msg.trim()) return record.msg.trim()
-  if (typeof record.message === 'string' && record.message.trim()) return record.message.trim()
-  const rawLoc = Array.isArray(record.location) ? record.location : Array.isArray(record.loc) ? record.loc : []
-  const fieldLoc = rawLoc
-    .filter(seg => seg !== 'body' && seg !== 'query' && seg !== 'path')
-    .map(String)
-    .join('.')
-  const typeText = typeof record.type === 'string' ? record.type.trim() : ''
-  if (fieldLoc && typeText) return `${fieldLoc} (${typeText})`
-  return fieldLoc || typeText
-}
-
-function formatRetryAfter(headerValue: string | null): string {
-  if (!headerValue) return ''
-  const trimmed = headerValue.trim()
-  if (/^\d+$/.test(trimmed)) return `Vui lòng thử lại sau ${trimmed} giây.`
-  return ''
 }
 
 async function response(path: string, token?: string, options: RequestOptions = {}) {
@@ -130,25 +112,13 @@ async function response(path: string, token?: string, options: RequestOptions = 
     })
   } catch (error) {
     if (options.signal?.aborted) throw error
-    throw new ApiError('Không thể kết nối máy chủ. Kiểm tra kết nối rồi thử lại.', 0)
+    throw new ApiError(httpErrorText(0, null), 0)
   }
 
   if (!result.ok) {
     const body = await result.json().catch(() => null)
-    const baseMessage = errors[result.status] ?? 'Máy chủ không xử lý được yêu cầu.'
-    let message = baseMessage
-    if (result.status === 429) {
-      const retryHint = formatRetryAfter(result.headers.get('Retry-After'))
-      message = retryHint ? `Bạn thao tác quá nhanh. ${retryHint}` : baseMessage
-    } else {
-      const detail = typeof body?.detail === 'string' && result.status >= 400 && result.status < 500
-        ? body.detail.trim()
-        : Array.isArray(body?.detail)
-          ? body.detail.slice(0, 3).map(formatValidationIssue).filter(Boolean).join(' · ')
-          : ''
-      if (detail && ![401, 403, 404].includes(result.status)) message = baseMessage + ' ' + detail
-    }
-    throw new ApiError(message, result.status, result.headers.get('X-Request-ID') ?? body?.request_id ?? null)
+    const message = httpErrorText(result.status, body?.detail, result.headers.get('Retry-After'))
+    throw new ApiError(message, result.status, result.headers.get('X-Request-ID') ?? body?.request_id ?? null, body?.detail)
   }
   return result
 }
@@ -199,15 +169,30 @@ async function authenticate(path: 'login' | 'register', body: Schema<'LoginReque
 
 export function readSession(): Session | null {
   try {
-    if (typeof sessionStorage === 'undefined') return null
-    const value = JSON.parse(sessionStorage.getItem(sessionKey) ?? 'null') as Session | null
-    return value?.token && value.user && value.expiresAt > Date.now() ? value : null
+    let stored: string | null = null
+    if (isInstalledApp()) {
+      try {
+        if (typeof localStorage !== 'undefined') stored = localStorage.getItem(pwaSessionKey)
+      } catch { /* Fall back to the current window's session storage. */ }
+    }
+    if (stored === null && typeof sessionStorage !== 'undefined') stored = sessionStorage.getItem(sessionKey)
+    const value = JSON.parse(stored ?? 'null') as Session | null
+    if (value?.token && value.user && Number.isFinite(value.expiresAt) && value.expiresAt > Date.now()) return value
+    if (stored !== null) clearUserStorage()
+    return null
   } catch {
+    clearUserStorage()
     return null
   }
 }
 
 export function saveSession(session: Session | null) {
+  if (!session) clearPwaSession()
+  else if (isInstalledApp()) {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(pwaSessionKey, JSON.stringify(session))
+    } catch { /* The current window can still retain its session. */ }
+  }
   try {
     if (typeof sessionStorage === 'undefined') return
     if (session) sessionStorage.setItem(sessionKey, JSON.stringify(session))

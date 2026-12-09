@@ -28,3 +28,6 @@
 !data/raw/a86d37d960c74890d39299d3e400802f832cc789/data/**
 **/__pycache__/
 **/*.pyc
+
+results/
+**/.secrets/

@@ -321,7 +321,7 @@ def test_registration_limit_counts_real_registrations(security_stack):
         })
         assert response.status_code == (201 if index < 5 else 429), response.text
         if index < 5:
-            assert response.json()["user_info"]["role"] == "viewer"
+            assert response.json()["user_info"]["role"] == "analyst"
         else:
             assert 1 <= int(response.headers["Retry-After"]) <= 60
 

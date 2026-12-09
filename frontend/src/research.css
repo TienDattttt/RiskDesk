@@ -125,3 +125,8 @@
   .screening-workspace .filter-row > .select-field:first-child { flex: 1 1 100%; }
   .screening-workspace .filter-row > .select-field select { max-width: 100%; }
 }
+
+/* Research limits remain available within the existing scope notice. */
+.bk-research-banner details summary { min-height:44px; padding-block:10px; line-height:24px; cursor:pointer; }
+.bk-research-banner details ul { margin:4px 0 8px; padding-inline-start:20px; }
+.bk-research-banner details li + li { margin-top:6px; }

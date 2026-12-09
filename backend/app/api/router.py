@@ -13,6 +13,7 @@ from app.modules.companies.router import router as companies_router
 from app.modules.inference.router import router as inference_router
 from app.modules.model_versions.runtime import resolve_active_bankruptcy_model, resolve_active_model
 from app.modules.portfolio.router import router as portfolio_router
+from app.modules.public.router import router as public_router
 from app.modules.reporting.router import router as reporting_router
 from app.modules.screening.router import router as screening_router
 from app.modules.users.router import router as users_router
@@ -25,6 +26,7 @@ router.include_router(users_router)
 router.include_router(companies_router)
 router.include_router(inference_router)
 router.include_router(portfolio_router)
+router.include_router(public_router)
 router.include_router(analytics_router)
 router.include_router(screening_router)
 router.include_router(watchlist_router)

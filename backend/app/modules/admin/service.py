@@ -13,7 +13,7 @@ from starlette.datastructures import State
 
 from app.api.deps import unauthorized
 from app.core.config import Settings
-from app.core.mailer import send_invite_email, send_password_reset_email
+from app.core.mailer import send_invite_email, send_password_recovery_guidance
 from app.db.base import utc_timestamp
 from app.db.session import acquire_transaction_lock
 from app.modules.admin.schemas import (
@@ -99,7 +99,7 @@ class AdminService:
     def list_users(self, role: Role | None, is_active: bool | None) -> list[UserSummary]:
         query = select(User).order_by(User.id)
         if role is not None:
-            query = query.where(User.role == role)
+            query = query.where(User.role.in_(("analyst", "viewer"))) if role == "analyst" else query.where(User.role == role)
         if is_active is not None:
             query = query.where(User.is_active == is_active)
         users = [UserSummary.model_validate(user) for user in self.session.scalars(query)]
@@ -183,32 +183,28 @@ class AdminService:
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         if not user.is_active or user.password_set_at is None:
-            raise HTTPException(status_code=409, detail="Password reset link requires an active activated user")
+            raise HTTPException(status_code=409, detail="Password recovery requires an active activated user")
         now = utc_now()
         expires_at = now + timedelta(minutes=self.settings.password_reset_token_expire_minutes)
-        raw_token, _ = issue_account_token(
-            self.session,
-            user_id=user.id,
-            purpose="password_reset",
-            expires_at=expires_at,
-            created_by=self.actor_id,
-            now=now,
-        )
+        # Preserve the administrative endpoint without issuing a credential that
+        # could bypass the account owner's email OTP verification.
+        invalidate_user_tokens(self.session, user.id, purpose="password_reset", now=now)
+        if not send_password_recovery_guidance(
+            self.settings, to_email=user.email, full_name=user.full_name,
+        ):
+            raise HTTPException(status_code=503, detail="Recovery email is temporarily unavailable")
         self._record(
             AdminAction.RESET_LINK,
             "user",
             {"email": user.email, "expires_at": expires_at.isoformat()},
             entity_id=user.id,
         )
-        sent = send_password_reset_email(
-            self.settings, to_email=user.email, full_name=user.full_name, token=raw_token, expires_at=expires_at,
-        )
         return ResetLinkResponse(
             user_id=user.id,
             email=user.email,
-            reset_token=None if sent else raw_token,
+            reset_token=None,
             expires_at=expires_at,
-            delivery="email" if sent else "manual_link",
+            delivery="email",
         )
 
     def update_user(self, user_id: int, body: UserPatch) -> UserSummary:
@@ -259,7 +255,7 @@ class AdminService:
         user.full_name = new_full_name
         user.is_active = new_active
 
-        if (role_changed and new_role == "viewer") or (active_changed and not new_active):
+        if active_changed and not new_active:
             self.session.execute(
                 update(AlertRule)
                 .where(AlertRule.owner_id == user.id, AlertRule.is_active == true())

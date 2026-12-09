@@ -1,5 +1,5 @@
 import type { Schema } from '../../lib/api.ts'
-import { count, deltaScore, number as formatNumber, score } from '../../lib/format.ts'
+import { count, deltaScore, labels, metricLabel, number as formatNumber, score } from '../../lib/format.ts'
 import { riskLabels, type RiskLevel } from '../../lib/risk.ts'
 
 type JsonRecord = Record<string, unknown>
@@ -202,15 +202,15 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.user.list': 'Xem danh sách tài khoản',
   'admin.user.create': 'Tạo tài khoản',
   'admin.user.reissue_invite': 'Cấp lại liên kết kích hoạt',
-  'admin.user.reset_link': 'Tạo liên kết đặt lại mật khẩu',
+  'admin.user.reset_link': 'Yêu cầu khôi phục mật khẩu',
   'admin.user.update': 'Cập nhật tài khoản',
   'admin.user.delete': 'Vô hiệu hóa tài khoản',
   'admin.user.reactivate': 'Kích hoạt lại tài khoản',
   'admin.user.provision': 'Khởi tạo quản trị viên',
-  'cli.user.reset_password': 'Đặt lại mật khẩu qua CLI',
+  'cli.user.reset_password': 'Đặt lại mật khẩu bởi quản trị viên',
   'admin.audit_log.list': 'Tra cứu nhật ký hệ thống',
   'admin.model_version.list': 'Xem phiên bản mô hình',
-  'admin.model_version.promote': 'Đưa mô hình lên sản xuất',
+  'admin.model_version.promote': 'Sử dụng phiên bản mô hình',
   'admin.model_version.rollback': 'Hoàn tác phiên bản mô hình',
   'admin.job.batch_scoring': 'Gửi tác vụ chấm điểm theo lô',
   'admin.job.status': 'Tra trạng thái tác vụ',
@@ -380,7 +380,7 @@ const AUDIT_KEY_LABELS: Record<string, string> = {
   task_id: 'Mã tác vụ',
   result_count: 'Số kết quả',
   snapshot_id: 'Mã ảnh chụp',
-  filters: 'Bộ lọc áp dụng',
+  filters: 'Bộ lọc áp dụng',conditions:'Điều kiện',operator:'Phép so sánh',value:'Giá trị',values:'Các giá trị',min:'Tối thiểu',max:'Tối đa',match:'Cách khớp',exchange:'Sàn giao dịch',transitions:'Chuyển mức rủi ro',risk_levels:'Các mức rủi ro',
   method: 'Phương thức',
   endpoint: 'Đường dẫn',
   status_code: 'Mã phản hồi',
@@ -393,28 +393,36 @@ const AUDIT_KEY_LABELS: Record<string, string> = {
 }
 
 export function formatAuditAction(action: string): string {
-  return AUDIT_ACTION_LABELS[action] ?? action
+  return AUDIT_ACTION_LABELS[action] ?? 'Thao tác khác'
 }
 
 export function formatAuditEntity(entityType: string): string {
-  return AUDIT_ENTITY_LABELS[entityType] ?? entityType
+  return AUDIT_ENTITY_LABELS[entityType] ?? 'Đối tượng khác'
 }
 
 function formatAuditKeyLabel(key: string): string {
-  return AUDIT_KEY_LABELS[key] ?? key
+  return AUDIT_KEY_LABELS[key] ?? labels[key] ?? 'Thông tin bổ sung'
 }
 
 export type AuditFormattedRow = {
+  sourceKey: string
   key: string
   value: string
 }
 
+const auditValues:Record<string,string>={
+  gt:'Lớn hơn',gte:'Lớn hơn hoặc bằng',lt:'Nhỏ hơn',lte:'Nhỏ hơn hoặc bằng',eq:'Bằng',
+  between:'Trong khoảng',in:'Thuộc danh sách',and:'Tất cả điều kiện',or:'Bất kỳ điều kiện',
+  production:'Đang sử dụng',staging:'Chạy thử',archived:'Lưu trữ',shadow:'Chạy đối chiếu',
+  SUCCESS:'Hoàn tất',FAILURE:'Không hoàn tất',PENDING:'Đang chờ',STARTED:'Đang thực hiện',
+}
 function formatAuditValue(value: unknown): string {
   if (value === null || value === undefined) return '—'
   if (typeof value === 'boolean') return value ? 'Có' : 'Không'
   if (typeof value === 'number') return Number.isInteger(value) ? count(value) : formatNumber(value)
-  if (typeof value === 'string') return value || '—'
-  return JSON.stringify(value)
+  if (typeof value === 'string') return (Object.hasOwn(auditValues,value) ? auditValues[value] : undefined) ?? (Object.hasOwn(labels,value) ? labels[value] : undefined) ?? (value || '—')
+  if (Array.isArray(value)) return value.map(formatAuditValue).join(' · ')
+  return Object.entries(value as JsonRecord).map(([key,item])=>formatAuditKeyLabel(key)+': '+formatAuditValue(item)).join(' · ')
 }
 
 export function formatAuditPayloadEntries(payload: unknown): AuditFormattedRow[] {
@@ -434,23 +442,24 @@ export function formatAuditPayloadEntries(payload: unknown): AuditFormattedRow[]
       if (before && after) {
         const changed = JSON.stringify(prev) !== JSON.stringify(next)
         rows.push({
+          sourceKey: key,
           key: label,
           value: changed ? `${formatAuditValue(prev)} → ${formatAuditValue(next)}` : formatAuditValue(next),
         })
       } else {
-        rows.push({ key: label, value: formatAuditValue(after ? next : prev) })
+        rows.push({ sourceKey: key, key: label, value: formatAuditValue(after ? next : prev) })
       }
     }
     for (const [key, val] of Object.entries(rec)) {
       if (key !== 'before' && key !== 'after') {
-        rows.push({ key: formatAuditKeyLabel(key), value: formatAuditValue(val) })
+        rows.push({ sourceKey: key, key: formatAuditKeyLabel(key), value: formatAuditValue(val) })
       }
     }
     return rows
   }
 
   for (const [key, val] of Object.entries(rec)) {
-    rows.push({ key: formatAuditKeyLabel(key), value: formatAuditValue(val) })
+    rows.push({ sourceKey: key, key: formatAuditKeyLabel(key), value: formatAuditValue(val) })
   }
   return rows
 }

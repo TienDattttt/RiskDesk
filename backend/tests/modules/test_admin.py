@@ -64,6 +64,13 @@ def test_non_admin_cannot_access_any_admin_route(admin, login):
         assert client.request(method, url, headers=analyst, json=body).status_code == 403
 
 
+def test_member_filter_includes_legacy_members_without_admins(admin):
+    client, headers, _ = admin
+    result = client.get(ACCOUNTS, headers=headers, params={"role": "analyst"})
+    assert result.status_code == 200
+    assert {row["role"] for row in result.json()} == {"viewer", "analyst"}
+
+
 @pytest.mark.parametrize("changes", [
     {},
     {"password": RESET}, {"is_active": False},
@@ -145,7 +152,7 @@ def test_reactivate_requires_admin_and_a_valid_user_id(admin, login):
     assert client.post(f"{ACCOUNTS}/0/reactivate", headers=headers).status_code == 422
 
 
-def test_user_lifecycle_permissions_and_audit(admin):
+def test_user_lifecycle_permissions_and_audit(admin, monkeypatch):
     client, headers, actor_id = admin
     tracked = headers | {"X-Request-ID": "admin-user-lifecycle"}
     created = client.post(ACCOUNTS, headers=tracked, json={
@@ -185,7 +192,7 @@ def test_user_lifecycle_permissions_and_audit(admin):
         return client.post(LOGIN, json={"email": account["email"], "password": password})
 
     user_headers = bearer(activated.json()["access_token"])
-    # Create an active alert rule owned by this analyst to verify deactivation on demotion.
+    # Changing legacy member codes retains rules; disabling the account still deactivates them.
     with client.app.state.session_factory.begin() as session:
         rule = AlertRule(
             name="Analyst rule", rule_type="score_threshold", config="{}", owner_id=account["id"], is_active=True,
@@ -206,25 +213,26 @@ def test_user_lifecycle_permissions_and_audit(admin):
     assert changed.json()["password_set"] is True
     assert client.get(MODEL_INFO, headers=user_headers).status_code == 401
     with client.app.state.session_factory() as session:
-        assert session.get(AlertRule, rule_id).is_active is False
+        assert session.get(AlertRule, rule_id).is_active is True
 
     user_headers = bearer(sign_in(PASSWORD).json()["access_token"])
-    assert client.get(MODEL_INFO, headers=user_headers).status_code == 403
+    assert client.get(MODEL_INFO, headers=user_headers).status_code == 200
     reset = client.patch(url, headers=tracked, json={"password": RESET})
     assert reset.status_code == 422
     assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 200
     assert sign_in(PASSWORD).status_code == 200
 
-    # Admin reset-link issues token; deactivating user invalidates unused tokens.
+    # Admin recovery sends guidance, never a reset credential that bypasses OTP.
+    monkeypatch.setattr('app.modules.admin.service.send_password_recovery_guidance', lambda *args, **kwargs: True)
     reset_link = client.post(f"{url}/reset-link", headers=headers)
     assert reset_link.status_code == 200, reset_link.text
     reset_token = reset_link.json()["reset_token"]
-    assert reset_token
+    assert reset_token is None
 
     assert client.delete(url, headers=tracked).status_code == 204
     assert client.post("/api/v1/auth/reset-password", json={
         "token": reset_token, "new_password": RESET,
-    }).status_code == 400
+    }).status_code == 422
     assert client.post(f"{url}/reset-link", headers=headers).status_code == 409
     assert sign_in(PASSWORD).status_code == 401
     inactive = client.get(ACCOUNTS, headers=tracked, params={"role": "viewer", "is_active": "false"})
@@ -257,7 +265,7 @@ def test_user_lifecycle_permissions_and_audit(admin):
         for event in logs:
             assert not any(
                 secret in event.payload
-                for secret in (PASSWORD, RESET, user.hashed_password, account["invite_token"], reissued.json()["invite_token"], reset_token)
+                for secret in (PASSWORD, RESET, user.hashed_password, account["invite_token"], reissued.json()["invite_token"])
             )
 
 
@@ -633,7 +641,7 @@ def test_smtp_mailer_delivery_and_fallback_to_manual_link(admin, monkeypatch):
         def __exit__(self, *args):
             return False
 
-        def starttls(self):
+        def starttls(self, *, context=None):
             pass
 
         def login(self, user, password):

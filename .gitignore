@@ -1,4 +1,5 @@
 .env
+**/.secrets/
 .env.*
 !.env.example
 !.env.production.example
@@ -35,3 +36,6 @@ Thumbs.db
 .impeccable/
 .superpowers/
 deploy/lightsail/backups/
+
+# Local release artifacts and private evidence are packaged separately.
+results/

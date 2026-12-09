@@ -1,10 +1,23 @@
+import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
+import { capturedMailAvailable, stagingAccountToken, stagingPasswordOtp } from './staging-mail'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import type { Schema } from '../src/lib/api'
 
 const auth = '/api/v1/auth'
 
+async function enterPrivateOtp(page: Page, email: string, purpose: 'password_reset' | 'password_change', after: number) {
+  const field = page.getByRole('textbox', { name: 'Chữ số 1 của mã xác nhận', exact: true })
+  await expect(field).toBeVisible()
+  // An evaluation keeps the credential out of Playwright action call logs.
+  await field.evaluate((element, code) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, code)
+    element.dispatchEvent(new Event('input', { bubbles: true }))
+  }, await stagingPasswordOtp(email, purpose, after))
+}
+
 async function signIn(page: Page, email: string, password: string, expectedStatus = 200) {
+  await openSignIn(page)
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   const [response] = await Promise.all([
@@ -36,6 +49,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
   page.on('console', message => {
     if (message.type() === 'error') {
       const text = message.text()
+      if (isPreviewToolbarCspMessage(text)) return
       if (allowOneExpected401 && text.includes('status of 401')) {
         allowOneExpected401 = false
         return
@@ -66,7 +80,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     expect(adminCreateResp.status()).toBe(201)
     const adminProvisioned = await adminCreateResp.json() as Schema<'UserProvisioned'>
     const adminActivateResp = await request.post(`${auth}/activate-invite`, {
-      data: { token: adminProvisioned.invite_token, new_password: auditAdminPassword },
+      data: { token: capturedMailAvailable() ? stagingAccountToken(auditAdminEmail, 'invite') : adminProvisioned.invite_token, new_password: auditAdminPassword },
     })
     expect(adminActivateResp.status()).toBe(200)
     await expect(page.getByRole('heading', { name: 'Quản trị' })).toBeVisible()
@@ -82,7 +96,9 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     const inviteDialog = page.getByRole('dialog', { name: 'Liên kết kích hoạt tài khoản' })
     await expect(inviteDialog).toBeVisible()
-    const inviteUrl = await inviteDialog.getByLabel('Liên kết dùng một lần', { exact: true }).inputValue()
+    const inviteUrl = capturedMailAvailable()
+      ? new URL(page.url()).origin + '/#/activate?token=' + stagingAccountToken(analystEmail, 'invite')
+      : await inviteDialog.getByLabel('Liên kết dùng một lần', { exact: true }).inputValue()
     expect(inviteUrl).toContain('#/activate?token=')
     await inviteDialog.getByRole('button', { name: 'Đóng', exact: true }).first().click()
 
@@ -90,10 +106,10 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
     ])
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
 
     await page.goto('/' + new URL(inviteUrl).hash)
-    await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản' })).toBeVisible()
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword1)
     await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(analystPassword1)
     const [activateResp] = await Promise.all([
@@ -133,7 +149,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
     ])
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
     expect(new URL(page.url()).hash).toBe('#/')
 
     const draftKeysAfterLogout = await page.evaluate(() =>
@@ -145,7 +161,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp' })).toBeVisible()
 
     await page.goto('/#/watchlists')
-    await expect(page.getByText('Chưa có danh sách theo dõi.', { exact: true })).toBeVisible()
+    await expect(page.getByText('Chưa có danh sách theo dõi. Chọn Tạo danh sách để bắt đầu.', { exact: true })).toBeVisible()
     await expect(page.getByText(analystListName, { exact: true })).toHaveCount(0)
 
     await page.goto('/#/scoring')
@@ -155,7 +171,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     // (e) Dashboard "Thoát vùng Cao" drill-down, /analytics ExchangeHeatmap keeps HOSE + HNX visible, Company Profile EBIT vs Interest positive scale, Compare Decree 155 "Ngoài phạm vi" for VCB.
     await page.goto('/#/')
-    const improvedCard = page.locator('a.kpi-strip-card', { hasText: 'Thoát vùng Cao' })
+    const improvedCard = page.locator('a.kpi-strip-card[href*="transition=improved_from_high"]')
     await expect(improvedCard).toBeVisible()
     await expect(improvedCard).not.toContainText('…')
     expect(await improvedCard.getAttribute('href')).toContain('transition=improved_from_high')
@@ -210,36 +226,40 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     const decreeRow = page.getByRole('row').filter({ has: page.getByText('Cảnh báo NĐ 155', { exact: true }) })
     await expect(decreeRow).toContainText('Ngoài phạm vi')
 
-    // (c) Forgot Password -> Reset Password flow end-to-end (debug_reset_token / #/reset-password?token=...) -> old password fails, new password logs in.
+    // (c) Real SMTP forgot-password OTP -> verify -> reset -> old password fails.
     await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
     ])
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
-
+    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
+    await page.goto('/#/login')
     await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Quên mật khẩu' })).toBeVisible()
     await page.getByLabel('Email tài khoản', { exact: true }).fill(analystEmail)
+    const forgotRequestedAt = Date.now()
     const [forgotResp] = await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/forgot-password`),
-      page.getByRole('button', { name: 'Gửi yêu cầu đặt lại mật khẩu', exact: true }).click(),
+      page.getByRole('button', { name: 'Gửi mã xác nhận', exact: true }).click(),
     ])
     expect(forgotResp.status()).toBe(200)
-    const forgotJson = await forgotResp.json() as Schema<'ForgotPasswordResponse'>
-    expect(forgotJson.debug_reset_token).toBeTruthy()
-
-    const resetLink = page.getByRole('link', { name: 'Mở liên kết đặt lại mật khẩu', exact: true })
-    await expect(resetLink).toBeVisible()
-    await resetLink.click()
-    await expect(page.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeVisible()
+    const forgotJson = await forgotResp.json() as { challenge_id: string; expires_in: number; resend_after: number }
+    expect(Object.keys(forgotJson).sort()).toEqual(['challenge_id', 'expires_in', 'message', 'resend_after'])
+    expect(forgotJson.expires_in).toBeGreaterThan(0)
+    expect(forgotJson.resend_after).toBeGreaterThan(0)
+    await enterPrivateOtp(page, analystEmail, 'password_reset', forgotRequestedAt)
+    const [verifyResetResp] = await Promise.all([
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/password-reset/verify-otp`),
+      page.getByRole('button', { name: 'Xác nhận mã', exact: true }).click(),
+    ])
+    expect(verifyResetResp.status()).toBe(200)
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword2)
-    await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(analystPassword2)
+    await page.getByLabel('Xác nhận mật khẩu mới', { exact: true }).fill(analystPassword2)
     const [resetResp] = await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/reset-password`),
       page.getByRole('button', { name: 'Đặt lại mật khẩu', exact: true }).click(),
     ])
     expect(resetResp.status()).toBe(204)
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
     await expect(page.getByText('Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.')).toBeVisible()
 
     allowOneExpected401 = true
@@ -251,7 +271,10 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     // (d) Account Dialog: update full_name (PATCH /users/me) + Change Password (wrong current password returns 400 & keeps user logged in; valid change prompts clean re-login).
     await page.getByRole('button', { name: 'Tài khoản và đổi mật khẩu', exact: true }).click()
-    const accountDialog = page.getByRole('dialog', { name: 'Tài khoản cá nhân' })
+    // The account dialog title follows the current task (profile, OTP, password).
+    const accountDialog = page.getByRole('dialog').filter({
+      has: page.getByRole('group', { name: 'Thiết lập tài khoản', exact: true }),
+    })
     await expect(accountDialog).toBeVisible()
     await accountDialog.getByLabel('Họ và tên', { exact: true }).fill('Audit Analyst Updated')
     const [patchMeResp] = await Promise.all([
@@ -264,19 +287,31 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
 
     await accountDialog.getByRole('group', { name: 'Thiết lập tài khoản' }).getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click()
     await accountDialog.getByLabel('Mật khẩu hiện tại', { exact: true }).fill('WrongCurrentPassword!')
-    await accountDialog.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword3)
-    await accountDialog.getByLabel('Xác nhận mật khẩu mới', { exact: true }).fill(analystPassword3)
     allowOneExpected400 = true
     const [badChangeResp] = await Promise.all([
-      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/change-password`),
-      accountDialog.locator('form').getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click(),
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/change-password/request-otp`),
+      accountDialog.getByRole('button', { name: 'Gửi mã xác nhận', exact: true }).click(),
     ])
     expect(badChangeResp.status()).toBe(400)
     await expect(accountDialog).toBeVisible()
-    await expect(accountDialog.getByText('Mật khẩu hiện tại không đúng.', { exact: true })).toBeVisible()
+    await expect(accountDialog.getByRole('alert')).toBeVisible()
     expect(await page.evaluate(() => Boolean(sessionStorage.getItem('riskdesk-session')))).toBe(true)
 
     await accountDialog.getByLabel('Mật khẩu hiện tại', { exact: true }).fill(analystPassword2)
+    const changeRequestedAt = Date.now()
+    const [changeOtpResp] = await Promise.all([
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/change-password/request-otp`),
+      accountDialog.getByRole('button', { name: 'Gửi mã xác nhận', exact: true }).click(),
+    ])
+    expect(changeOtpResp.status()).toBe(200)
+    await enterPrivateOtp(page, analystEmail, 'password_change', changeRequestedAt)
+    const [verifyChangeResp] = await Promise.all([
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/change-password/verify-otp`),
+      accountDialog.getByRole('button', { name: 'Xác nhận mã', exact: true }).click(),
+    ])
+    expect(verifyChangeResp.status()).toBe(200)
+    await accountDialog.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword3)
+    await accountDialog.getByLabel('Xác nhận mật khẩu mới', { exact: true }).fill(analystPassword3)
     // change-password increments auth_version, so the follow-up fail-safe POST /auth/logout receives 401 before clearing storage.
     allowOneExpected401 = true
     const [goodChangeResp] = await Promise.all([
@@ -284,7 +319,8 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
       accountDialog.locator('form').getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click(),
     ])
     expect(goodChangeResp.status()).toBe(204)
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
+    await page.goto('/#/login')
     await expect(page.getByText('Đã đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.')).toBeVisible()
 
     const reloginSession = await signIn(page, analystEmail, analystPassword3, 200)

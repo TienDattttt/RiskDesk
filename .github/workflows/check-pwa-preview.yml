@@ -1,0 +1,56 @@
+name: Publish audited PWA Preview
+on:
+  push:
+    branches: [codex/mobile-pwa]
+    paths:
+      - deploy/staging/check_preview.mjs
+      - deploy/staging/check_public_ui.mjs
+      - .github/workflows/check-pwa-preview.yml
+permissions:
+  contents: read
+env:
+  PWA_PREVIEW_URL: https://riskdesk-ilybq19vy-pth-aimy04s-projects.vercel.app
+  PWA_DEPLOY_COMMIT: ac20b10a4571c8b39213a1c8a49c1de25eb1bd04
+jobs:
+  public-preview:
+    if: github.ref == 'refs/heads/codex/mobile-pwa'
+    environment: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish and check only the audited Preview URL
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: python3 deploy/staging/publish_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwa-public-preview-checks
+          path: pwa-preview-checks.json
+          retention-days: 7
+  browser:
+    needs: public-preview
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      # The base image supplies OS libraries. Install the exact browser matching package-lock.
+      - run: npx playwright install webkit chromium
+        working-directory: frontend
+      - run: node deploy/staging/check_public_ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pwa-browser-results
+          path: pwa-browser-results/
+          retention-days: 7

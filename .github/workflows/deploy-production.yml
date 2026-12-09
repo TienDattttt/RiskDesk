@@ -1,127 +1,91 @@
 name: Deploy Production
-
+# Deliberately no push trigger: merging main never deploys this release.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
   workflow_dispatch:
     inputs:
-      deploy_backend:
-        description: "Deploy backend to AWS Lightsail Singapore"
+      release_sha:
+        description: Exact approved 40-character commit SHA on main
+        required: true
+        type: string
+      backup_restore_verified:
+        description: Approved backup has been restored and reconciled in isolation
+        required: true
+        default: false
         type: boolean
-        default: true
-      deploy_frontend:
-        description: "Deploy frontend to Vercel"
+      writes_frozen_and_queue_drained:
+        description: Operator has frozen writes and drained jobs for cutover
+        required: true
+        default: false
         type: boolean
-        default: true
-
 permissions:
   contents: read
-
+  actions: read
 concurrency:
   group: production-deploy
   cancel-in-progress: false
-
 jobs:
-  changes:
+  release:
+    if: github.ref == 'refs/heads/main' && inputs.backup_restore_verified && inputs.writes_frozen_and_queue_drained && vars.PRODUCTION_RELEASE_ENABLED == 'true'
+    environment: production
     runs-on: ubuntu-24.04
-    outputs:
-      backend: ${{ steps.detect.outputs.backend }}
-      frontend: ${{ steps.detect.outputs.frontend }}
+    timeout-minutes: 40
+    env:
+      RELEASE_SHA: ${{ inputs.release_sha }}
     steps:
+      - name: Verify exact approved SHA and successful CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RELEASE_SHA" == "$GITHUB_SHA" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$RELEASE_SHA&per_page=100" > /tmp/ci.json
+          jq -e --arg sha "$RELEASE_SHA" '.workflow_runs | any(.name == "CI" and .head_sha == $sha and .status == "completed" and .conclusion == "success")' /tmp/ci.json
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
-
-      - name: Detect changed deploy targets
-        id: detect
-        run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "backend=${{ inputs.deploy_backend }}" >> "$GITHUB_OUTPUT"
-            echo "frontend=${{ inputs.deploy_frontend }}" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if git rev-parse HEAD~1 >/dev/null 2>&1; then
-            CHANGED="$(git diff --name-only HEAD~1 HEAD)"
-          else
-            CHANGED="$(git ls-files)"
-          fi
-
-          BACKEND=false
-          FRONTEND=false
-          if echo "$CHANGED" | grep -qE '^(backend/|compose\.yaml|compose\.lightsail\.yaml|deploy/lightsail/|release/runtime/|release/bankruptcy/|data/raw/)'; then
-            BACKEND=true
-          fi
-          if echo "$CHANGED" | grep -qE '^frontend/'; then
-            FRONTEND=true
-          fi
-
-          echo "backend=${BACKEND}" >> "$GITHUB_OUTPUT"
-          echo "frontend=${FRONTEND}" >> "$GITHUB_OUTPUT"
-          echo "Detected changes -> backend=${BACKEND}, frontend=${FRONTEND}"
-
-  deploy-lightsail:
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Validate Lightsail secrets
-        env:
-          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST }}
-          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-        run: |
-          if [[ -z "${LIGHTSAIL_HOST}" || -z "${LIGHTSAIL_SSH_KEY}" ]]; then
-            echo "::error::Missing GitHub Secrets LIGHTSAIL_HOST and/or LIGHTSAIL_SSH_KEY. Configure them in Repository Settings -> Secrets and variables -> Actions."
-            exit 1
-          fi
-
-      - name: Deploy backend to AWS Lightsail Singapore over SSH
-        env:
-          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST }}
-          LIGHTSAIL_USER: ${{ secrets.LIGHTSAIL_USER || 'ubuntu' }}
-          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "${LIGHTSAIL_SSH_KEY}" > ~/.ssh/lightsail_deploy
-          chmod 600 ~/.ssh/lightsail_deploy
-          ssh-keyscan -H "${LIGHTSAIL_HOST}" >> ~/.ssh/known_hosts 2>/dev/null
-          ssh -i ~/.ssh/lightsail_deploy -o BatchMode=yes "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}" \
-            "cd /opt/riskdesk && git fetch origin main && git reset --hard origin/main && bash deploy/lightsail/deploy.sh"
-
-  deploy-vercel:
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-
+          ref: ${{ inputs.release_sha }}
       - uses: actions/setup-node@v4
         with:
-          node-version: "24.14.0"
+          node-version: '24.14.0'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Run frontend tests before deploy
-        working-directory: frontend
-        run: |
-          npm ci
-          npm test
-
-      - name: Deploy frontend to Vercel Production
+      - name: Build exact backend and frontend without deploying
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          if [[ -z "${VERCEL_TOKEN}" || -z "${VERCEL_ORG_ID}" || -z "${VERCEL_PROJECT_ID}" ]]; then
-            echo "::error::Missing GitHub Secrets VERCEL_TOKEN, VERCEL_ORG_ID, and/or VERCEL_PROJECT_ID. Configure them in Repository Settings -> Secrets and variables -> Actions."
-            exit 1
-          fi
-          npx --yes vercel@latest pull --yes --environment=production --token="${VERCEL_TOKEN}"
-          npx --yes vercel@latest build --prod --token="${VERCEL_TOKEN}"
-          npx --yes vercel@latest deploy --prebuilt --prod --token="${VERCEL_TOKEN}"
+          set -euo pipefail
+          npm ci --prefix frontend
+          npm test --prefix frontend
+          docker build --target runtime -f backend/Dockerfile -t "riskdesk-backend:$RELEASE_SHA" .
+          docker save "riskdesk-backend:$RELEASE_SHA" | gzip > /tmp/backend.tar.gz
+          npx --yes vercel@68.9.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@68.9.0 build --prod --token="$VERCEL_TOKEN"
+          git archive "$RELEASE_SHA" | gzip > /tmp/source.tar.gz
+      - name: Upgrade backend only after approval and successful preflight
+        env:
+          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          LIGHTSAIL_USER: ${{ secrets.LIGHTSAIL_USER || 'ubuntu' }}
+          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          LIGHTSAIL_KNOWN_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$LIGHTSAIL_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$LIGHTSAIL_SSH_KEY" > ~/.ssh/release-key
+          printf '%s\n' "$LIGHTSAIL_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/release-key ~/.ssh/known_hosts
+          target="$LIGHTSAIL_USER@$LIGHTSAIL_HOST"
+          ssh -i ~/.ssh/release-key -o BatchMode=yes "$target" "mkdir -p /opt/riskdesk/releases/$RELEASE_SHA"
+          scp -i ~/.ssh/release-key /tmp/backend.tar.gz /tmp/source.tar.gz "$target:/opt/riskdesk/releases/$RELEASE_SHA/"
+          ssh -i ~/.ssh/release-key -o BatchMode=yes "$target" "set -eu; cd /opt/riskdesk/releases/$RELEASE_SHA; tar -xzf source.tar.gz; gzip -dc backend.tar.gz | docker load; export RELEASE_SHA=$RELEASE_SHA APPROVED_RELEASE_SHA=$RELEASE_SHA RELEASE_BACKEND_IMAGE=riskdesk-backend:$RELEASE_SHA RELEASE_ENV_FILE=/opt/riskdesk/.env.lightsail RELEASE_COMPOSE_ENV_FILE=/opt/riskdesk/release-production.env BACKUP_RESTORE_VERIFIED=true WRITES_FROZEN_AND_QUEUE_DRAINED=true; set -a; . /opt/riskdesk/release-production.env; set +a; bash deploy/release/upgrade.sh --check-only; bash deploy/release/upgrade.sh --apply"
+      - name: Deploy matching frontend after backend readiness
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@68.9.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+      - name: Require post-deploy smoke before resuming scheduled jobs
+        run: echo 'Run approved smoke on official URL; resume beat and unfreeze writes only after it passes. Use recorded image IDs/deployment for rollback on failure.'

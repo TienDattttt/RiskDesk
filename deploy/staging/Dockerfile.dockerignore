@@ -1,0 +1,15 @@
+**
+!backend/
+!backend/app/
+!backend/app/**
+!backend/alembic/
+!backend/alembic/**
+!backend/alembic.ini
+!deploy/
+!deploy/staging/
+!deploy/staging/*.py
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/.secrets
+**/.secrets/**

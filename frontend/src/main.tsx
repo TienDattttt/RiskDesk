@@ -17,5 +17,6 @@ import './research.css'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { SessionProvider } from './lib/session'
+import { ScreenErrorBoundary } from './components/screen-error-boundary'
 
-createRoot(document.getElementById('root')!).render(<SessionProvider><App /></SessionProvider>)
+createRoot(document.getElementById('root')!).render(<ScreenErrorBoundary><SessionProvider><App /></SessionProvider></ScreenErrorBoundary>)

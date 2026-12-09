@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/check-pwa-build.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test --test-reporter=tap tests/*.test.mjs",
     "test:e2e": "playwright test && node --input-type=module -e \"import fs from 'node:fs'; const {stats:s}=JSON.parse(fs.readFileSync('../artifacts/phase0/playwright-report.json','utf8')); if (!(s.expected>0 && s.unexpected===0 && s.skipped===0 && s.flaky===0)) { console.error('E2E requires passing tests, zero failures, zero skips and zero flaky tests',s); process.exit(1); } console.log('E2E gate: '+s.expected+' passed, 0 failed, 0 skipped, 0 flaky');\"",

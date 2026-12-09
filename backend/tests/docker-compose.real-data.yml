@@ -1,18 +1,38 @@
+x-ci-mail-env: &ci-mail-env
+  ENV: test
+  SMTP_HOST: smtp
+  SMTP_PORT: "1025"
+  SMTP_FROM_EMAIL: riskdesksupport@gmail.com
+  SMTP_FROM_NAME: RiskDesk
+  SMTP_USERNAME: ""
+  SMTP_PASSWORD: ""
+  SMTP_USE_TLS: "false"
+  SMTP_USE_SSL: "false"
+
 services:
   # Cold SQL/MLflow starts on Docker Desktop can exceed the production probes.
   # Keep real readiness checks, allowing a longer disposable-stack warm-up.
   mssql:
+    # Disposable E2E only: pin the MCR OCI manifest, not the catalog's config digest.
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
     healthcheck:
       start_period: 60s
       retries: 72
   api:
+    environment: *ci-mail-env
+    depends_on:
+      smtp:
+        condition: service_healthy
     healthcheck:
       start_period: 90s
       retries: 30
   worker:
+    environment: *ci-mail-env
     healthcheck:
       start_period: 90s
       retries: 30
+  beat:
+    environment: *ci-mail-env
   web:
     ports: !override
       - "127.0.0.1::8080"
@@ -21,6 +41,48 @@ services:
     healthcheck:
       start_period: 90s
       retries: 30
+  # Disposable project volume only. No host directory or staging secret is mounted.
+  smtp-volume-init:
+    image: riskdesk-backend:1.0.0
+    pull_policy: never
+    user: "0:0"
+    environment: {ENV: test}
+    entrypoint: [python, -c]
+    command:
+      - "import os; from pathlib import Path; p=Path('/tmp/riskdesk-mail'); assert os.environ['ENV']=='test' and p.is_mount() and not p.is_symlink(); os.chown(p, 0, 0); os.chmod(p, 0o700); os.chown(p, 10001, 10001)"
+    volumes: [ci-mail-capture:/tmp/riskdesk-mail]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    restart: "no"
+  smtp:
+    image: riskdesk-backend:1.0.0
+    pull_policy: never
+    user: "10001:10001"
+    entrypoint: [python, /ci-mail/capture_mail.py]
+    environment:
+      ENV: test
+      MAIL_CAPTURE_ROOT: /tmp/riskdesk-mail
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./deploy/staging/capture_mail.py:/ci-mail/capture_mail.py:ro
+      - ./deploy/staging/gmail_uat.py:/ci-mail/gmail_uat.py:ro
+      - ci-mail-capture:/tmp/riskdesk-mail
+    depends_on:
+      smtp-volume-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1', 1025), timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 64m
+    pids_limit: 32
+    restart: "no"
   runner:
     image: riskdesk-backend-test:1.0.0
     build:
@@ -38,6 +100,7 @@ services:
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
       PYTHONPATH: /workspace
+      MAIL_CAPTURE_ROOT: /tmp/riskdesk-mail
     volumes:
       - ./backend/tests:/workspace/backend/tests:ro
       - ./backend/Dockerfile:/workspace/backend/Dockerfile:ro
@@ -47,8 +110,23 @@ services:
       - ./release:/workspace/release:ro
       - ./research:/workspace/research:ro
       - ./frontend/nginx.conf:/workspace/frontend/nginx.conf:ro
+      # Configuration guards read source files; expose only their non-secret inputs.
+      - ./compose.yaml:/workspace/compose.yaml:ro
+      - ./compose.override.yaml:/workspace/compose.override.yaml:ro
+      - ./compose.lightsail.yaml:/workspace/compose.lightsail.yaml:ro
+      - ./.env.lightsail.example:/workspace/.env.lightsail.example:ro
+      - ./frontend/vercel.json:/workspace/frontend/vercel.json:ro
+      - ./frontend/src/styles.css:/workspace/frontend/src/styles.css:ro
+      - ./deploy/lightsail:/workspace/deploy/lightsail:ro
+      - ./deploy/release:/workspace/deploy/release:ro
+      - ./docs/deploy-production.md:/workspace/docs/deploy-production.md:ro
+      - ./.github/workflows/deploy-production.yml:/workspace/.github/workflows/deploy-production.yml:ro
       - model-artifacts:/model-artifacts
       - reports-data:/app/storage/reports
+      - ci-mail-capture:/tmp/riskdesk-mail:ro
     depends_on:
       web:
         condition: service_healthy
+
+volumes:
+  ci-mail-capture:

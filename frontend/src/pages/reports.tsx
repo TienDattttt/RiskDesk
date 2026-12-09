@@ -15,10 +15,10 @@ const PAGE_SIZE = 20
 
 const reportFilters: ReadonlyArray<{ value: ReportFilter; label: string }> = [
   { value: 'all', label: 'Tất cả' },
-  { value: 'company', label: 'Hồ sơ DN' },
+  { value: 'company', label: 'Hồ sơ doanh nghiệp' },
   { value: 'screening', label: 'Sàng lọc' },
   { value: 'watchlist', label: 'Theo dõi' },
-  { value: 'bankruptcy', label: 'Phá sản US' },
+  { value: 'bankruptcy', label: 'Phá sản Hoa Kỳ' },
 ]
 
 function isPdfReport(reportType: string) {
@@ -32,7 +32,7 @@ function targetLabel(row: Schema<'ReportSummary'>): string {
   }
   if (row.display_name) return row.fiscal_year ? `${row.display_name} · ${row.fiscal_year}` : row.display_name
   if (row.assessment_id != null) {
-    return row.fiscal_year ? `Hồ sơ US #${row.assessment_id} · ${row.fiscal_year}` : `Hồ sơ US #${row.assessment_id}`
+    return row.fiscal_year ? `Hồ sơ Hoa Kỳ #${row.assessment_id} · ${row.fiscal_year}` : `Hồ sơ Hoa Kỳ #${row.assessment_id}`
   }
   if (row.watchlist_id != null) return `Danh sách #${row.watchlist_id}`
   if (row.report_type === 'screening') return row.fiscal_year ? `Sàng lọc · ${row.fiscal_year}` : 'Kết quả sàng lọc'
@@ -59,7 +59,7 @@ function targetHref(row: Schema<'ReportSummary'>): string | null {
 
 export default function Reports({ userId }: { userId: number }) {
   const { api, downloadReport, session } = useSession()
-  const canWatchlist = session?.user.role !== 'viewer'
+  const canWatchlist = Boolean(session)
   const [typeFilter, setTypeFilter] = useState<ReportFilter>('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -107,17 +107,17 @@ export default function Reports({ userId }: { userId: number }) {
     <div className="ops-quick-actions" role="navigation" aria-label="Lối tắt tạo báo cáo mới">
       <span>Tạo báo cáo mới:</span>
       <div className="ops-quick-links">
-        <a className="ops-quick-link" href="#/companies"><FilePdf size={15} /> Hồ sơ DN · PDF <ArrowSquareOut size={13} /></a>
+        <a className="ops-quick-link" href="#/companies"><FilePdf size={15} /> Hồ sơ doanh nghiệp · PDF <ArrowSquareOut size={13} /></a>
         <a className="ops-quick-link" href="#/screening"><FileXls size={15} /> Sàng lọc · Excel <ArrowSquareOut size={13} /></a>
         {canWatchlist && <a className="ops-quick-link" href="#/watchlists"><FileXls size={15} /> Danh sách theo dõi · Excel <ArrowSquareOut size={13} /></a>}
-        <a className="ops-quick-link" href="#/bankruptcy"><FilePdf size={15} /> Phá sản US · PDF <ArrowSquareOut size={13} /></a>
+        <a className="ops-quick-link" href="#/bankruptcy"><FilePdf size={15} /> Phá sản Hoa Kỳ · PDF <ArrowSquareOut size={13} /></a>
       </div>
     </div>
     {!result.loading && !result.error && reports.length > 0 && <KpiStrip
       label="Tổng hợp báo cáo đã xuất"
       items={[
         { key: 'total', label: 'Tổng báo cáo', value: count(reports.length) },
-        { key: 'pdf', label: 'Báo cáo PDF', value: count(pdfCount), detail: 'Hồ sơ DN · Phá sản US' },
+        { key: 'pdf', label: 'Báo cáo PDF', value: count(pdfCount), detail: 'Hồ sơ doanh nghiệp · Phá sản Hoa Kỳ' },
         { key: 'excel', label: 'Bảng tính Excel', value: count(excelCount), detail: 'Sàng lọc · Danh sách theo dõi' },
         {
           key: 'ready',
@@ -137,7 +137,7 @@ export default function Reports({ userId }: { userId: number }) {
         <div className="search-input">
           <MagnifyingGlass size={16} aria-hidden="true" />
           <Input
-            aria-label="Tìm theo mã chứng khoán hoặc tên đối tượng"
+            aria-label="Tìm theo mã, tên, năm hoặc phiên bản mô hình"
             placeholder="Tìm mã, tên, phiên bản mô hình…"
             value={search}
             maxLength={120}
@@ -155,7 +155,7 @@ export default function Reports({ userId }: { userId: number }) {
       </div>
       {result.loading || result.error ? <LoadState {...result} /> : <>
         <Feedback {...task} />
-        <DataTable items={pagedReports} rowKey={row => row.report_id} caption="Báo cáo đã tạo" empty={reports.length ? 'Không có báo cáo khớp bộ lọc.' : 'Chưa có báo cáo.'} columns={[
+        <DataTable items={pagedReports} rowKey={row => row.report_id} caption="Báo cáo đã tạo" empty={reports.length ? 'Không có báo cáo khớp bộ lọc.' : 'Chưa có báo cáo. Chọn một lối tắt phía trên để tạo báo cáo.'} columns={[
           { label: 'Báo cáo', cell: row => <span className="report-title">
             {isPdfReport(row.report_type) ? <FilePdf size={19} /> : <FileXls size={19} />}
             <strong>{metricLabel(row.report_type)}</strong>
@@ -167,7 +167,7 @@ export default function Reports({ userId }: { userId: number }) {
             return href ? <a className="text-link" href={href}>{label}</a> : label
           } },
           { label: 'Năm', className: 'numeric', cell: row => row.fiscal_year != null ? <span className="mono">{row.fiscal_year}</span> : '—' },
-          { label: 'Phiên bản', cell: row => <span className="mono">{row.model_version}</span> },
+          { label: 'Phiên bản mô hình', cell: row => <span className="mono">{row.model_version}</span> },
           { label: 'Mã báo cáo', cell: row => <span className="mono">#{row.report_id}</span> },
           { label: 'Ngày tạo', cell: row => date(row.created_at) },
           { label: 'Người tạo', cell: row => row.generated_by === userId ? 'Bạn' : <>Thành viên <span className="mono">#{row.generated_by}</span></> },
@@ -175,8 +175,8 @@ export default function Reports({ userId }: { userId: number }) {
             const isOwner = row.generated_by === userId
             return <div className="inline-actions wrap">
               {!row.file_available ? (
-                <Badge variant="outline" className="risk-badge medium" title="Tệp không còn trên máy chủ">
-                  <Warning size={12} aria-hidden="true" /> Không còn trên máy chủ
+                <Badge variant="outline" className="risk-badge medium" title="Tệp báo cáo không còn khả dụng. Bạn có thể tạo lại báo cáo từ trang nguồn.">
+                  <Warning size={12} aria-hidden="true" /> Tệp không còn khả dụng
                 </Badge>
               ) : !isOwner ? (
                 <span className="muted" title="Chỉ người tạo báo cáo mới có quyền tải tệp">Tài khoản khác</span>

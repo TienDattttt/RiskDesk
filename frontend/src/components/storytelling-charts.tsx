@@ -56,17 +56,17 @@ const COMPANY_SERIES_COLORS = [
 
 const QUADRANT_META: Array<{ key: QuadrantKey; label: string }> = [
   { key: 'consensus_high', label: 'Đồng thuận cảnh báo' },
-  { key: 'ml_early', label: 'ML cảnh báo sớm' },
-  { key: 'z_warn', label: 'Z″ cảnh báo, ML thấp' },
-  { key: 'consensus_safe', label: 'Đồng thuận an toàn' },
+  { key: 'ml_early', label: 'Điểm cao, Z″ an toàn' },
+  { key: 'z_warn', label: 'Z″ cảnh báo, điểm dưới ngưỡng' },
+  { key: 'consensus_safe', label: 'Đồng thuận chưa cảnh báo' },
   { key: 'grey', label: 'Vùng xám Z″' },
 ]
 
 const QUADRANT_LABEL_MAP: Record<QuadrantKey, string> = {
   consensus_high: 'Đồng thuận cảnh báo',
-  ml_early: 'ML cảnh báo sớm',
-  z_warn: 'Z″ cảnh báo, ML thấp',
-  consensus_safe: 'Đồng thuận an toàn',
+  ml_early: 'Điểm cao, Z″ an toàn',
+  z_warn: 'Z″ cảnh báo, điểm dưới ngưỡng',
+  consensus_safe: 'Đồng thuận chưa cảnh báo',
   grey: 'Vùng xám Z″',
 }
 
@@ -132,7 +132,7 @@ export function ScoreGaugeTrack({
     <div className="score-gauge-legend" aria-hidden="true">
       {tone === 'vn' && (
         <span className="score-gauge-legend-item">
-          <i className="score-gauge-swatch" />Nửa ngưỡng (TB): {formatScore(half)}
+          <i className="score-gauge-swatch" />Nửa ngưỡng (Trung bình): {formatScore(half)}
         </span>
       )}
       <span className="score-gauge-legend-item">
@@ -177,7 +177,7 @@ export function FactorDivergingChart({
   const isMobile = useIsMobile()
   const sorted = contributions
     .filter(item => Number.isFinite(item.contribution) && item.contribution !== 0)
-    .map(item => ({ ...item, displayLabel: item.label ?? metricLabel(item.feature) }))
+    .map(item => ({ ...item, displayLabel: item.label && !/_|^missingindicator_/i.test(item.label) ? item.label : metricLabel(item.feature) }))
     .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
 
   if (!sorted.length) return <State title={emptyTitle} />
@@ -260,8 +260,8 @@ export function FactorDivergingChart({
     </button>}
     {explanationSpace && <p className="field-hint">
       {explanationSpace === 'log_odds'
-        ? 'Đóng góp tương đối vào điểm dự báo (thang log-odds): giá trị dương làm tăng rủi ro, giá trị âm làm giảm rủi ro, sắp xếp theo độ lớn tác động.'
-        : 'Đóng góp tương đối vào đầu ra mô hình: giá trị dương làm tăng rủi ro, giá trị âm làm giảm rủi ro, sắp xếp theo độ lớn tác động.'}
+        ? 'Đóng góp vào điểm dự báo trên thang log-odds (logarit tỷ số khả năng xảy ra so với không xảy ra dấu hiệu được dự báo). Giá trị dương làm tăng điểm, giá trị âm làm giảm điểm; các yếu tố được xếp theo độ lớn tác động. Đây không phải mức thay đổi xác suất.'
+        : 'Đóng góp vào kết quả dự báo: giá trị dương làm tăng điểm, giá trị âm làm giảm điểm; các yếu tố được xếp theo độ lớn tác động.'}
     </p>}
     <ChartDisclosure summary="Xem bảng đóng góp chi tiết">
       <DataTable
@@ -438,7 +438,7 @@ export function RiskMigrationMatrix({
   return <div className="migration-wrap">
     <div className="migration-summary">
       <span>Tăng lên Cao: <strong>{count(computedUpgraded)}</strong></span>
-      <span>Thoát vùng Cao: <strong>{count(computedImproved)}</strong></span>
+      <span>Rời mức rủi ro cao: <strong>{count(computedImproved)}</strong></span>
       <span>Giữ nguyên bậc: <strong>{count(computedUnchanged)}</strong></span>
     </div>
     <div className="table-region" role="region" aria-label={`Ma trận chuyển dịch rủi ro ${previousYear} sang ${year}`} tabIndex={0}>
@@ -755,7 +755,7 @@ export function QuadrantScatter({
   }
 
   return <>
-    {hasQuadrants && <div className="quadrant-chips" role="group" aria-label="Lọc theo góc phần tư đối chiếu">
+    {hasQuadrants && <div className="quadrant-chips" role="group" aria-label="Lọc theo vùng đối chiếu">
       <button
         type="button"
         className="filter-chip"
@@ -776,7 +776,7 @@ export function QuadrantScatter({
     </div>}
     <LegendRow entries={exchanges.map(name => ({ label: name, color: exchangeColors[name] ?? 'var(--chart-amber)' }))} />
     <ChartContainer {...pointer.containerProps} config={{}} className="quadrant-plot">
-      <ScatterChart margin={chartMargin} accessibilityLayer aria-label="Đối chiếu 4 vùng giữa điểm dự báo ML và Altman Z″">
+      <ScatterChart margin={chartMargin} accessibilityLayer aria-label="Đối chiếu điểm dự báo ML và Altman Z″ theo vùng">
         <CartesianGrid stroke="var(--grid)" strokeDasharray="3 4" />
         <XAxis
           type="number"
@@ -862,9 +862,9 @@ export function QuadrantScatter({
       </ScatterChart>
     </ChartContainer>
     <p className="field-hint">
-      Trục ngang (Altman Z″) dùng thang phi tuyến asinh để giữ rõ vùng tham chiếu {formatNumber(zLow)}–{formatNumber(zHigh)} khi có giá trị âm sâu hoặc rất lớn.
+      Trục ngang (Altman Z″) dùng thang asinh, một phép biến đổi giúp thu gọn các giá trị cực lớn và giữ rõ vùng tham chiếu {formatNumber(zLow)}–{formatNumber(zHigh)} khi có giá trị âm sâu hoặc rất lớn.
     </p>
-    <ChartDisclosure summary="Xem bảng đối chiếu ML & Altman Z″">
+    <ChartDisclosure summary="Xem bảng đối chiếu ML và Altman Z″">
       <DataTable
         items={filteredTable}
         rowKey={item => item.ticker}

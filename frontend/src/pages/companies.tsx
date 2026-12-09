@@ -15,6 +15,9 @@ import { companyTypes, maxComparisonCompanies } from '@/lib/financial'
 import { count, percent, score } from '@/lib/format'
 import { exposureRate } from '@/lib/risk'
 import { useSession } from '@/lib/session'
+import { membershipsFor } from '@/lib/mobile-access'
+import { MobileCompanyRows } from '@/components/mobile-company-list'
+import { useIsMobile } from '@/hooks/use-mobile'
 import '@/styles/company.css'
 
 const base = '/api/v1/companies'
@@ -36,6 +39,7 @@ export default function Companies({ ticker }: { ticker?: string }) {
 }
 
 function CompanyDirectory() {
+  const mobile = useIsMobile()
   const { api } = useSession()
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
@@ -118,14 +122,14 @@ function CompanyDirectory() {
     })
   }
 
-  return <div className="page">
+  return <div className="page company-directory">
     <PageHeading
       title="Doanh nghiệp"
-      description="Tra cứu báo cáo tài chính, điểm dự báo mới nhất, biến động YoY và xu hướng 5 năm của doanh nghiệp niêm yết HOSE/HNX."
+      description={mobile?"Tra cứu hồ sơ và tín hiệu tài chính.":"Tra cứu báo cáo tài chính, điểm dự báo mới nhất, biến động so với năm trước (YoY) và xu hướng 5 năm của doanh nghiệp niêm yết HOSE/HNX."}
       actions={<a className="text-link company-heading-link" href={'#/compare' + (compareTickers.length ? query({ companies: compareTickers.join(',') }) : '')}><ArrowsLeftRight size={17} /> So sánh doanh nghiệp</a>}
     />
     {kpiItems.length > 0 && <KpiStrip items={kpiItems} label={isPaginated ? `Tóm tắt tổng bộ lọc và ${pageScope}` : 'Tóm tắt danh mục khớp bộ lọc'} />}
-    <Panel title="Danh mục doanh nghiệp" className="table-panel">
+    <Panel title={mobile?"Kết quả tra cứu":"Danh mục doanh nghiệp"} action={mobile&&data?<span className="muted">{count(data.total)} doanh nghiệp</span>:undefined} className="table-panel">
       <div className="panel-toolbar">
         <label className="search-input">
           <MagnifyingGlass size={18} aria-hidden />
@@ -149,10 +153,10 @@ function CompanyDirectory() {
           onChange={value => { setRiskLevel(value); setPage(1) }}
         />
         <SelectField label="Sắp xếp danh mục" value={sortBy} onChange={event => { setSortBy(event.target.value as SortOption); setPage(1) }}>
-          <option value="ticker">Sắp xếp: Mã chứng khoán</option>
-          <option value="score_desc">Điểm rủi ro cao nhất</option>
-          <option value="score_asc">Điểm rủi ro thấp nhất</option>
-          <option value="delta_desc">Biến động YoY tăng mạnh nhất</option>
+          <option value="ticker">{mobile?'Mã A–Z':'Sắp xếp: Mã chứng khoán'}</option>
+          <option value="score_desc">{mobile?'Điểm cao nhất':'Điểm rủi ro cao nhất'}</option>
+          <option value="score_asc">{mobile?'Điểm thấp nhất':'Điểm rủi ro thấp nhất'}</option>
+          <option value="delta_desc">{mobile?'Tăng mạnh so với năm trước':'Điểm tăng mạnh nhất so với năm trước'}</option>
         </SelectField>
       </div>
       <p className="company-directory-note">
@@ -169,7 +173,7 @@ function CompanyDirectory() {
           </span>)}
         </div>
         <div className="inline-actions">
-          <Button type="button" variant="ghost" className="desk-button" onClick={() => setCompareTickers([])}>Xóa chọn</Button>
+          <Button type="button" variant="ghost" className="desk-button" onClick={() => setCompareTickers([])}>Bỏ chọn tất cả</Button>
           {compareTickers.length >= 2 ? (
             <a
               className="text-link"
@@ -183,11 +187,11 @@ function CompanyDirectory() {
         </div>
       </div>}
       {result.loading || result.error ? <LoadState {...result} /> : <>
-        <DataTable
+        {mobile ? <MobileCompanyRows items={items} selected={compareTickers} onCompare={toggleCompare}/> : <DataTable
           items={items}
           rowKey={row => row.ticker}
           caption="Danh mục doanh nghiệp"
-          empty="Không tìm thấy doanh nghiệp phù hợp với bộ lọc."
+          empty="Không tìm thấy doanh nghiệp phù hợp. Hãy thử mã, tên hoặc bộ lọc khác."
           columns={[
             {
               key: 'ticker',
@@ -237,7 +241,7 @@ function CompanyDirectory() {
             },
             {
               key: 'score_delta',
-              label: 'Biến động YoY',
+              label: 'Thay đổi so với năm trước',
               className: 'numeric',
               cell: row => <ScoreDelta value={row.score_delta} />,
             },
@@ -269,7 +273,7 @@ function CompanyDirectory() {
               },
             },
           ]}
-        />
+        />}
         {data && <Pagination page={data.page} pageSize={data.page_size} total={data.total} onPage={setPage} />}
       </>}
     </Panel>
@@ -277,18 +281,26 @@ function CompanyDirectory() {
 }
 
 function Profile({ ticker }: { ticker: string }) {
+  const { api, session } = useSession()
   const [addOpen, setAddOpen] = useState(false)
   const [trackSuccess, setTrackSuccess] = useState('')
+  const memberships = useLoad(`memberships/${session?.user.id}/${ticker}`, async signal => {
+    const lists = await api<Schema<'WatchlistSummary'>[]>('/api/v1/watchlists', {signal})
+    const details = await Promise.all(lists.filter(list=>list.owner_id===session?.user.id).map(list=>api<Schema<'WatchlistDetail'>>('/api/v1/watchlists/'+list.id,{signal})))
+    return membershipsFor(details, session!.user.id, ticker)
+  })
 
   useEffect(() => {
     setTrackSuccess('')
   }, [ticker])
 
   return <>
-    <CompanyProfile ticker={ticker} trackSuccess={trackSuccess} onTrack={() => { setTrackSuccess(''); setAddOpen(true) }} />
+    <CompanyProfile ticker={ticker} following={Boolean(memberships.data?.length)} followPending={memberships.loading} trackSuccess={trackSuccess} onTrack={() => { setTrackSuccess(''); setAddOpen(true) }} />
+    {memberships.error != null && <div role="status" className="page"><p>Chưa kiểm tra được trạng thái theo dõi.</p><Button variant="outline" onClick={memberships.reload}>Thử lại</Button></div>}
     <Dialog open={addOpen} onOpenChange={setAddOpen}>
       {addOpen && <AddToList ticker={ticker} onDone={message => {
         setAddOpen(false)
+        memberships.reload()
         if (message) setTrackSuccess(message)
       }} />}
     </Dialog>
@@ -299,8 +311,13 @@ function AddToList({ ticker, onDone }: { ticker: string; onDone: (message?: stri
   const { api, session } = useSession()
   const [list, setList] = useState('')
   const task = useTask()
-  const result = useLoad('my-lists', signal => api<Schema<'WatchlistSummary'>[]>('/api/v1/watchlists', { signal }))
+  const result = useLoad('my-lists', async signal => {
+    const lists=await api<Schema<'WatchlistSummary'>[]>('/api/v1/watchlists',{signal})
+    return Promise.all(lists.filter(item=>item.owner_id===session?.user.id).map(item=>api<Schema<'WatchlistDetail'>>('/api/v1/watchlists/'+item.id,{signal})))
+  })
   const owned = (result.data ?? []).filter(item => item.owner_id === session?.user.id)
+  const following = membershipsFor(owned,session!.user.id,ticker)
+  const available = owned.filter(item=>!following.some(member=>member.id===item.id))
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -313,15 +330,21 @@ function AddToList({ ticker, onDone }: { ticker: string; onDone: (message?: stri
   }
 
   return <DialogContent className="workspace-dialog">
-    <DialogHeader><DialogTitle>Theo dõi {ticker}</DialogTitle><DialogDescription>Chọn danh sách bạn sở hữu.</DialogDescription></DialogHeader>
-    {result.loading || result.error ? <LoadState {...result} /> : owned.length ? <form className="form-stack" onSubmit={submit}>
+    <DialogHeader><DialogTitle>Theo dõi {ticker}</DialogTitle><DialogDescription>Chọn danh sách của bạn để thêm doanh nghiệp này.</DialogDescription></DialogHeader>
+    {following.map(item=><div className="follow-membership" key={item.id}><span>Đang theo dõi trong “{item.name}”</span><Button disabled={task.busy} variant="outline" onClick={()=>void task.run(async()=>{
+      const company=item.items.find(row=>row.ticker===ticker)!
+      await api(`/api/v1/watchlists/${item.id}/items/${company.company_id}`,{method:'DELETE'})
+      onDone(`Đã bỏ ${ticker} khỏi “${item.name}”.`)
+    })}>Bỏ theo dõi</Button></div>)}
+    {result.loading || result.error ? <LoadState {...result} /> : available.length ? <form className="form-stack" onSubmit={submit}>
       <SelectField label="Danh sách theo dõi" value={list} onChange={event => setList(event.target.value)} required>
-        <option value="">Chọn danh sách</option>{owned.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        <option value="">Chọn danh sách</option>{available.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </SelectField>
       <Feedback {...task} /><Button className="desk-button" disabled={task.busy || !list} type="submit">Thêm vào danh sách</Button>
     </form> : <div className="form-stack">
-      <p className="field-hint">Bạn chưa có danh sách theo dõi nào thuộc quyền sở hữu để thêm {ticker}.</p>
+      <p className="field-hint">{following.length?'Đã theo dõi trong tất cả danh sách của bạn.':'Bạn chưa có danh sách theo dõi nào.'}</p>
       <a className="text-link" href="#/watchlists" onClick={() => onDone()}>Tạo danh sách theo dõi</a>
     </div>}
+    <Feedback {...task}/>
   </DialogContent>
 }
