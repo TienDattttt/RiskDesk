@@ -57,6 +57,7 @@ try {
     $runner = Invoke-E2eDocker ($compose + @('ps', '-q', 'runner'))
     Invoke-E2eDocker @('exec', $runner, 'python', '-c',
         'import os, pyarrow, pytest, httpx, testcontainers, pypdf; assert os.getuid() != 0; assert os.environ.get(''PIP_NO_INDEX'') == ''1''')
+    Invoke-E2eDocker @('exec', $runner, 'python', '/workspace/backend/tests/smtp_capture_smoke.py')
     Invoke-E2eDocker @('exec', $runner, 'python', '/workspace/backend/tests/real_data_e2e.py')
     # Provision only in this disposable stack. Credentials live in process env;
     # unittest exercises real HTTP auth and checks the persisted SQL audit row.
