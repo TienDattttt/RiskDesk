@@ -1,0 +1,31 @@
+name: Switch approved iPhone UAT alias
+on:
+  push:
+    branches: [codex/readiness-gates]
+    paths:
+      - .github/workflows/switch-iphone-alias.yml
+      - deploy/readiness-tools/switch_iphone_alias.py
+      - deploy/readiness-tools/iphone-phase.json
+permissions:
+  contents: read
+concurrency:
+  group: iphone-uat-alias
+  cancel-in-progress: false
+jobs:
+  alias:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      APPROVED_UAT_ALIAS: riskdesk-iphone-f95bbed-pth-aimy04s-projects.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Switch only the approved test origin
+        run: python3 deploy/readiness-tools/switch_iphone_alias.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-active
+          path: iphone-active.json
+          retention-days: 7
