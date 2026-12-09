@@ -15,7 +15,7 @@ def validate_destination(path):
     if os.name=='nt':
         if not path.is_relative_to(approved):
             raise ValueError('On Windows use the approved readiness-private directory')
-        script="$a=Get-Acl -LiteralPath $env:RISKDESK_SECRET_PARENT; $ids=@([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'S-1-5-18','S-1-5-32-544'); foreach($r in $a.Access){if($r.AccessControlType -eq 'Allow' -and $r.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -notin $ids){exit 2}}"
+        script="$ErrorActionPreference='Stop'; Import-Module ($PSHOME+'/Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1') -ErrorAction Stop; $a=Get-Acl -LiteralPath $env:RISKDESK_SECRET_PARENT; $ids=@([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'S-1-5-18','S-1-5-32-544'); foreach($r in $a.Access){if($r.AccessControlType -eq 'Allow' -and $r.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -notin $ids){exit 2}}"
         result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',script],env={**os.environ,'RISKDESK_SECRET_PARENT':str(path.parent)},capture_output=True,timeout=15)
         if result.returncode: raise ValueError('Parent ACL must be private to owner, SYSTEM and administrators')
     else:

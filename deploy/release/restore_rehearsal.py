@@ -18,6 +18,9 @@ backup_sha256=hashlib.file_digest(Path('/private/production.bak').open('rb'),'sh
 provenance_path=Path('/private/restore-provenance.json')
 resumed=False
 with pyodbc.connect(connection,autocommit=True) as master:
+    sql_backup_sha256=master.execute("SELECT CONVERT(varchar(64), HASHBYTES('SHA2_256', BulkColumn), 2) FROM OPENROWSET(BULK N'/tmp/readiness-production.bak', SINGLE_BLOB) AS backup_file").fetchone()[0].lower()
+    if sql_backup_sha256!=backup_sha256:
+        raise RuntimeError('SQL restore artifact differs from the approved local backup')
     cursor=master.execute("RESTORE VERIFYONLY FROM DISK=N'/tmp/readiness-production.bak' WITH CHECKSUM")
     while cursor.nextset(): pass
     if master.execute('SELECT DB_ID(?)',clone).fetchone()[0] is not None:
@@ -27,8 +30,6 @@ with pyodbc.connect(connection,autocommit=True) as master:
         if provenance.get('clone')!=clone or provenance.get('backup_sha256')!=backup_sha256: raise RuntimeError('Existing clone provenance differs from approved backup')
         resumed=True
     else:
-        cursor=master.execute("RESTORE VERIFYONLY FROM DISK=N'/tmp/readiness-production.bak' WITH CHECKSUM")
-        while cursor.nextset(): pass
         cursor=master.execute("RESTORE FILELISTONLY FROM DISK=N'/tmp/readiness-production.bak'")
         columns=[item[0] for item in cursor.description]
         files=[dict(zip(columns,row)) for row in cursor.fetchall()]

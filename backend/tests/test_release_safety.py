@@ -92,6 +92,23 @@ def test_secret_entry_creates_only_new_owner_private_file(tmp_path, monkeypatch)
     assert target.read_text().strip() == value
 
 
+def test_runtime_extraction_requires_new_real_private_directory(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / 'deploy/release'))
+    import download_runtime
+    outside=tmp_path / 'outside'
+    outside.mkdir(mode=0o700)
+    destination=tmp_path / 'runtime'
+    destination.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match='Symlink'):
+        download_runtime.create_extraction_root(tmp_path)
+    assert list(outside.iterdir()) == []
+    destination.unlink()
+    assert download_runtime.create_extraction_root(tmp_path) == destination
+    assert destination.stat().st_mode & 0o077 == 0
+    with pytest.raises(FileExistsError):
+        download_runtime.create_extraction_root(tmp_path)
+
+
 @pytest.mark.parametrize('image,url', [
     ('unrelated@sha256:' + 'a' * 64, 'https://api-52-77-1-54.sslip.io/ready'),
     ('riskdesk-backend:' + '2' * 40, 'https://api-52-77-1-54.sslip.io/ready'),
