@@ -156,14 +156,16 @@ def test_jwt_tampering_spoofed_headers_and_inactive_sessions_cannot_elevate(stag
 
 
 def test_release_auth_workflow_keeps_real_legacy_codes_and_new_member_signup(staging_policy):
-    from backend.tests.real_data_e2e import ADMIN_EMAIL, Http, verify_auth
+    from functools import partial
+    from backend.tests.real_data_e2e import ADMIN_EMAIL, Http, seed_legacy_invitation, verify_auth
     client, _, accounts, _ = staging_policy
     with client.app.state.session_factory.begin() as session:
         session.get(User, accounts["admin"]["user_info"]["id"]).email = ADMIN_EMAIL
     # Existing release workflow uses test-only invite tokens; no SMTP or external service is used.
     client.app.state.settings.env = "test"
     try:
-        tokens, ids = verify_auth(Http(client), FIXTURE_PASSWORD)
+        seed = partial(seed_legacy_invitation, session_factory=client.app.state.session_factory)
+        tokens, ids = verify_auth(Http(client, seed_invitation=seed), FIXTURE_PASSWORD)
         assert len(set(ids.values())) == 3
         for role in ("viewer", "analyst", "admin"):
             response = client.get("/api/v1/auth/me", headers={"Authorization": "Bearer " + tokens[role]})

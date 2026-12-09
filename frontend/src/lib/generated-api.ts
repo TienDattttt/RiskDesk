@@ -3418,8 +3418,6 @@ export interface components {
         UserPatch: {
             /** Role */
             role?: ("admin" | "analyst" | "viewer") | null;
-            /** Full Name */
-            full_name?: string | null;
         };
         /** UserProvisioned */
         UserProvisioned: {

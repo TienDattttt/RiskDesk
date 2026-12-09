@@ -1,5 +1,5 @@
 import { openSignIn, isPreviewToolbarCspMessage } from './auth-navigation'
-import { capturedMailAvailable, stagingAccountToken, stagingPasswordOtp } from './staging-mail'
+import { capturedMailAvailable, stagingPasswordOtp } from './staging-mail'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import type { Schema } from '../src/lib/api'
@@ -28,7 +28,7 @@ async function signIn(page: Page, email: string, password: string, expectedStatu
   return expectedStatus === 200 ? await response.json() as Schema<'TokenResponse'> : null
 }
 
-test('business logic remediation audit: invite onboarding, personal isolation, forgot/reset, account dialog, and market/analytics fixes', async ({ page, request }) => {
+test('business logic remediation audit: self-registration, personal isolation, forgot/reset, account dialog, and market/analytics fixes', async ({ page, request }) => {
   const adminEmail = process.env.PLAYWRIGHT_EMAIL!
   const adminPassword = process.env.PLAYWRIGHT_PASSWORD!
   expect(adminEmail, 'Set PLAYWRIGHT_EMAIL to a disposable real-stack admin').toBeTruthy()
@@ -69,54 +69,33 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
   })
 
   try {
-    // (a) Admin creates an Analyst via invite (NO password field) -> copies #/activate?token=... -> Analyst sets own password & logs in.
+    // Account owners register; admin grants roles to other accounts only.
     await page.goto('/#/admin')
     const adminSession = await signIn(page, adminEmail, adminPassword)
-    // Provision a dedicated second admin for step (b) so adminEmail stays within the 5/min per-account login limit across all specs.
-    const adminCreateResp = await request.post('/api/v1/admin/users', {
-      headers: { Authorization: `Bearer ${adminSession!.access_token}` },
-      data: { email: auditAdminEmail, full_name: 'Audit Admin Two', role: 'admin' },
+    const registeredAdmin = await request.post(`${auth}/register`, {
+      data: { email: auditAdminEmail, full_name: 'Audit Admin Two', password: auditAdminPassword },
     })
-    expect(adminCreateResp.status()).toBe(201)
-    const adminProvisioned = await adminCreateResp.json() as Schema<'UserProvisioned'>
-    const adminActivateResp = await request.post(`${auth}/activate-invite`, {
-      data: { token: capturedMailAvailable() ? stagingAccountToken(auditAdminEmail, 'invite') : adminProvisioned.invite_token, new_password: auditAdminPassword },
-    })
-    expect(adminActivateResp.status()).toBe(200)
-    await expect(page.getByRole('heading', { name: 'Quản trị' })).toBeVisible()
+    expect(registeredAdmin.status()).toBe(201)
+    const secondAdmin = await registeredAdmin.json() as Schema<'TokenResponse'>
+    expect((await request.patch(`/api/v1/admin/users/${secondAdmin.user_info.id}`, {
+      headers: { Authorization: `Bearer ${adminSession!.access_token}` }, data: { role: 'admin' },
+    })).status()).toBe(200)
     await page.getByRole('button', { name: 'Tài khoản', exact: true }).click()
-    await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click()
-
-    const createDialog = page.getByRole('dialog', { name: 'Tạo tài khoản' })
-    await expect(createDialog.getByLabel('Mật khẩu', { exact: true })).toHaveCount(0)
-    await createDialog.getByLabel('Email', { exact: true }).fill(analystEmail)
-    await createDialog.getByLabel('Họ tên', { exact: true }).fill('Audit Analyst')
-    await createDialog.getByLabel('Vai trò', { exact: true }).selectOption('analyst')
-    await createDialog.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click()
-
-    const inviteDialog = page.getByRole('dialog', { name: 'Liên kết kích hoạt tài khoản' })
-    await expect(inviteDialog).toBeVisible()
-    const inviteUrl = capturedMailAvailable()
-      ? new URL(page.url()).origin + '/#/activate?token=' + stagingAccountToken(analystEmail, 'invite')
-      : await inviteDialog.getByLabel('Liên kết dùng một lần', { exact: true }).inputValue()
-    expect(inviteUrl).toContain('#/activate?token=')
-    await inviteDialog.getByRole('button', { name: 'Đóng', exact: true }).first().click()
-
+    await expect(page.getByRole('button', { name: 'Tạo tài khoản', exact: true })).toHaveCount(0)
     await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/logout`),
       page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
     ])
-    await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
-
-    await page.goto('/' + new URL(inviteUrl).hash)
-    await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản' })).toBeVisible()
-    await page.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword1)
+    await page.goto('/#/register')
+    await page.getByLabel('Họ và tên', { exact: true }).fill('Audit Analyst')
+    await page.getByLabel('Email', { exact: true }).fill(analystEmail)
+    await page.getByLabel('Mật khẩu', { exact: true }).fill(analystPassword1)
     await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(analystPassword1)
-    const [activateResp] = await Promise.all([
-      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/activate-invite`),
-      page.getByRole('button', { name: 'Kích hoạt tài khoản', exact: true }).click(),
+    const [registerResp] = await Promise.all([
+      page.waitForResponse(res => new URL(res.url()).pathname === `${auth}/register`),
+      page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click(),
     ])
-    expect(activateResp.status()).toBe(200)
+    expect(registerResp.status()).toBe(201)
     await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Tài khoản và đổi mật khẩu', exact: true })).toContainText('Audit Analyst')
 

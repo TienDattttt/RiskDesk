@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from importlib.metadata import version
 from io import BytesIO
@@ -21,6 +22,9 @@ from pypdf import PdfReader
 from pydantic import ValidationError
 from redis import Redis
 from sqlalchemy import text
+from sqlalchemy.orm import sessionmaker
+from app.modules.users.service import add_user, issue_account_token
+from app.modules.admin.schemas import UserSummary
 
 from otp_mail_capture import captured_invite, captured_otp
 
@@ -44,9 +48,10 @@ HTTP_METHODS = {"get", "post", "patch", "delete", "put"}
 
 
 class Http:
-    def __init__(self, client):
+    def __init__(self, client, *, seed_invitation=None):
         self.client = client
         self.covered = set()
+        self.seed_invitation = seed_invitation or seed_legacy_invitation
 
     def call(self, method, route, *, token=None, status=200, path=None, **kwargs):
         headers = kwargs.pop("headers", {})
@@ -191,6 +196,28 @@ def verify_analytics(http, viewer, year, frame, report_count):
     print(f"Analytics reconciled with Parquet: {report_count} reports, {current['altman_scored']} Altman Z″ observations, FPT {expected:.4f}", flush=True)
 
 
+def seed_legacy_invitation(email, role, full_name, *, session_factory=None):
+    engine = None
+    try:
+        if session_factory is None:
+            settings = get_settings()
+            engine = create_database_engine(settings.database_url)
+            assert settings.env == "test" and engine.url.database == "fin_distress_e2e"
+            session_factory = sessionmaker(bind=engine)
+        with session_factory.begin() as session:
+            assert session.get_bind().url.database.casefold() not in {
+                "fin_distress", "master", "model", "msdb", "tempdb", "fin_distress_mlflow",
+            }, "Invitation fixture must use a disposable database"
+            user = add_user(session, email=email, role=role, full_name=full_name,
+                            hashed_password="!unusable-invite-pending", password_set_at=None)
+            token, _ = issue_account_token(session, user_id=user.id, purpose="invite",
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=24))
+            return {**UserSummary.model_validate(user).model_dump(mode="json"), "invite_token": token}
+    finally:
+        if engine is not None:
+            engine.dispose()
+
+
 def verify_auth(http, password):
     http.call("GET", f"{API}/auth/me", status=401)
     http.call("POST", f"{API}/auth/login", status=401, json={"email": ADMIN_EMAIL, "password": "invalid"})
@@ -200,9 +227,12 @@ def verify_auth(http, password):
         "email": analysts_email, "password": password, "role": "analyst",
     })
     invite_started = time()
-    provisioned = http.json("POST", f"{API}/admin/users", token=admin, status=201, json={
+    http.call("POST", f"{API}/admin/users", token=admin, status=403, json={
         "email": analysts_email, "role": "analyst", "full_name": "Release Analyst",
     })
+    # This retained compatibility route is deliberately deny-only, verified above.
+    http.covered.add(("post", f"{API}/admin/users"))
+    provisioned = http.seed_invitation(analysts_email, "analyst", "Release Analyst")
     assert provisioned["password_set"] is False
     first_invite = captured_invite(provisioned, analysts_email, after=invite_started)
     http.call("POST", f"{API}/auth/login", status=401, json={"email": analysts_email, "password": password})
@@ -233,9 +263,7 @@ def verify_auth(http, password):
     assert http.json("GET", f"{API}/auth/me", token=http.login(credentials["email"], credentials["password"])) == registered_member["user_info"]
     # Retain a real legacy viewer code to check backwards compatibility, independently of signup.
     legacy_started = time()
-    legacy = http.json("POST", f"{API}/admin/users", token=admin, status=201, json={
-        "email": f"legacy-viewer-{token_hex(6)}@example.test", "role": "viewer", "full_name": "Legacy member",
-    })
+    legacy = http.seed_invitation(f"legacy-viewer-{token_hex(6)}@example.test", "viewer", "Legacy member")
     legacy_invite = captured_invite(legacy, legacy["email"], after=legacy_started)
     activated_viewer = http.json("POST", f"{API}/auth/activate-invite", json={
         "token": legacy_invite, "new_password": password,
@@ -581,8 +609,7 @@ def verify_admin(http, tokens, registered, alternate, sample, year, batch_task):
     password = token_hex(18)
     email = f"operator-{token_hex(6)}@example.test"
     invite_started = time()
-    provisioned = http.json("POST", users, token=admin, status=201,
-                            json={"email": email, "role": "viewer"})
+    provisioned = http.seed_invitation(email, "viewer", "Legacy operator")
     user_id = provisioned["id"]
     assert provisioned["password_set"] is False
     invite_token = captured_invite(provisioned, email, after=invite_started)

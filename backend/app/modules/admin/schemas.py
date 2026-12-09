@@ -24,11 +24,10 @@ class UserPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     role: Role | None = None
-    full_name: Name | None = None
 
     @model_validator(mode="after")
     def require_at_least_one_field(self) -> Self:
-        if self.role is None and self.full_name is None:
+        if self.role is None:
             raise ValueError("Provide at least one field to update")
         return self
 
