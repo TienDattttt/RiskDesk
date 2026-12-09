@@ -25,8 +25,8 @@ def test_admin_creation_is_denied_before_database_or_mail():
     with pytest.raises(HTTPException) as error:
         service.create_user(UserCreate(email="new@example.test", role="analyst"))
     assert error.value.status_code == 403
-    service.session.add.assert_not_called()
-    service.session.commit.assert_not_called()
+    assert service.session.mock_calls == []
+    service._record.assert_not_called()
 
 
 @pytest.mark.parametrize("field", ["full_name", "email"])

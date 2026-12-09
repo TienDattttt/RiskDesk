@@ -5,4 +5,4 @@
 - Admin không tự hạ quyền, kể cả khi còn admin khác. Vẫn được quản lý vai trò tài khoản khác và khóa/mở tài khoản theo các ràng buộc hiện có.
 - Giữ luồng tự sửa hồ sơ, OTP và kích hoạt lời mời đã tồn tại; không đổi schema/database.
 
-Triển khai frontend và backend cùng commit sau CI và release gate. Không chạy migration, init hoặc nhập lại dữ liệu.
+Triển khai frontend và backend cùng commit sau CI và release gate. Thay đổi này không cần migration, init hoặc nhập lại dữ liệu.

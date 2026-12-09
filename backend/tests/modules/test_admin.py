@@ -273,9 +273,12 @@ def test_last_active_admin_remains_available(admin):
     url = f"{ACCOUNTS}/{actor_id}"
     assert client.patch(url, headers=headers, json={"role": "viewer"}).status_code == 403
     assert client.delete(url, headers=headers).status_code == 409
-    legacy_invited_account(client, "second-admin@example.test", "admin", "Admin 2")
+    second = legacy_invited_account(client, "second-admin@example.test", "admin", "Admin 2")
     assert client.patch(url, headers=headers, json={"role": "analyst"}).status_code == 403
     assert client.get(ACCOUNTS, headers=headers).status_code == 200
+    demoted = client.patch(f"{ACCOUNTS}/{second['id']}", headers=headers, json={"role": "analyst"})
+    assert demoted.status_code == 200, demoted.text
+    assert demoted.json()["role"] == "analyst"
 
 
 def test_export_audit_filter_paginates_and_preserves_provenance(admin, tmp_path, database):
