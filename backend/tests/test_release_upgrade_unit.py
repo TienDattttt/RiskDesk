@@ -19,7 +19,7 @@ exit 0
             env=os.environ.copy();env.update(PATH=str(d)+':'+env['PATH'],COMMAND_LOG=str(log),
                 RELEASE_SHA='a'*40,RELEASE_BACKEND_IMAGE='riskdesk-backend:'+'a'*40,
                 RELEASE_ENV_FILE=str(d/'prod.env'),RELEASE_COMPOSE_ENV_FILE=str(d/'release.env'),
-                RELEASE_API_READY_URL='https://api.example.org/ready')
+                RELEASE_API_READY_URL='https://api-52-77-1-54.sslip.io/ready')
             (d/'prod.env').touch();(d/'release.env').touch()
             script=str(ROOT/'deploy/release/upgrade.sh')
             result=subprocess.run(['bash',script,'--apply'],env=env,capture_output=True)
