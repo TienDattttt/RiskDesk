@@ -536,15 +536,8 @@ function Users() {
   function issueResetLink(row: Schema<'UserSummary'>) {
     setBanner('')
     void task.run(async () => {
-      const res = await api<Schema<'ResetLinkResponse'>>(`${base}/users/${row.id}/reset-link`, { method: 'POST' })
-      setTokenDialog({
-        kind: 'reset',
-        email: res.email,
-        token: res.reset_token,
-        expiresAt: res.expires_at,
-        delivery: res.delivery,
-      })
-    }, `Đã tạo liên kết đặt lại mật khẩu cho ${row.email}.`)
+      await api<Schema<'ResetLinkResponse'>>(`${base}/users/${row.id}/reset-link`, { method: 'POST' })
+    }, `Đã gửi hướng dẫn cho ${row.email}. Thành viên mở Quên mật khẩu để nhận mã xác nhận.`)
   }
 
   return <>

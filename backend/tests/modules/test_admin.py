@@ -152,7 +152,7 @@ def test_reactivate_requires_admin_and_a_valid_user_id(admin, login):
     assert client.post(f"{ACCOUNTS}/0/reactivate", headers=headers).status_code == 422
 
 
-def test_user_lifecycle_permissions_and_audit(admin):
+def test_user_lifecycle_permissions_and_audit(admin, monkeypatch):
     client, headers, actor_id = admin
     tracked = headers | {"X-Request-ID": "admin-user-lifecycle"}
     created = client.post(ACCOUNTS, headers=tracked, json={
@@ -222,16 +222,17 @@ def test_user_lifecycle_permissions_and_audit(admin):
     assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 200
     assert sign_in(PASSWORD).status_code == 200
 
-    # Admin reset-link issues token; deactivating user invalidates unused tokens.
+    # Admin recovery sends guidance, never a reset credential that bypasses OTP.
+    monkeypatch.setattr('app.modules.admin.service.send_password_recovery_guidance', lambda *args, **kwargs: True)
     reset_link = client.post(f"{url}/reset-link", headers=headers)
     assert reset_link.status_code == 200, reset_link.text
     reset_token = reset_link.json()["reset_token"]
-    assert reset_token
+    assert reset_token is None
 
     assert client.delete(url, headers=tracked).status_code == 204
     assert client.post("/api/v1/auth/reset-password", json={
         "token": reset_token, "new_password": RESET,
-    }).status_code == 400
+    }).status_code == 422
     assert client.post(f"{url}/reset-link", headers=headers).status_code == 409
     assert sign_in(PASSWORD).status_code == 401
     inactive = client.get(ACCOUNTS, headers=tracked, params={"role": "viewer", "is_active": "false"})
@@ -640,7 +641,7 @@ def test_smtp_mailer_delivery_and_fallback_to_manual_link(admin, monkeypatch):
         def __exit__(self, *args):
             return False
 
-        def starttls(self):
+        def starttls(self, *, context=None):
             pass
 
         def login(self, user, password):

@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     smtp_username: str | None = None
     smtp_password: SecretStr | None = Field(default=None, repr=False)
     smtp_from_email: str | None = None
+    smtp_from_name: str = "RiskDesk"
     smtp_use_tls: bool = True
     smtp_use_ssl: bool = False
     smtp_timeout_seconds: float = Field(default=10.0, gt=0)

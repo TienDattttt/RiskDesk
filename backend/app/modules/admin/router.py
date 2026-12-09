@@ -9,6 +9,7 @@ from redis.exceptions import RedisError
 from sqlalchemy import select
 
 from app.api.deps import DBSession, require_role
+from app.core.rate_limit import enforce_rate_limit, rate_limit_key
 from app.modules.admin.schemas import (
     AuditFilters, AuditPage, BatchScoringRequest, JobAccepted, JobStatus, ModelVersionSummary,
     ResetLinkResponse, Role, RollbackRequest, UserCreate, UserPatch, UserProvisioned, UserSummary,
@@ -55,7 +56,9 @@ def reissue_invite(id: ResourceId, service: Service) -> UserProvisioned:
 
 @router.post("/users/{id}/reset-link")
 @audit_action(AdminAction.RESET_LINK, failures_only=True)
-def issue_reset_link(id: ResourceId, service: Service) -> ResetLinkResponse:
+def issue_reset_link(id: ResourceId, service: Service, request: Request) -> ResetLinkResponse:
+    enforce_rate_limit(request.app.state.redis, rate_limit_key("admin-password-guidance-target", str(id)), 3, 3600, fail_closed=True)
+    enforce_rate_limit(request.app.state.redis, rate_limit_key("admin-password-guidance-actor", str(service.actor_id)), 10, 3600, fail_closed=True)
     return service.issue_reset_link(id)
 
 
