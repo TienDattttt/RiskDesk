@@ -1,0 +1,53 @@
+name: Prepare isolated iPhone previews
+on:
+  push:
+    branches: [codex/readiness-gates]
+    paths:
+      - .github/workflows/prepare-iphone-previews.yml
+      - deploy/readiness-tools/prepare_previews.py
+permissions:
+  contents: read
+concurrency:
+  group: iphone-readiness-preview
+  cancel-in-progress: false
+jobs:
+  previews:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_ENV: preview
+      VITE_PWA_PREVIEW_API_URL: https://idol-convicted-define-blogs.trycloudflare.com
+      VITE_API_URL: https://api-52-77-1-54.sslip.io
+      VITE_PREVIEW_API_PROXY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f95bbed4d66af5f4ac43b67027d869a3e2ab8355
+          path: release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
+          cache: npm
+          cache-dependency-path: release/frontend/package-lock.json
+      - name: Validate preview isolation and PWA contracts
+        working-directory: release/frontend
+        run: |
+          npm ci
+          node --experimental-strip-types --test tests/preview-api.test.mjs tests/pwa-worker.test.mjs tests/pwa-update.test.mjs
+      - name: Build frozen frontend for Staging only
+        run: |
+          npx --yes vercel@latest pull --yes --environment=preview --cwd release --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest build --cwd release --token="$VERCEL_TOKEN"
+          cd release
+          python3 deploy/staging/configure_preview_proxy.py
+      - name: Prepare A and B without changing aliases or protection
+        run: python3 deploy/readiness-tools/prepare_previews.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-previews
+          path: iphone-previews.json
+          retention-days: 7
