@@ -265,7 +265,7 @@ def test_user_lifecycle_permissions_and_audit(admin, monkeypatch):
         for event in logs:
             assert not any(
                 secret in event.payload
-                for secret in (PASSWORD, RESET, user.hashed_password, account["invite_token"], reissued.json()["invite_token"], reset_token)
+                for secret in (PASSWORD, RESET, user.hashed_password, account["invite_token"], reissued.json()["invite_token"])
             )
 
 

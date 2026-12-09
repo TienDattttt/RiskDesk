@@ -53,7 +53,12 @@ def test_all_private_api_routes_reject_guest_and_all_admin_routes_reject_members
     assert overview.status_code == 200
     assert set(overview.json()) == {"summary", "trend"}
     checked_private = checked_admin = 0
-    public_auth = {"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/activate-invite"}
+    public_auth = {"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/forgot-password", "/api/v1/auth/password-reset/verify-otp", "/api/v1/auth/reset-password", "/api/v1/auth/activate-invite"}
+    # Recovery must be available before login, but an unknown challenge cannot
+    # grant permission to set a password. Authenticated change routes stay private.
+    assert client.post("/api/v1/auth/password-reset/verify-otp", json={
+        "challenge_id": "unknown-verification-challenge-0001", "otp": "000000",
+    }).status_code == 400
     for path, operations in client.app.openapi()["paths"].items():
         if not path.startswith("/api/v1/") or path.startswith("/api/v1/public/") or path in public_auth:
             continue
