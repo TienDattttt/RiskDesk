@@ -99,7 +99,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "main": false
+      "main": false,
+      "codex/readiness-gates": false
     }
   }
 }

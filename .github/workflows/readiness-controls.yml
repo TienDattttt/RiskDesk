@@ -1,0 +1,28 @@
+name: Readiness control metadata
+on:
+  push:
+    branches: [codex/readiness-gates]
+    paths:
+      - .github/workflows/readiness-controls.yml
+      - deploy/readiness-tools/**
+permissions:
+  contents: read
+concurrency:
+  group: readiness-controls
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read Vercel metadata only
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: python3 deploy/readiness-tools/read_vercel.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readiness-controls
+          path: vercel-controls.json
+          retention-days: 7
