@@ -28,7 +28,7 @@
 
 ## API contract
 
-Issue: POST /auth/forgot-password {email}; POST /auth/change-password/request-otp {current_password} with Bearer. Generic {message,challenge_id,expires_in:300,resend_after:60}.
+Issue: POST /auth/forgot-password {email}; POST /auth/change-password/request-otp {current_password} with Bearer. Generic {message,challenge_id,expires_in:300,resend_after:60} for a new code; reused challenges return remaining expiry/cooldown.
 
 Verify: POST /auth/password-reset/verify-otp or /auth/change-password/verify-otp {challenge_id,otp}; change requires Bearer. Returns {verification_token,expires_in:300}.
 
@@ -36,13 +36,15 @@ Finish: POST /auth/reset-password or /auth/change-password {verification_token,n
 
 ## Tasks
 
-- [ ] Backend tests RED: wrong/expired/replayed codes, five attempts,60s cooldown, concurrent verify/resend, unknown accounts, purpose/account mismatch, legacy-link rejection, old session revocation.
-- [ ] Backend Redis state and endpoints, restricted to password scope; keep normal login/registration/invitations unchanged.
-- [ ] OTP email template in Vietnamese with RiskDesk identity and secure TLS SMTP.
-- [ ] Frontend tests then OTP form, paste/autofill/numeric input, countdown/resend, responsive and accessible; keep rest of UI unchanged.
-- [ ] Remove admin reset-link bypass; guide users to OTP self-recovery without exposing tokens.
-- [ ] SMTP gateway tests, secure interactive secret entry, manual enable/status/disable, allowlist and durable budget3; default capture.
-- [ ] Validate isolated SQL/Redis/storage/containers before deploy. Run actual API/SQL/mail-capture/browser UAT, regenerate contract, update old auth tests.
-- [ ] Build/deploy separate Staging image and Vercel Preview. Verify no Production fingerprints/main changes.
-- [ ] Supervised Gmail UAT only after owner enters secret safely; never ask for secret in chat. Preserve pending state until owner supplies file. Restore capture after session.
-- [ ] Final evidence, known limits, install/OTP iPhone checklist; no Production release.
+- [x] Backend tests RED: wrong/expired/replayed codes, five attempts,60s cooldown, concurrent verify/resend, unknown accounts, purpose/account mismatch, legacy-link rejection, old session revocation.
+- [x] Backend Redis state and endpoints, restricted to password scope; keep normal login/registration/invitations unchanged.
+- [x] OTP email template in Vietnamese with RiskDesk identity and secure TLS SMTP.
+- [x] Frontend tests then OTP form, paste/autofill/numeric input, countdown/resend, responsive and accessible; keep rest of UI unchanged.
+- [x] Remove admin reset-link bypass; guide users to OTP self-recovery without exposing tokens.
+- [x] SMTP gateway tests, secure interactive secret entry, manual enable/status/disable, allowlist and durable budget3; default capture.
+- [x] Validate isolated SQL/Redis/storage/containers before deploy. Run actual API/SQL/mail-capture/browser UAT, regenerate contract, update old auth tests.
+- [x] Build/deploy separate Staging image and Vercel Preview. Verify no Production fingerprints/main changes.
+- [x] Supervised Gmail UAT only after owner enters secret safely; never ask for secret in chat. Preserve pending state until owner supplies file. Restore capture after session.
+- [x] Final evidence, known limits, install/OTP iPhone checklist; no Production release.
+
+Evidence and remaining physical-device acceptance: `docs/password-otp-uat-2026-12-09.md`.

@@ -8,7 +8,7 @@ import fs from 'node:fs/promises'
 import { stagingPasswordOtp } from '../../frontend/e2e/staging-mail.ts'
 const { chromium, webkit, devices, expect } = createRequire(new URL('../../frontend/package.json', import.meta.url))('@playwright/test')
 const preview = process.env.PLAYWRIGHT_BASE_URL
-assert.equal(preview, 'https://riskdesk-fzuhv1rq5-pth-aimy04s-projects.vercel.app', 'Expected the reviewed OTP Preview')
+assert.equal(preview, 'https://riskdesk-eu5bmgi50-pth-aimy04s-projects.vercel.app', 'Expected the reviewed OTP Preview')
 assert.equal(process.env.RISKDESK_STAGING_PREVIEW_ORIGIN, preview, 'Explicit Preview approval required')
 const key = process.env.RISKDESK_STAGING_SSH_KEY
 assert(key, 'Approved isolated Staging SSH key path required')

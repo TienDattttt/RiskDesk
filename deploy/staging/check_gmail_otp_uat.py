@@ -31,7 +31,7 @@ from app.modules.users.models import User
 RECIPIENT = 'yiyuyg123a@gmail.com'
 BASE = 'http://api:8000/api/v1/auth/'
 DATABASE = 'riskdesk_pwa_stage_20261208'
-PREVIEW = 'https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app'
+PREVIEW = 'https://riskdesk-eu5bmgi50-pth-aimy04s-projects.vercel.app'
 
 
 class Blocked(Exception):

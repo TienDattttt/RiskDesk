@@ -30,7 +30,7 @@ from app.db.session import create_database_engine
 from app.modules.users.models import User
 
 PRIVATE_API = 'http://api:8000'
-PREVIEW = 'https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app'
+PREVIEW = 'https://riskdesk-eu5bmgi50-pth-aimy04s-projects.vercel.app'
 DATABASE = 'riskdesk_pwa_stage_20261208'
 AUTH = '/api/v1/auth/'
 
