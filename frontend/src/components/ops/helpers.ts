@@ -202,7 +202,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.user.list': 'Xem danh sách tài khoản',
   'admin.user.create': 'Tạo tài khoản',
   'admin.user.reissue_invite': 'Cấp lại liên kết kích hoạt',
-  'admin.user.reset_link': 'Tạo liên kết đặt lại mật khẩu',
+  'admin.user.reset_link': 'Yêu cầu khôi phục mật khẩu',
   'admin.user.update': 'Cập nhật tài khoản',
   'admin.user.delete': 'Vô hiệu hóa tài khoản',
   'admin.user.reactivate': 'Kích hoạt lại tài khoản',
