@@ -109,7 +109,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
     await expect(page.getByRole('heading', { name: 'Tổng quan rủi ro doanh nghiệp' })).toBeVisible()
 
     await page.goto('/' + new URL(inviteUrl).hash)
-    await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản' })).toBeVisible()
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill(analystPassword1)
     await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(analystPassword1)
     const [activateResp] = await Promise.all([
@@ -259,7 +259,7 @@ test('business logic remediation audit: invite onboarding, personal isolation, f
       page.getByRole('button', { name: 'Đặt lại mật khẩu', exact: true }).click(),
     ])
     expect(resetResp.status()).toBe(204)
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
     await expect(page.getByText('Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.')).toBeVisible()
 
     allowOneExpected401 = true

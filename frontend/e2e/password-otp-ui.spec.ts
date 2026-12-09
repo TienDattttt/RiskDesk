@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+// These UI contracts intercept HTTP. WebKit workers can bypass interception;
+// real OTP delivery and worker behavior are covered by separate live tests.
+test.use({ serviceWorkers: 'block' })
+
 // UI contract tests with intercepted HTTP responses. Real OTP delivery/session
 // invalidation are covered separately against the running authentication service.
 for (const width of [320, 390, 768, 1440]) {
@@ -26,6 +30,8 @@ for (const width of [320, 390, 768, 1440]) {
     await page.goto('/#/forgot-password')
     await page.getByRole('textbox', { name: 'Email tài khoản' }).fill('member@example.test')
     await page.getByRole('button', { name: 'Gửi mã xác nhận', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Xác thực email', exact: true })).toBeVisible()
+    await expect(page.getByText(/Bước [123]\/3/)).toHaveCount(0)
     const first = page.getByRole('textbox', { name: 'Chữ số 1 của mã xác nhận', exact: true })
     await expect(first).toBeFocused()
     await expect(first).toHaveAttribute('inputmode', 'numeric')
@@ -52,12 +58,13 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(first).toHaveValue('6')
     await page.getByRole('button', { name: 'Xác nhận mã', exact: true }).click()
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill('ChangedPassword2!')
+    await expect(page.getByRole('heading', { name: 'Tạo mật khẩu mới', exact: true })).toBeVisible()
     await page.getByLabel('Xác nhận mật khẩu mới', { exact: true }).fill('ChangedPassword2!')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     const stored = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))
     expect(stored).not.toMatch(/ChangedPassword|grant-test|challenge-test|654321/)
     await page.getByRole('button', { name: 'Đặt lại mật khẩu', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible()
     expect(calls.map(call => call.path)).toEqual(['/api/v1/auth/forgot-password', '/api/v1/auth/password-reset/verify-otp', '/api/v1/auth/password-reset/verify-otp', '/api/v1/auth/reset-password'])
     expect(calls[2].body).toEqual({ challenge_id: 'challenge-test', otp: '654321' })
     expect(calls[3].body).toEqual({ verification_token: 'grant-test', new_password: 'ChangedPassword2!' })

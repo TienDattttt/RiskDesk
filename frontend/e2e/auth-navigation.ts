@@ -14,5 +14,5 @@ export async function openSignIn(page: Page) {
     const next = /^\/(activate|reset-password|forgot-password|register)(?:\?|$)/.test(route) ? '/' : route
     await page.goto('/#/login?next=' + encodeURIComponent(next))
   }
-  await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible()
 }

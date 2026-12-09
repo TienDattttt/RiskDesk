@@ -22,6 +22,7 @@ import { routeAccess } from '@/lib/access-policy'
 import { GuestWorkspace, InstallPage, MobileMore, MobileNav } from '@/components/mobile-shell'
 import { PwaStatus } from '@/pwa/status'
 import '@/styles/mobile.css'
+import '@/components/account.css'
 
 const Dashboard = lazy(() => import('@/pages/dashboard'))
 const Analytics = lazy(() => import('@/pages/analytics'))

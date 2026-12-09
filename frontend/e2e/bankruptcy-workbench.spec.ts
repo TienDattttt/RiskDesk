@@ -95,7 +95,7 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
     await expect(page.getByText('Đã tải báo cáo PDF phá sản US.')).toBeVisible()
 
     // 3. CSV batch (2 valid + 1 invalid row preview & submission).
-    await page.getByRole('tab', { name: /Nhập CSV hàng loạt/ }).click()
+    await page.getByRole('tab', { name: /Nhập CSV/ }).click()
     await page.locator('input[type="file"][aria-label="Tệp CSV hồ sơ phá sản Hoa Kỳ"]').setInputFiles({
       name: 'us-batch.csv',
       mimeType: 'text/csv',
@@ -111,7 +111,7 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
     await expect(page.getByRole('heading', { name: '2/3 hồ sơ thành công · 1 lỗi' })).toBeVisible()
 
     // 4. History tab shows persisted assessments.
-    await page.getByRole('tab', { name: /Lịch sử đã phân tích/ }).click()
+    await page.getByRole('tab', { name: /Lịch sử phân tích/ }).click()
     await expect(page.getByText('E2E Playwright US Co').first()).toBeVisible()
     await expect(page.getByText('Batch US Valid 1').first()).toBeVisible()
 
@@ -128,5 +128,36 @@ test('US bankruptcy workbench enforces US bounds, runs single & CSV batch with A
   } finally {
     expect.soft(browserErrors, 'All console errors and uncaught page errors').toEqual([])
     expect.soft(serverErrors, 'All HTTP responses with status >= 500').toEqual([])
+  }
+})
+
+test('US mobile workspace keeps all fields, reveals invalid groups and supports contextual help by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/bankruptcy')
+  await signIn(page, process.env.PLAYWRIGHT_EMAIL!, process.env.PLAYWRIGHT_PASSWORD!)
+  await expect(page.locator('.bk-field-group')).toHaveCount(5)
+  await expect(page.locator('.bk-field-group[open]')).toHaveCount(1)
+  await expect(page.locator('input[id^="bk-X"]')).toHaveCount(18)
+  const tabs = await page.getByRole('tab').all()
+  const bounds = await Promise.all(tabs.map(tab => tab.boundingBox()))
+  expect(new Set(bounds.map(box => Math.round(box!.y))).size).toBe(1)
+  await page.getByRole('button', { name: /Phân tích rủi ro/ }).click()
+  await expect(page.locator('.bk-field-group[open]')).toHaveCount(5)
+  await expect(page.locator('#bk-X1')).toBeFocused()
+  await expect(page.locator('#bk-X1')).toHaveAttribute('inputmode', 'decimal')
+  const help = page.locator('.bk-field-help > summary').first()
+  await help.focus()
+  await page.keyboard.press('Enter')
+  const description = page.locator('.bk-field-help[open] > p').first()
+  await expect(description).toBeVisible()
+  const box = await description.boundingBox()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bk-field-help[open]')).toHaveCount(0)
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 420 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(await page.locator('#bk-X1').evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
   }
 })

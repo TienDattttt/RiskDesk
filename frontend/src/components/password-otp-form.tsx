@@ -9,8 +9,9 @@ import { otpDigits, otpErrorText, secondsRemaining, updateOtp, type PasswordChal
 import { passwordHint } from '@/lib/user-messages'
 import './password-otp.css'
 
-export function PasswordOtpForm({ mode, email: registeredEmail, onSuccess, onCancel }: {
+export function PasswordOtpForm({ mode, email: registeredEmail, onSuccess, onCancel, onStageChange }: {
   mode: 'forgot' | 'change'; email?: string; onSuccess: () => void | Promise<void>; onCancel: () => void
+  onStageChange?: (stage: 'issue' | 'verify' | 'save') => void
 }) {
   const { api } = useSession()
   const id = useId()
@@ -32,6 +33,7 @@ export function PasswordOtpForm({ mode, email: registeredEmail, onSuccess, onCan
   const pending = useRef<AbortController | null>(null)
   const running = useRef(false)
   useEffect(() => () => pending.current?.abort(), [])
+  useEffect(() => { onStageChange?.(step) }, [step, onStageChange])
   useEffect(() => {
     if (step === 'issue') return
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -110,12 +112,11 @@ export function PasswordOtpForm({ mode, email: registeredEmail, onSuccess, onCan
   }
 
   return <form className="form-stack password-otp-form" onSubmit={submit} aria-busy={busy}>
-    <p className="field-hint" ref={heading} tabIndex={-1}>{step === 'issue' ? (mode === 'forgot' ? 'Bước 1/3 · Nhập email tài khoản' : 'Bước 1/3 · Xác nhận mật khẩu hiện tại') : step === 'verify' ? 'Bước 2/3 · Nhập mã xác nhận' : 'Bước 3/3 · Tạo mật khẩu mới'}</p>
     {step === 'issue' && (mode === 'forgot'
       ? <label>Email tài khoản<Input name="email" type="email" autoComplete="username" value={email} readOnly={busy} required maxLength={255} onChange={event => setEmail(event.target.value)} /></label>
-      : <><p className="field-hint">Mã xác nhận sẽ được gửi đến email đã đăng ký: {registeredEmail}.</p><PasswordField label="Mật khẩu hiện tại" name="current_password" autoComplete="current-password" value={currentPassword} readOnly={busy} onChange={setCurrentPassword} /></>)}
+      : <><p className="field-hint" ref={heading} tabIndex={-1}>Nhập mật khẩu hiện tại để nhận mã xác nhận.</p><PasswordField label="Mật khẩu hiện tại" name="current_password" autoComplete="current-password" value={currentPassword} readOnly={busy} onChange={setCurrentPassword} /></>)}
     {step === 'verify' && <>
-      <p className="field-hint">{mode === 'forgot' ? 'Nếu email thuộc tài khoản đã kích hoạt, bạn sẽ nhận được mã gồm 6 chữ số. Hãy kiểm tra cả thư rác.' : 'Nhập mã gồm 6 chữ số đã gửi đến email đã đăng ký. Hãy kiểm tra cả thư rác.'}</p>
+      <p className="field-hint" ref={heading} tabIndex={-1}>{mode === 'forgot' ? 'Nếu email thuộc tài khoản đã kích hoạt, bạn sẽ nhận được mã gồm 6 chữ số. Kiểm tra cả thư rác.' : 'Nhập 6 chữ số trong email xác nhận. Kiểm tra cả thư rác.'}</p>
       <fieldset className="password-otp-code" disabled={busy} aria-describedby={id + '-expiry'}>
         <legend>Mã xác nhận gồm 6 chữ số</legend>
         <div className="password-otp-cells">{Array.from({ length: 6 }, (_, index) => <Input key={index} ref={element => { cells.current[index] = element }} aria-label={`Chữ số ${index + 1} của mã xác nhận`} type="text" inputMode="numeric" autoComplete={index === 0 ? 'one-time-code' : 'off'} value={otp[index]?.trim() ?? ''} maxLength={6} disabled={remaining === 0} onFocus={event => event.currentTarget.select()} onChange={event => enter(index, event.target.value)} onPaste={event => {
@@ -127,8 +128,9 @@ export function PasswordOtpForm({ mode, email: registeredEmail, onSuccess, onCan
           if (event.key === 'ArrowRight' && index < 5) { event.preventDefault(); cells.current[index + 1]?.focus() }
         }} />)}</div>
       </fieldset>
-      <p id={id + '-expiry'} className="field-hint">{remaining ? `Mã còn hiệu lực ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}.` : 'Mã đã hết hạn. Hãy gửi mã mới.'}</p>
+      <div className="otp-delivery-status"><p id={id + '-expiry'} className="field-hint">{remaining ? `Hiệu lực ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}` : 'Mã đã hết hạn. Hãy gửi mã mới.'}</p>
       <Button type="button" variant="link" disabled={busy || resendWait > 0} onClick={issue}>{resendWait ? `Gửi lại mã sau ${resendWait} giây` : 'Gửi lại mã'}</Button>
+      </div>
     </>}
     {step === 'save' && <>
       <PasswordField label="Mật khẩu mới" name="new_password" autoComplete="new-password" describedBy={id + '-hint'} value={newPassword} readOnly={busy || remaining === 0} onChange={setNewPassword} />

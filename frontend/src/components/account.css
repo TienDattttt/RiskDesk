@@ -1,0 +1,44 @@
+.account-auth.login-shell { min-height: 100dvh; background: var(--canvas); }
+.account-auth .login-header { border-bottom: 1px solid var(--line); padding-inline: clamp(20px, 4vw, 64px); }
+.account-auth .login-layout { display: block; width: 100%; max-width: 480px; margin: 0 auto; padding: 64px 24px 48px; }
+.account-auth .login-panel { display: flex; flex-direction: column; gap: 28px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.account-auth .login-panel h1 { margin: 0 0 10px; font-size: clamp(26px, 3vw, 32px); font-weight: 600; letter-spacing: -.035em; line-height: 1.25; }
+.account-auth .login-panel p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.account-auth .auth-form-surface { display: flex; flex-direction: column; gap: 20px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.account-auth .form-stack, .account-dialog .form-stack { gap: 20px; }
+.account-auth .form-stack > label, .account-dialog .form-stack > label, .password-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 13px; font-weight: 500; }
+.account-auth input, .account-dialog input { min-width: 0; width: 100%; min-height: 48px; border: 1px solid color-mix(in srgb, var(--muted) 72%, var(--surface)); border-radius: 6px; background: var(--surface); font-size: 16px; padding-inline: 13px; }
+.password-field > label { font-weight: 500; }
+.account-dialog .form-stack input { border-radius: 6px; }
+.password-control { position: relative; min-width: 0; }
+.password-control input { width: 100%; padding-right: 52px; }
+.password-control > button { position: absolute; right: 2px; top: 2px; width: 44px; height: calc(100% - 4px); min-height: 44px; border: 0; border-radius: 4px; color: var(--muted); background: transparent; }
+.password-control > button:hover { background: var(--hover); color: var(--text); }
+.account-auth .form-primary, .account-dialog .password-otp-form .form-primary { width: 100%; min-height: 48px; margin-top: 4px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+.account-auth .login-switch { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; font-size: 13px; }
+.account-auth .login-switch button, .password-otp-form > .inline-actions button { min-height: 44px; padding-block: 10px; }
+.account-auth .login-password + .feedback { margin: 0; }
+.account-auth .login-connection { padding: 12px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.account-auth .login-panel .feedback.error { color: var(--negative); }
+.account-dialog { max-width: 480px; padding: 28px; border-radius: 12px; }
+.account-dialog .segmented { margin-block: 6px 12px; }
+.account-dialog .segmented button { flex: 1; min-height: 44px; }
+.account-dialog .field-hint { font-size: 13px; line-height: 1.65; font-weight: 400; color: var(--muted); }
+.password-otp-form .otp-delivery-status { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.password-otp-form .otp-delivery-status button { min-height: 44px; padding-inline: 0; font-size: 12px; }
+.password-otp-form .password-otp-cells input { height: 56px; min-height: 56px; border-radius: 6px; font-size: 23px; padding: 0; }
+.password-otp-form .password-otp-code legend { font-size: 13px; font-weight: 500; }
+.password-otp-form > .inline-actions { justify-content: space-between; gap: 4px 12px; }
+@media (max-width: 767px) {
+  .account-auth .login-layout { padding: 36px 24px calc(32px + env(safe-area-inset-bottom)); }
+  .account-auth .login-panel { gap: 26px; }
+  .account-auth .login-panel h1 { font-size: 28px; margin-bottom: 8px; }
+  .account-auth .auth-form-surface { padding: 0; border: 0; border-radius: 0; background: transparent; gap: 20px; }
+  .account-auth .login-header { padding-top: max(12px, env(safe-area-inset-top)); }
+  .account-dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px - env(safe-area-inset-top)); padding: 24px 20px max(24px, env(safe-area-inset-bottom)); border-radius: 12px; overflow-y: auto; }
+  .account-auth .login-panel .field-hint { font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .account-auth .login-layout { padding-inline: 20px; }
+  .password-otp-form .password-otp-cells { gap: 5px; }
+}

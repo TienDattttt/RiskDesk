@@ -1,0 +1,91 @@
+/* US workspace only; shared shell, charts and other pages retain their styles. */
+.bankruptcy-page { --bk-decrease: var(--accent); --bk-on-decrease: var(--on-accent); gap: 24px; }
+.bankruptcy-page > .page-heading { margin-bottom: 0; }
+.bankruptcy-page > .page-heading h1 { font-size: clamp(25px, 2.3vw, 32px); font-weight: 600; letter-spacing: -.035em; }
+.bankruptcy-page .bk-research-banner { margin: 0; padding: 0 0 0 16px; border: 0; border-left: 3px solid var(--line-strong); border-radius: 0; background: transparent; }
+.bankruptcy-page .bk-research-banner p { max-width: 105ch; font-size: 13px; line-height: 1.7; }
+.bankruptcy-page .bk-research-banner strong { font-size: 13px; font-weight: 600; }
+.bankruptcy-page .bk-details summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--accent); font-size: 13px; cursor: pointer; }
+.bankruptcy-page .bk-details summary::before { content: '+'; font-size: 18px; }
+.bankruptcy-page .bk-details[open] > summary::before { content: '−'; }
+.bankruptcy-page summary::-webkit-details-marker { display: none; }
+.bankruptcy-page .bk-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 1px solid var(--line); }
+.bankruptcy-page .bk-tabs button { justify-content: center; min-height: 50px; padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); background: transparent; font-size: 14px; line-height: 1.4; }
+.bankruptcy-page .bk-tabs button.active { border-bottom-color: var(--accent); color: var(--accent); background: transparent; font-weight: 600; }
+.bankruptcy-page .bk-tabs button:hover { background: var(--hover); }
+.bankruptcy-page .bk-workspace { grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); gap: 32px; }
+.bankruptcy-page .bk-form, .bankruptcy-page .bk-results { gap: 24px; }
+.bankruptcy-page .bk-card { padding: 24px; border: 1px solid var(--line); border-radius: 6px; box-shadow: none; transition: none; }
+.bankruptcy-page .bk-card:hover, .bankruptcy-page .bk-card:focus-within { border-color: var(--line); box-shadow: none; }
+.bankruptcy-page .bk-form > .bk-card { padding: 0 0 24px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.bankruptcy-page .bk-section-heading { gap: 12px; margin-bottom: 20px; }
+.bankruptcy-page .bk-section-heading h2, .bankruptcy-page .bk-card h2 { margin-top: 0; font-size: 18px; font-weight: 600; letter-spacing: -.025em; }
+.bankruptcy-page .bk-eyebrow { display: block; margin-bottom: 8px; font-family: var(--font-body); font-size: 11px; letter-spacing: .025em; font-weight: 500; }
+.bankruptcy-page .bk-sample { min-height: 44px; padding: 8px 12px; border-radius: 5px; background: transparent; font-size: 13px; }
+.bankruptcy-page .bk-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; }
+.bankruptcy-page .bk-fields label, .bankruptcy-page .bk-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 13px; font-weight: 500; }
+.bankruptcy-page .bk-fields input { min-height: 46px; padding-inline: 12px; border-radius: 5px; border-color: color-mix(in srgb, var(--muted) 72%, var(--surface)); background: var(--surface); font-size: 15px; }
+.bankruptcy-page .bk-fields input[readonly] { background: var(--secondary); color: var(--muted); font-family: var(--font-body); font-size: 12px; }
+.bankruptcy-page .bk-field-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.bankruptcy-page .bk-field-label label { display: block; }
+.bankruptcy-page .bk-field-help { position: relative; flex: none; }
+.bankruptcy-page .bk-field-help > summary { position: relative; display: grid; place-items: center; min-width: 32px; min-height: 32px; color: var(--muted); list-style: none; cursor: pointer; }
+.bankruptcy-page .bk-field-help > summary::after { content: ''; position: absolute; inset: -6px; }
+.bankruptcy-page .bk-field-help > p { position: absolute; z-index: 15; right: 0; top: 30px; width: min(260px, 65vw); margin: 0; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface); box-shadow: var(--shadow-tooltip); color: var(--text); font-size: 13px; font-weight: 400; line-height: 1.6; }
+.bankruptcy-page .bk-field-group { margin: 0; padding: 0; border: 0; border-top: 1px solid var(--line); }
+.bankruptcy-page .bk-field-group > summary { display: flex; align-items: center; gap: 12px; min-height: 60px; font-size: 14px; font-weight: 600; list-style: none; cursor: pointer; }
+.bankruptcy-page .bk-field-group > summary::after { content: '+'; color: var(--muted); font-size: 20px; font-weight: 400; }
+.bankruptcy-page .bk-field-group[open] > summary::after { content: '−'; }
+.bankruptcy-page .bk-field-group > summary small { margin-left: auto; color: var(--muted); font-family: var(--font-mono); font-size: 12px; font-weight: 400; }
+.bankruptcy-page .bk-field-group > .bk-fields { padding-bottom: 24px; }
+.bankruptcy-page .bk-group-intro, .bankruptcy-page .bk-field-note { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.bankruptcy-page .bk-group-intro { margin-top: 6px; }
+.bankruptcy-page .bk-input-guide { margin: 0 0 18px; }
+.bankruptcy-page .bk-progress { height: 3px; margin: 0 0 18px; border-radius: 0; }
+.bankruptcy-page .bk-completion { color: var(--text); font-size: 20px; }
+.bankruptcy-page .bk-error { color: var(--negative); font-size: 12px; }
+.bankruptcy-page .bk-submit-bar { gap: 20px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.bankruptcy-page .bk-submit-bar strong { font-size: 13px; font-weight: 500; }
+.bankruptcy-page .bk-submit-bar small { font-size: 12px; }
+.bankruptcy-page .bk-submit { min-height: 48px; border-radius: 5px; font-size: 14px; font-weight: 600; }
+.bankruptcy-page .bk-reset { min-height: 44px; font-size: 12px; }
+.bankruptcy-page .bk-welcome { padding: 4px 0 4px 24px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; }
+.bankruptcy-page .bk-welcome h2 { font-size: 18px; }
+.bankruptcy-page .bk-welcome > p { margin-top: 12px; font-size: 13px; }
+.bankruptcy-page .bk-welcome-footer { margin-top: 20px; padding-top: 16px; font-size: 12px; }
+.bankruptcy-page .bk-result-card > p, .bankruptcy-page .bk-chart-note { font-size: 13px; line-height: 1.7; }
+.bankruptcy-page .bk-result-card h2 > svg { width: 19px; height: 19px; }
+.bankruptcy-page .bk-zone-pill { padding: 3px 6px; border-radius: 3px; background: transparent; font-size: 11px; }
+.bankruptcy-page .bk-altman-box { padding: 24px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+.bankruptcy-page .bk-result-meta { padding-inline: 0; border-radius: 0; background: transparent; }
+.bankruptcy-page .bk-calculation { margin-top: 14px; }
+.bankruptcy-page .bk-details ul { font-size: 13px; line-height: 1.7; }
+.bankruptcy-page .bk-scope-notice { border-left: 2px solid var(--line-strong); border-radius: 0; background: transparent; font-size: 13px; }
+.bankruptcy-page .bk-stack > .bk-card { padding: 0; border: 0; background: transparent; }
+.bankruptcy-page .bk-card--table { padding: 0; }
+.bankruptcy-page .bk-batch-results { padding-top: 24px; border-top: 1px solid var(--line); }
+.bankruptcy-page .bk-eval-table { overflow-x: auto; }
+@media (max-width: 1050px) { .bankruptcy-page .bk-workspace { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+@media (max-width: 767px) {
+ .bankruptcy-page { gap: 22px; }
+ .bankruptcy-page > .page-heading h1 { font-size: 26px; }
+ .bankruptcy-page .bk-research-banner { padding-left: 12px; }
+ .bankruptcy-page .bk-tabs button { min-height: 50px; padding: 10px 4px; font-size: 12px; }
+ .bankruptcy-page .bk-fields { gap: 18px 12px; }
+ .bankruptcy-page .bk-fields input { min-height: 48px; font-size: 16px; }
+ .bankruptcy-page .bk-fields label { font-size: 13px; }
+ .bankruptcy-page .bk-fields .bk-wide { grid-column: 1 / -1; }
+ .bankruptcy-page .bk-form > .bk-card { padding-bottom: 20px; }
+ .bankruptcy-page .bk-card { padding: 20px 16px; }
+ .bankruptcy-page .bk-section-heading h2, .bankruptcy-page .bk-card h2 { font-size: 17px; }
+ .bankruptcy-page .bk-section-heading { margin-bottom: 16px; }
+ .bankruptcy-page .bk-submit-bar { flex-direction: column; align-items: stretch; gap: 12px; }
+ .bankruptcy-page .bk-submit-bar > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+ .bankruptcy-page .bk-submit { width: 100%; min-height: 50px; }
+ .bankruptcy-page .bk-welcome { padding: 0 0 0 16px; border: 0; border-left: 2px solid var(--line); }
+ .bankruptcy-page .bk-field-help > summary { min-height: 32px; }
+ .bankruptcy-page .bk-field-help > p { position: fixed; top: auto; bottom: calc(88px + env(safe-area-inset-bottom)); left: 20px; right: 20px; width: auto; }
+ .bankruptcy-page .bk-field-label { min-height: 40px; }
+ .bankruptcy-page .bk-card--table { padding: 0; }
+}
+@media (max-width: 359px) { .bankruptcy-page .bk-field-group .bk-fields { grid-template-columns: 1fr; } }

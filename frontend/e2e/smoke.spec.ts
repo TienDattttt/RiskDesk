@@ -24,7 +24,7 @@ test('real login opens the populated Dashboard and FPT Company Profile', async (
 
   try {
     await page.goto('/#/login')
-    await expect(page.getByRole('heading', { name: 'Đăng nhập RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
     await page.getByLabel('Email', { exact: true }).fill(email!)
     await page.getByLabel('Mật khẩu', { exact: true }).fill(password!)
     const summaryResponse = page.waitForResponse(response =>

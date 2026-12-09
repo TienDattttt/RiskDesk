@@ -103,7 +103,7 @@ test('admin invites, deactivates, reactivates, reissues invite, and user activat
     expect(me.status()).toBe(401)
 
     await page.goto('/' + new URL(reissuedInviteUrl).hash)
-    await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản RiskDesk' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Kích hoạt tài khoản' })).toBeVisible()
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill(password)
     await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(password)
     const [activateResp] = await Promise.all([

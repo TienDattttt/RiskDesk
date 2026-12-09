@@ -1,5 +1,5 @@
 import {
-  ArrowRight, ChartBar, ShieldCheck, MagnifyingGlass, SignIn, SlidersHorizontal, UserCircle, UserPlus,
+  ArrowRight, MagnifyingGlass,
 } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
   const [registering, setRegistering] = useState(route.path === '/register')
   const [forgotMode, setForgotMode] = useState(false)
   const [localNotice, setLocalNotice] = useState('')
+  const [otpStage, setOtpStage] = useState<'issue' | 'verify' | 'save'>('issue')
   const registration = useLoad('auth/register', signal =>
     request<Schema<'RegistrationStatus'>>('/api/v1/auth/register', undefined, { signal }))
 
@@ -59,19 +60,19 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
 
   const headingMeta: Record<typeof viewMode, { title: string; desc: string }> = {
     login: {
-      title: 'Đăng nhập RiskDesk',
-      desc: 'Đăng nhập để truy cập không gian làm việc.',
+      title: 'Đăng nhập',
+      desc: 'Truy cập không gian làm việc của bạn.',
     },
     register: {
-      title: 'Tạo tài khoản RiskDesk',
-      desc: 'Tạo tài khoản thành viên để phân tích, theo dõi doanh nghiệp và xem cảnh báo.',
+      title: 'Tạo tài khoản',
+      desc: 'Đăng ký tài khoản thành viên.',
     },
     forgot: {
       title: 'Quên mật khẩu',
-      desc: 'Nhập email tài khoản để nhận mã xác nhận và tạo mật khẩu mới.',
+      desc: 'Nhận mã xác nhận qua email đã đăng ký.',
     },
     activate: {
-      title: 'Kích hoạt tài khoản RiskDesk',
+      title: 'Kích hoạt tài khoản',
       desc: 'Đặt mật khẩu lần đầu để kích hoạt tài khoản được cấp.',
     },
     reset: {
@@ -82,23 +83,16 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
 
   const activeNotice = viewMode === 'login' ? (localNotice || notice) : ''
 
-  return <div className="login-shell">
+  const otpView = viewMode === 'forgot' || viewMode === 'reset'
+  const title = otpView && otpStage !== 'issue' ? (otpStage === 'verify' ? 'Xác thực email' : 'Tạo mật khẩu mới') : headingMeta[viewMode].title
+
+  return <div className="login-shell account-auth">
     <header className="login-header">{header}</header>
     <main className="login-layout">
-      <div className="login-intro">
-        <p className="login-intro-heading">Phân tích tài chính doanh nghiệp</p>
-        <p className="login-intro-description">Tra cứu, so sánh và theo dõi doanh nghiệp niêm yết trên HOSE và HNX.</p>
-        <ul className="login-capabilities">
-          <li><MagnifyingGlass size={20} aria-hidden /> Báo cáo tài chính và so sánh doanh nghiệp</li>
-          <li><SlidersHorizontal size={20} aria-hidden /> Sàng lọc theo chỉ tiêu tài chính</li>
-          <li><ChartBar size={20} aria-hidden /> Dự báo kiệt quệ tài chính</li>
-        </ul>
-      </div>
       <section className="login-panel" aria-labelledby="login-title">
         <div className="mobile-auth-heading">
-          <span className="mobile-auth-symbol mobile-only"><ShieldCheck size={25}/></span>
-          <h1 id="login-title" tabIndex={-1} ref={heading}>{headingMeta[viewMode].title}</h1>
-          <p>{headingMeta[viewMode].desc}</p>
+          <h1 id="login-title" tabIndex={-1} ref={heading}>{title}</h1>
+          {(!otpView || otpStage === 'issue') && <p>{headingMeta[viewMode].desc}</p>}
         </div>
         <div className="auth-form-surface">
         {activeNotice && <div className="login-notice" role="status">{activeNotice}</div>}
@@ -116,7 +110,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
         {(viewMode === 'forgot' || viewMode === 'reset') && (
           <>
             {viewMode === 'reset' && <p className="field-hint">Liên kết đặt lại mật khẩu trước đây đã được thay bằng mã xác nhận gửi qua email.</p>}
-            <PasswordOtpForm mode="forgot" onSuccess={() => {
+            <PasswordOtpForm mode="forgot" onStageChange={setOtpStage} onSuccess={() => {
               setRegistering(false)
               setForgotMode(false)
               setLocalNotice('Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.')
@@ -146,10 +140,7 @@ export function LoginPage({ header, connected }: { header: ReactNode; connected?
           </>
         )}
 
-        <div className="login-connection connection" role="status">
-          <i className={connected === undefined ? '' : connected ? 'up' : 'down'} aria-hidden />
-          <span>{connected === undefined ? 'Đang kiểm tra kết nối' : connected ? 'Kết nối ổn định' : 'Kết nối đang gián đoạn'}</span>
-        </div>
+        {connected === false && <div className="login-connection connection" role="status"><i className="down" aria-hidden /><span>Kết nối đang gián đoạn. Vui lòng thử lại.</span></div>}
         </div>
       </section>
     </main>
@@ -221,13 +212,11 @@ function AuthForm({
       )}
       <Feedback {...task} />
       <Button className="desk-button form-primary" type="submit" disabled={task.busy}>
-        {registering ? <UserPlus size={17} aria-hidden /> : <SignIn size={17} aria-hidden />}
         {registering ? (task.busy ? 'Đang tạo tài khoản…' : 'Tạo tài khoản') : (task.busy ? 'Đang đăng nhập…' : 'Đăng nhập')}
       </Button>
     </form>
     {!registering && (
       <p className="login-switch">
-        <span>Quên mật khẩu đăng nhập?</span>
         <Button variant="link" type="button" disabled={task.busy} onClick={onForgot}>Quên mật khẩu?</Button>
       </p>
     )}
@@ -287,7 +276,6 @@ function ActivateInviteForm({ token, onBackToLogin }: { token: string; onBackToL
       />
       <Feedback {...task} />
       <Button className="desk-button form-primary" type="submit" disabled={task.busy || !token}>
-        <UserPlus size={17} aria-hidden />
         {task.busy ? 'Đang kích hoạt…' : 'Kích hoạt tài khoản'}
       </Button>
     </form>
@@ -307,6 +295,7 @@ export function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 function AccountDialogContents({ user, onClose }: { user: User; onClose: () => void }) {
   const { api, updateUser, logout } = useSession()
   const [tab, setTab] = useState<'profile' | 'password'>('profile')
+  const [otpStage, setOtpStage] = useState<'issue' | 'verify' | 'save'>('issue')
   const [fullName, setFullName] = useState(user.full_name)
   const profileTask = useTask()
 
@@ -325,8 +314,8 @@ function AccountDialogContents({ user, onClose }: { user: User; onClose: () => v
 
   return <DialogContent className="workspace-dialog account-dialog">
     <DialogHeader>
-      <DialogTitle className="inline-actions"><UserCircle size={20} aria-hidden /> Tài khoản cá nhân</DialogTitle>
-      <DialogDescription>{user.email} · {metricLabel(user.role)}</DialogDescription>
+      <DialogTitle>{tab === 'profile' ? 'Tài khoản cá nhân' : otpStage === 'verify' ? 'Xác thực email' : otpStage === 'save' ? 'Tạo mật khẩu mới' : 'Đổi mật khẩu'}</DialogTitle>
+      <DialogDescription>{user.email}{tab === 'profile' ? ` · ${metricLabel(user.role)}` : ''}</DialogDescription>
     </DialogHeader>
     <Segmented
       label="Thiết lập tài khoản"
@@ -367,7 +356,7 @@ function AccountDialogContents({ user, onClose }: { user: User; onClose: () => v
         </div>
       </form>
     ) : (
-      <PasswordOtpForm mode="change" email={user.email} onCancel={onClose} onSuccess={async () => {
+      <PasswordOtpForm mode="change" email={user.email} onStageChange={setOtpStage} onCancel={onClose} onSuccess={async () => {
         onClose()
         await logout('Đã đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.')
       }} />
