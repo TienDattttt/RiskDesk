@@ -601,8 +601,7 @@ def verify_admin(http, tokens, registered, alternate, sample, year, batch_task):
     password = token_hex(18)
     email = f"operator-{token_hex(6)}@example.test"
     invite_started = time()
-    provisioned = http.json("POST", users, token=admin, status=201,
-                            json={"email": email, "role": "viewer"})
+    provisioned = seed_legacy_invitation(email, "viewer", "Legacy operator")
     user_id = provisioned["id"]
     assert provisioned["password_set"] is False
     invite_token = captured_invite(provisioned, email, after=invite_started)
