@@ -27,6 +27,7 @@ result={'release_sha':SHA,'backend':STAGE,'production_clone_exposed':False,'prod
 for label in ('A','B'):
     directory=Path('uat-'+label).resolve();shutil.copytree(output,directory/'.vercel/output')
     shutil.copy2(RELEASE/'.vercel/project.json',directory/'.vercel/project.json')
+    (directory/'frontend').mkdir()
     target=directory/'.vercel/output/static'
     marker='iphone-f95bbed-'+label.lower()
     worker=re.sub(r"const CACHE = CACHE_PREFIX \+ '[^']+'", "const CACHE = CACHE_PREFIX + '"+marker+"'",original_worker)
@@ -37,7 +38,12 @@ for label in ('A','B'):
         '--meta','releaseSha='+SHA,'--meta','iphoneUat='+label,'--meta','stagingOnly=true']
     assert '--prod' not in args
     deployed=subprocess.run(args,text=True,capture_output=True)
-    if deployed.returncode:raise RuntimeError('Preview deployment failed; no settings or Production deployment requested')
+    if deployed.returncode:
+        diagnostic=deployed.stderr+'\n'+deployed.stdout
+        for key in ('VERCEL_TOKEN','VERCEL_ORG_ID','VERCEL_PROJECT_ID'):
+            diagnostic=diagnostic.replace(os.environ[key],'<redacted>')
+        print('\n'.join(diagnostic.splitlines()[-18:]))
+        raise RuntimeError('Preview deployment failed; no settings or Production deployment requested')
     urls=re.findall(r'https://[a-zA-Z0-9-]+\.vercel\.app',deployed.stdout)
     assert urls
     host=urllib.parse.urlsplit(urls[-1]).hostname;assert host!=OFFICIAL
