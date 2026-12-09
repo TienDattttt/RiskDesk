@@ -48,9 +48,16 @@ for attempt in range(20):
     except Exception:
         if attempt==19:raise
         time.sleep(2)
-status,headers,body=public('/sw.js')
-assert status==200 and hashlib.sha256(body).hexdigest()==target['worker_sha256']
+for attempt in range(20):
+    status,headers,body=public('/sw.js')
+    if status==200 and hashlib.sha256(body).hexdigest()==target['worker_sha256']:
+        break
+    if attempt==19:raise AssertionError('Worker did not converge to the exact approved hash')
+    time.sleep(2)
 assert 'no-store' in next(v for k,v in headers.items() if k.lower()=='cache-control')
+# Require a coherent version/worker pair after alias propagation, never waive hashes.
+status,headers,body=public('/_uat/version.json');value=json.loads(body)
+assert status==200 and value['build']==phase and value['release_sha']==SHA
 status,headers,body=public('/manifest.webmanifest');manifest=json.loads(body)
 assert manifest['display']=='standalone' and manifest['start_url']=='/' and manifest['scope']=='/'
 status,headers,body=public('/api/v1/public/overview');assert status==200
