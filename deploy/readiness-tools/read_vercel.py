@@ -12,7 +12,7 @@ def deployment(value):
 p=get('/v9/projects/'+project)
 assert p['id']==project
 link=p.get('link') or {}
-result={'project':{key:p.get(key) for key in ('id','name','framework','rootDirectory','nodeVersion','gitForkProtection','gitDeploymentEnabled','gitProviderOptions')},
+result={'project':{key:p.get(key) for key in ('id','accountId','name','framework','rootDirectory','nodeVersion','gitForkProtection','gitDeploymentEnabled','gitProviderOptions')},
     'git_link':{key:link.get(key) for key in ('type','repo','org','productionBranch','deployHooks') if key!='deployHooks'},
     'protection':{'ssoProtection':p.get('ssoProtection'),'passwordProtectionConfigured':bool(p.get('passwordProtection')),'trustedIpsConfigured':bool(p.get('trustedIps'))},
     'ignore_build_command_configured':bool(p.get('commandForIgnoringBuildStep')),
