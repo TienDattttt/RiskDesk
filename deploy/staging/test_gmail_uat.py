@@ -43,6 +43,16 @@ class GatewayTests(unittest.TestCase):
             with self.assertRaises(gmail_uat.PolicyError):
                 self.gateway.enable()
 
+    def test_ci_test_environment_boots_capture_without_secret(self):
+        self.config.chmod(0o600)
+        self.config.unlink()
+        with patch.dict(os.environ, {'ENV': 'test'}):
+            self.gateway.boot()
+            self.assertIsNone(self.send())
+            self.assertFalse(self.gateway.status()['active'])
+            with self.assertRaises(gmail_uat.PolicyError):
+                self.gateway.enable()
+
     def test_budget_persists_and_fourth_send_is_rejected(self):
         self.gateway.enable()
         for _ in range(3):

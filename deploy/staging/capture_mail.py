@@ -7,8 +7,8 @@ import smtpd
 from datetime import datetime, timezone
 from gmail_uat import Gateway
 
-ROOT = Path('/app/storage/mail')
-GATEWAY = Gateway()
+ROOT = Path(os.environ.get('MAIL_CAPTURE_ROOT', '/app/storage/mail'))
+GATEWAY = Gateway(root=ROOT)
 
 
 class Capture(smtpd.SMTPServer):
