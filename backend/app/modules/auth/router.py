@@ -154,7 +154,7 @@ def request_change_password_otp(body: RequestPasswordOtp, request: Request, user
         attempts = store._call('get', store.account_key(user.email, 'change_password') + ':attempts')
         if (pending is None or pending['user_id'] != user.id or pending['binding'] != token.jti or int(attempts or 0) >= 5):
             raise HTTPException(status_code=429, detail="Please wait before requesting another verification code",
-                                headers={"Retry-After": "60"})
+                                headers={"Retry-After": str(max(1, resend_after))})
     if delivery is not None:
         try:
             sent = send_password_otp_email(request.app.state.settings, **delivery)

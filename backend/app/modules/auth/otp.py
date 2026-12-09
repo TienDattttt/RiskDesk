@@ -13,6 +13,7 @@ _ISSUE = """
 local latest = redis.call('GET', KEYS[2])
 local cooldown = redis.call('TTL', KEYS[3])
 local attempts = tonumber(redis.call('GET', KEYS[4]) or '0')
+if attempts >= 5 then cooldown = math.max(cooldown, redis.call('TTL', KEYS[4])) end
 if latest and (attempts >= 5 or cooldown > 0) then
     return {latest, 0, math.max(0, redis.call('TTL', KEYS[2])), math.max(0, cooldown)}
 end

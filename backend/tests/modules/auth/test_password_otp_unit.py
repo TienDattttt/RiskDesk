@@ -156,6 +156,9 @@ class PasswordOtpTests(unittest.TestCase):
         self.redis.delete(store.account_key(self.email, 'password_reset') + ':cooldown')
         replacement, new_otp = self.issue()
         self.assertIsNone(new_otp)
+        _, _, _, resend_after = store.issue(email=self.email, user_id=71, auth_version=3,
+                                            purpose='password_reset', include_ttl=True)
+        self.assertTrue(800 <= resend_after <= 900, resend_after)
         with self.assertRaises(HTTPException) as locked:
             store.verify(challenge, otp, purpose='password_reset', binding='')
         self.assertEqual(locked.exception.status_code, 400)
