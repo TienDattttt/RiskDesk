@@ -1,0 +1,32 @@
+name: Production credential read-only preflight
+on:
+  push:
+    branches: [codex/readiness-gates]
+    paths:
+      - .github/workflows/production-readonly-preflight.yml
+      - deploy/readiness-tools/production_readonly_preflight.py
+permissions:
+  contents: read
+jobs:
+  readonly:
+    if: github.ref == 'refs/heads/codex/readiness-gates'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify stored credentials with read-only requests
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          LIGHTSAIL_USER: ${{ secrets.LIGHTSAIL_USER }}
+          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          LIGHTSAIL_KNOWN_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
+        run: python3 deploy/readiness-tools/production_readonly_preflight.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-readonly-preflight
+          path: production-readonly-preflight.json
+          retention-days: 7
