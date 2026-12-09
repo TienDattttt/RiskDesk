@@ -36,3 +36,6 @@ Thumbs.db
 .impeccable/
 .superpowers/
 deploy/lightsail/backups/
+
+# Local release artifacts and private evidence are packaged separately.
+results/

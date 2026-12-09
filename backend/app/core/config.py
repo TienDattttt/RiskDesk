@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     smtp_port: int = Field(default=587, ge=1, le=65535)
     smtp_username: str | None = None
     smtp_password: SecretStr | None = Field(default=None, repr=False)
+    smtp_password_file: Path | None = Field(default=None, repr=False)
     smtp_from_email: str | None = None
     smtp_from_name: str = "RiskDesk"
     smtp_use_tls: bool = True
@@ -101,6 +102,10 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL and REDIS_URL must not be empty")
             if "jwt_secret" not in self.model_fields_set or len(secret.encode()) < 32:
                 raise ValueError("JWT_SECRET must be a unique secret of at least 32 bytes")
+        if self.smtp_password_file and self.smtp_password and self.smtp_password.get_secret_value():
+            raise ValueError("Use only one SMTP credential source")
+        if self.env == "production" and self.smtp_configured and not (self.smtp_use_tls or self.smtp_use_ssl):
+            raise ValueError("Production SMTP requires verified TLS")
         return self
 
 

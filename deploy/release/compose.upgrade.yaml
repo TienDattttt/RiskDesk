@@ -1,0 +1,23 @@
+# Upgrade existing services only; never invokes db-init/release-init.
+services:
+  api: &release
+    image: ${RELEASE_BACKEND_IMAGE:?Immutable release image is required}
+    depends_on: !reset {}
+    environment:
+      ENABLE_SELF_REGISTRATION: "true"
+      SMTP_HOST: ${RELEASE_SMTP_HOST:?Production SMTP host required}
+      SMTP_PORT: ${RELEASE_SMTP_PORT:-587}
+      SMTP_USERNAME: ${RELEASE_SMTP_USERNAME:?Production sender required}
+      SMTP_PASSWORD: ""
+      SMTP_PASSWORD_FILE: /run/secrets/riskdesk-production-smtp
+      SMTP_FROM_EMAIL: ${RELEASE_SMTP_FROM:?Production sender required}
+      SMTP_FROM_NAME: RiskDesk
+      SMTP_USE_TLS: "true"
+      SMTP_USE_SSL: "false"
+      APP_PUBLIC_URL: https://riskdesk-drab.vercel.app
+    volumes:
+      - ${RELEASE_SMTP_SECRET_FILE:?Separate Production secret required}:/run/secrets/riskdesk-production-smtp:ro
+  worker:
+    <<: *release
+  beat:
+    <<: *release

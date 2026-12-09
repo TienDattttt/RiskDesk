@@ -10,6 +10,8 @@ from email.message import EmailMessage
 from email.utils import formataddr
 
 from app.core.config import Settings
+from app.core.otp_delivery import reserve_otp_delivery
+from app.core.smtp_secret import read_smtp_password
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +25,10 @@ def send_email(settings: Settings, *, to_email: str, subject: str, body_text: st
     """Send a plaintext email via configured SMTP; returns False if unconfigured or delivery fails."""
     if not settings.smtp_configured:
         return False
+    if purpose in {'password_reset', 'password_change'} and getattr(settings, 'env', 'test') == 'production':
+        if not reserve_otp_delivery(settings, to_email):
+            logger.warning("otp_mail_delivery_limited_or_unavailable")
+            return False
     sender = (settings.smtp_from_email or settings.smtp_username or "").strip()
     message = EmailMessage()
     message["From"] = formataddr((getattr(settings, 'smtp_from_name', 'RiskDesk'), sender))
@@ -36,20 +42,22 @@ def send_email(settings: Settings, *, to_email: str, subject: str, body_text: st
 
     host = (settings.smtp_host or "").strip()
     try:
+        password = (read_smtp_password(settings.smtp_password_file) if getattr(settings, "smtp_password_file", None) else
+                    settings.smtp_password.get_secret_value() if settings.smtp_password else None)
         if settings.smtp_use_ssl:
             with smtplib.SMTP_SSL(host, settings.smtp_port, timeout=settings.smtp_timeout_seconds, context=ssl.create_default_context()) as client:
-                if settings.smtp_username and settings.smtp_password is not None:
-                    client.login(settings.smtp_username, settings.smtp_password.get_secret_value())
+                if settings.smtp_username and password is not None:
+                    client.login(settings.smtp_username, password)
                 client.send_message(message)
         else:
             with smtplib.SMTP(host, settings.smtp_port, timeout=settings.smtp_timeout_seconds) as client:
                 if settings.smtp_use_tls:
                     client.starttls(context=ssl.create_default_context())
-                if settings.smtp_username and settings.smtp_password is not None:
-                    client.login(settings.smtp_username, settings.smtp_password.get_secret_value())
+                if settings.smtp_username and password is not None:
+                    client.login(settings.smtp_username, password)
                 client.send_message(message)
         return True
-    except (smtplib.SMTPException, OSError):
+    except (smtplib.SMTPException, OSError, ValueError):
         logger.warning("smtp_send_failed")
         return False
 
