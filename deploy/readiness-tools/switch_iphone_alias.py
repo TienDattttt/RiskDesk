@@ -2,7 +2,7 @@
 import hashlib,json,os,time,urllib.request,urllib.parse,urllib.error
 from pathlib import Path
 HOST='riskdesk-iphone-f95bbed-pth-aimy04s-projects.vercel.app'
-SHA='f95bbed4d66af5f4ac43b67027d869a3e2ab8355'
+SHA='6d69a209eeadc2da69dbaba0e5b5b0534eb31695'
 assert os.environ.get('APPROVED_UAT_ALIAS')==HOST
 phase=json.loads(Path('deploy/readiness-tools/iphone-phase.json').read_text())['phase']
 assert phase in ('A','B')
@@ -28,7 +28,10 @@ previous_id=None
 try:
     previous=api('GET','/v13/deployments/'+HOST)
     previous_id=previous['id']
-    assert previous['projectId']==project and previous['id'] in {v['deployment_id'] for v in builds['builds'].values()}
+    # Only the old approved pair and the fixed pair may own this UAT origin.
+    allowed_previous={v['deployment_id'] for v in builds['builds'].values()} | {
+        'dpl_AVbxeY5jBoQ9LFAfHXJ9eH5MrLBF','dpl_8J2CsNhm9sUPetU1mhQDuxEVe6zK'}
+    assert previous['projectId']==project and previous['id'] in allowed_previous
 except urllib.error.HTTPError as error:
     if error.code!=404:raise
 if previous_id!=target['deployment_id']:

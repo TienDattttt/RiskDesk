@@ -1,21 +1,21 @@
 {
-  "release_sha": "f95bbed4d66af5f4ac43b67027d869a3e2ab8355",
+  "release_sha": "6d69a209eeadc2da69dbaba0e5b5b0534eb31695",
   "backend": "https://idol-convicted-define-blogs.trycloudflare.com",
   "production_clone_exposed": false,
   "production_before": "dpl_3su58aEvAjXRnFtWbCdVCMBfFiVb",
   "test_alias_proposed": "riskdesk-iphone-f95bbed-pth-aimy04s-projects.vercel.app",
   "builds": {
     "A": {
-      "url": "https://riskdesk-evw2vvsbt-pth-aimy04s-projects.vercel.app",
-      "deployment_id": "dpl_AVbxeY5jBoQ9LFAfHXJ9eH5MrLBF",
-      "worker_sha256": "011881587915a817b2d59df31685025c29d12728026715b100c51240c491a8d6",
-      "cache": "iphone-f95bbed-a"
+      "url": "https://riskdesk-em6psbbao-pth-aimy04s-projects.vercel.app",
+      "deployment_id": "dpl_Db3h2E1rVbpfcTjZqQvtD8HxRkGw",
+      "worker_sha256": "92c087f56c859fe39f6c45765a302e74c35be58bb7a9ba0641125f5207522b14",
+      "cache": "iphone-6d69a20-a"
     },
     "B": {
-      "url": "https://riskdesk-p3dtmh7r6-pth-aimy04s-projects.vercel.app",
-      "deployment_id": "dpl_8J2CsNhm9sUPetU1mhQDuxEVe6zK",
-      "worker_sha256": "4325d0ba87f26a354b116b2d09bb84b77b08dd6f6005959e69d4d1f6c6dfe9ec",
-      "cache": "iphone-f95bbed-b"
+      "url": "https://riskdesk-18i6dq02a-pth-aimy04s-projects.vercel.app",
+      "deployment_id": "dpl_DfUxcKVJjGXZikvEnh3WoSrvVMsX",
+      "worker_sha256": "b555572dabdb122e4e724528a734b9290cc222769b138b485de2a9899200aac0",
+      "cache": "iphone-6d69a20-b"
     }
   },
   "production_after": "dpl_3su58aEvAjXRnFtWbCdVCMBfFiVb",
