@@ -1,5 +1,6 @@
 """Wait for an isolated SQL, then run the accepted regression unchanged."""
 import os,time,subprocess,sys
+from pathlib import Path
 import pyodbc
 password=os.environ['READINESS_SQL_PASSWORD']
 url='mssql+pyodbc://sa:'+password+'@sql:1433/riskdesk_readiness_test?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes'
@@ -14,4 +15,4 @@ for attempt in range(120):
         time.sleep(5)
 else: sys.exit('Isolated SQL initialization timeout')
 os.environ['MSSQL_TEST_DATABASE_URL']=url
-sys.exit(subprocess.call([sys.executable,'-m','pytest','tests','-q','-p','no:cacheprovider','--junitxml=/results/backend.xml']))
+sys.exit(subprocess.call([sys.executable,'-m','pytest',str(Path(__file__).resolve().parent),'-q','-p','no:cacheprovider','--junitxml=/results/backend.xml'], cwd=Path(__file__).resolve().parents[2]))

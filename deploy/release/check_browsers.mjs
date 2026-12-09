@@ -72,11 +72,13 @@ async function context(browser,profile,role,workers='block'){
   page.on('pageerror',error=>errors.push(error.message))
   return {ctx,page}
 }
-async function visit(page,route){
+async function visit(page,route,accessDenied=false){
   await page.goto(origin+'/#'+route,{waitUntil:'networkidle'})
   await page.locator('main h1').first().waitFor({timeout:45000})
   await page.waitForFunction(()=>!document.querySelector('.data-state.loading,.widget-placeholder'),null,{timeout:45000})
   assert.equal(await page.locator('.screen-recovery').count(),0,'Runtime recovery screen')
+  if(accessDenied) await page.getByText('Cần quyền quản trị',{exact:true}).waitFor()
+  else assert.equal(await page.locator('.data-state.error').count(),0,'API error rendered at '+route)
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)
   assert.equal(overflow,false,'Horizontal overflow at '+route)
 }
@@ -100,7 +102,7 @@ try{
     ]){
       const {ctx,page}=await context(browser,profile,role)
       for(const route of routes){
-        await visit(page,route)
+        await visit(page,route,role==='viewer'&&route==='/admin')
         if(role==='viewer'&&route==='/admin')await page.getByText('Cần quyền quản trị',{exact:true}).waitFor()
         checks.push({browser:label,role:role||'guest',route,passed:true,api:'real isolated Production clone'})
       }

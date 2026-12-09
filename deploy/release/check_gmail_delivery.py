@@ -3,6 +3,10 @@
 Reuses accepted HTTP/Redis OTP harness. SQL Server locking/data persistence is
 covered separately by clone HTTP tests; the lock is patched only for SQLite.
 """
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import json,os,secrets
 from pathlib import Path
 from unittest.mock import patch

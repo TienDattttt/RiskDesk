@@ -1,4 +1,8 @@
 """Small HTTPS smoke test; creates fixtures exclusively in the verified staging DB."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import email
 import json
 import os

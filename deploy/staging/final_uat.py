@@ -3,6 +3,10 @@
 Reuses smoke_test.py; credentials/tokens never leave this process. Only this run's
 synthetic accounts are deactivated. No release-data or scoring-batch mutations.
 """
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import contextlib
 import io
 import json

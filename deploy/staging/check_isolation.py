@@ -1,4 +1,8 @@
 """Run before serving traffic, using only the new staging application credentials."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import json
 import os
 import socket

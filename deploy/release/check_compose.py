@@ -1,4 +1,8 @@
 """Compile real Compose overlays with synthetic values; never starts services."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import json,subprocess,tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[2]

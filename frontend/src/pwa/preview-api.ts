@@ -2,7 +2,10 @@
 export function previewApi(value: string | undefined, production: string | undefined): string {
   if (!value) throw new Error('Set VITE_PWA_PREVIEW_API_URL to an isolated HTTPS backend before deploying the PWA preview.')
   const url=new URL(value)
-  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/' || (production && url.origin===new URL(production).origin)) {
+  const official=production ? new URL(production) : undefined
+  const hostname=(u:URL)=>u.hostname.toLowerCase().replace(/\.+$/, '')
+  const sameOrigin=official && url.protocol===official.protocol && hostname(url)===hostname(official) && url.port===official.port
+  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/' || sameOrigin) {
     throw new Error('PWA preview API must be an isolated HTTPS origin without credentials, query parameters or a path.')
   }
   return url.origin

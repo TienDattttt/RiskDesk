@@ -17,6 +17,7 @@ concurrency:
 jobs:
   preview:
     if: github.ref == 'refs/heads/codex/mobile-pwa'
+    environment: staging
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -49,14 +50,14 @@ jobs:
           npm test
       - name: Build Preview only
         run: |
-          npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
-          npx --yes vercel@latest build --token="$VERCEL_TOKEN"
+          npx --yes vercel@68.9.0 pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          npx --yes vercel@68.9.0 build --token="$VERCEL_TOKEN"
           python3 deploy/staging/test_preview_proxy.py
           python3 deploy/staging/configure_preview_proxy.py
       - name: Deploy Preview only
         id: deployment
         run: |
-          npx --yes vercel@latest deploy --prebuilt --meta pwaBranch=codex/mobile-pwa --meta pwaCommit="$GITHUB_SHA" --token="$VERCEL_TOKEN" > pwa-preview-url.txt
+          npx --yes vercel@68.9.0 deploy --prebuilt --meta pwaBranch=codex/mobile-pwa --meta pwaCommit="$GITHUB_SHA" --token="$VERCEL_TOKEN" > pwa-preview-url.txt
           echo "url=$(cat pwa-preview-url.txt)" >> "$GITHUB_OUTPUT"
           cat pwa-preview-url.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Publish only this Preview URL

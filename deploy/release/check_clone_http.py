@@ -1,4 +1,8 @@
 """Real old/new HTTP + SMTP OTP against the approved restored clone only."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import hashlib,json,os,secrets,time
 from pathlib import Path
 import httpx

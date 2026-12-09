@@ -420,7 +420,7 @@ function formatAuditValue(value: unknown): string {
   if (value === null || value === undefined) return '—'
   if (typeof value === 'boolean') return value ? 'Có' : 'Không'
   if (typeof value === 'number') return Number.isInteger(value) ? count(value) : formatNumber(value)
-  if (typeof value === 'string') return auditValues[value] ?? labels[value] ?? (value || '—')
+  if (typeof value === 'string') return (Object.hasOwn(auditValues,value) ? auditValues[value] : undefined) ?? (Object.hasOwn(labels,value) ? labels[value] : undefined) ?? (value || '—')
   if (Array.isArray(value)) return value.map(formatAuditValue).join(' · ')
   return Object.entries(value as JsonRecord).map(([key,item])=>formatAuditKeyLabel(key)+': '+formatAuditValue(item)).join(' · ')
 }

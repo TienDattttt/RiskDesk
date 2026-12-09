@@ -14,5 +14,7 @@
   "resources": 57,
   "apiNeverCached": true,
   "physicalIPhone": false,
-  "errors": []
+  "errors": [],
+  "historical": true,
+  "release_authority": "Historical milestone only. Use docs/final-release-validation.md and exact-head CI/current release artifacts; do not reinterpret emulation as a physical device."
 }

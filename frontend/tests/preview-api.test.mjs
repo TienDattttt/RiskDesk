@@ -13,3 +13,11 @@ test('same-origin API is opt-in for Preview and still validates the isolated ups
   assert.throws(()=>previewClientApi('preview',undefined,'https://prod.test','1'))
   assert.throws(()=>previewClientApi('preview','https://prod.test','https://prod.test','1'))
 })
+
+test('preview blocks DNS-equivalent production origins',()=>{
+  for (const value of ['https://PRODUCTION.test./','https://production.test.:443/','https://production.test/']) {
+    assert.throws(()=>previewApi(value,'https://production.test'))
+  }
+  assert.throws(()=>previewApi('https://production.test','https://production.test.'))
+  assert.equal(previewApi('https://isolated.test/','https://production.test.'),'https://isolated.test')
+})

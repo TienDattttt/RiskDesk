@@ -1,18 +1,31 @@
 """Restore and reconcile ONLY the approved local copy, never a Production connection."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import hashlib,json,os,time
 from pathlib import Path
 from sqlalchemy import create_engine,text,inspect
 from alembic.config import Config
-from alembic import command
+from alembic.script import ScriptDirectory
 import pyodbc
 
 password=os.environ['READINESS_SQL_PASSWORD']
 connection='DRIVER={ODBC Driver 18 for SQL Server};SERVER=sql;UID=sa;PWD='+password+';TrustServerCertificate=yes'
 clone='riskdesk_production_clone'
 start=time.monotonic()
+backup_sha256=hashlib.file_digest(Path('/private/production.bak').open('rb'),'sha256').hexdigest()
+provenance_path=Path('/private/restore-provenance.json')
+resumed=False
 with pyodbc.connect(connection,autocommit=True) as master:
+    cursor=master.execute("RESTORE VERIFYONLY FROM DISK=N'/tmp/readiness-production.bak' WITH CHECKSUM")
+    while cursor.nextset(): pass
     if master.execute('SELECT DB_ID(?)',clone).fetchone()[0] is not None:
-        assert os.environ.get('READINESS_VERIFY_EXISTING_CLONE') == '1', 'Refuse to overwrite any DB'
+        if os.environ.get('READINESS_VERIFY_EXISTING_CLONE') != '1': raise RuntimeError('Refuse to overwrite any DB')
+        if not provenance_path.is_file(): raise RuntimeError('Existing clone has no verified restore provenance')
+        provenance=json.loads(provenance_path.read_text())
+        if provenance.get('clone')!=clone or provenance.get('backup_sha256')!=backup_sha256: raise RuntimeError('Existing clone provenance differs from approved backup')
+        resumed=True
     else:
         cursor=master.execute("RESTORE VERIFYONLY FROM DISK=N'/tmp/readiness-production.bak' WITH CHECKSUM")
         while cursor.nextset(): pass
@@ -41,6 +54,8 @@ def snapshot():
             result[table]={'count':len(hashes),'sha256':hashlib.sha256(''.join(hashes).encode()).hexdigest(),'rows':hashes}
     return result
 before=snapshot()
+if resumed and before!=json.loads(Path('/private/clone-baseline.json').read_text()):
+    raise RuntimeError('Existing clone changed since its verified restore')
 with engine.connect() as c:
     revision=list(c.scalars(text('SELECT version_num FROM alembic_version')))
     expected=json.loads(Path('/results/production-inventory.json').read_text(encoding='utf-8-sig'))
@@ -58,12 +73,14 @@ with pyodbc.connect(connection,autocommit=True) as c:
         if not cursor.nextset(): break
     assert not errors, 'DBCC CHECKDB reported errors'
 config=Config('alembic.ini');config.attributes['database_url']=url
-command.upgrade(config,'head')
+if revision!=['0009'] or set(ScriptDirectory.from_config(config).get_heads())!=set(revision):
+    raise RuntimeError('Clone revision differs from the approved release; separate migration rehearsal required')
 after=snapshot()
 assert before==after, 'Upgrade changed existing accounts or business data'
 Path('/private/clone-baseline.json').write_text(json.dumps(before),encoding='utf-8')
+provenance_path.write_text(json.dumps({'clone':clone,'backup_sha256':backup_sha256}),encoding='utf-8')
 result={'backup_verifyonly':True,'dbcc_checkdb':True,'revision':revision,'schema_matches_inventory':True,
-    'migration_required':False,'alembic_upgrade_noop':True,'all_original_rows_and_password_hashes_unchanged':True,
+    'migration_required':False,'migration_executed':False,'alembic_upgrade_noop':True,'resumed_verified_clone':resumed,'all_original_rows_and_password_hashes_unchanged':True,
     'counts':{table:data['count'] for table,data in before.items()},'verification_seconds':round(time.monotonic()-start,2)}
 Path('/results/restore-rehearsal.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
 print(json.dumps(result),flush=True)

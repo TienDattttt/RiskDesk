@@ -1,4 +1,8 @@
 """Create-only staging principals and bounded database; never ALTER an existing login."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import os
 from sqlalchemy import URL, text
 from app.db.session import create_database_engine

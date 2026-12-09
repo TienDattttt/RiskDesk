@@ -3,9 +3,10 @@
 set -euo pipefail
 mode=${1:---check-only}
 [[ "$mode" == --check-only || "$mode" == --apply ]] || exit 2
-: "${RELEASE_SHA:?}" "${RELEASE_BACKEND_IMAGE:?}" "${RELEASE_ENV_FILE:?}" "${RELEASE_COMPOSE_ENV_FILE:?}"
+: "${RELEASE_SHA:?}" "${RELEASE_BACKEND_IMAGE:?}" "${RELEASE_ENV_FILE:?}" "${RELEASE_COMPOSE_ENV_FILE:?}" "${RELEASE_API_READY_URL:?}"
 [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid release SHA' >&2; exit 2; }
-[[ "$RELEASE_BACKEND_IMAGE" == "riskdesk-backend:$RELEASE_SHA" || "$RELEASE_BACKEND_IMAGE" == *@sha256:* ]] || exit 2
+[[ "$RELEASE_BACKEND_IMAGE" == "riskdesk-backend:$RELEASE_SHA" ]] || exit 2
+[[ "$RELEASE_API_READY_URL" == https://api-52-77-1-54.sslip.io/ready ]] || { echo 'Official API readiness URL required' >&2; exit 2; }
 [[ "${COMPOSE_PROJECT_NAME:-riskdesk-prod}" == riskdesk-prod ]] || exit 2
 [[ -f "$RELEASE_ENV_FILE" && -f "$RELEASE_COMPOSE_ENV_FILE" ]] || exit 2
 root=$(cd "$(dirname "$0")/../.." && pwd)

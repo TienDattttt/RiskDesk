@@ -61,8 +61,8 @@ jobs:
           npm test --prefix frontend
           docker build --target runtime -f backend/Dockerfile -t "riskdesk-backend:$RELEASE_SHA" .
           docker save "riskdesk-backend:$RELEASE_SHA" | gzip > /tmp/backend.tar.gz
-          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@68.9.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@68.9.0 build --prod --token="$VERCEL_TOKEN"
           git archive "$RELEASE_SHA" | gzip > /tmp/source.tar.gz
       - name: Upgrade backend only after approval and successful preflight
         env:
@@ -86,6 +86,6 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        run: npx --yes vercel@68.9.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
       - name: Require post-deploy smoke before resuming scheduled jobs
         run: echo 'Run approved smoke on official URL; resume beat and unfreeze writes only after it passes. Use recorded image IDs/deployment for rollback on failure.'

@@ -8,5 +8,7 @@
   "manifestStandalone": true,
   "icons": 3,
   "ready": true,
-  "canonicalMailPreview": "https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app"
+  "canonicalMailPreview": "https://riskdesk-6fcpagwz7-pth-aimy04s-projects.vercel.app",
+  "historical": true,
+  "release_authority": "Historical milestone only. Use docs/final-release-validation.md and exact-head CI/current release artifacts; do not reinterpret emulation as a physical device."
 }

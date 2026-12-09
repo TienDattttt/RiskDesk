@@ -1,3 +1,5 @@
+> Historical milestone, superseded for release approval by [current validation](final-release-validation.md). Its SHA and device flags are preserved, not promoted to final release proof.
+
 # Final UAT & Release Readiness — 09/12/2026
 
 **NO-GO Production.** Toàn bộ CI và UAT tự động đã đạt. Email thật, nghiệm thu iPhone và diễn tập cập nhật/rollback trên địa chỉ Staging ổn định chưa hoàn tất. Chưa merge main hoặc triển khai Production; cần phê duyệt phát hành riêng.

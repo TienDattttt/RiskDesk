@@ -1,3 +1,5 @@
+> Historical Staging milestone only; not current release instructions. Use [final validation](final-release-validation.md). Production uses its own credential and approved rate limits; do not enable or alter Staging mail based on this archived note.
+
 # OTP thật cho thành viên trên Staging
 
 Theo phê duyệt mới của chủ hệ thống, Staging đã chuyển từ hộp thư thu thử sang **gửi OTP thật liên tục cho các tài khoản đang hoạt động có email thật**. Không còn allowlist một địa chỉ, ngân sách UAT 3 thư hoặc thời hạn 10 phút. Không tự khôi phục chế độ thu thử sau kiểm thử.

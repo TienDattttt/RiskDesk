@@ -6,6 +6,10 @@ Run only after deployment with exact Staging env and mail-data mounted /mail:ro.
 Capture proves API/mail composition; the operator separately verifies gateway
 transport success. Exactly two OTP issue calls are permitted in this process.
 """
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import json
 import re
 import secrets

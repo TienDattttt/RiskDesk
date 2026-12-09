@@ -13,5 +13,7 @@
   "skipped": 0,
   "failed": 0,
   "flaky": 0,
-  "sql": "disposable SQL2022; Production SQL unchanged"
+  "sql": "disposable SQL2022; Production SQL unchanged",
+  "historical": true,
+  "release_authority": "Historical milestone only. Use docs/final-release-validation.md and exact-head CI/current release artifacts; do not reinterpret emulation as a physical device."
 }

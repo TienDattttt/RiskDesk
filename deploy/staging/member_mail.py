@@ -1,4 +1,8 @@
 """Persistent Staging OTP delivery; credentials and mail bodies never enter logs."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import hashlib
 import hmac
 import json

@@ -1,3 +1,5 @@
+> Historical Staging milestone only; not current release instructions. Use [final validation](final-release-validation.md). Production uses its own credential and approved rate limits; do not enable or alter Staging mail based on this archived note.
+
 # Phương án email thật cho Staging — chờ duyệt
 
 Ngày 09/12/2026. Chưa cấu hình nguồn gửi, chưa gửi email thật, không sử dụng SMTP Production.

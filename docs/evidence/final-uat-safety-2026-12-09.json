@@ -13,5 +13,7 @@
   "production_container_fingerprints": "six unchanged",
   "production_containers_running": 6,
   "isolation": "passed; reverified after full business UAT",
-  "staging_ready": true
+  "staging_ready": true,
+  "historical": true,
+  "release_authority": "Historical milestone only. Use docs/final-release-validation.md and exact-head CI/current release artifacts; do not reinterpret emulation as a physical device."
 }

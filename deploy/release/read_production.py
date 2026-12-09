@@ -1,4 +1,8 @@
 """Approved read-only Production inventory: metadata/counts, never row contents."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import json
 from sqlalchemy import text
 from app.core.config import get_settings

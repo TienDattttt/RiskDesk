@@ -1,4 +1,8 @@
 """Verify runtime files and add synthetic accounts ONLY in the restored clone."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import hashlib,json,os,secrets
 from pathlib import Path
 from sqlalchemy import create_engine,text

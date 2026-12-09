@@ -87,3 +87,11 @@ test('all current research limitations and input names have Vietnamese presentat
   assert(translated.some(text=>/Việt Nam/.test(text)))
   for(const feature of contract.features)assert(!/^X\d+$/.test(bankruptcyFeatureLabel(feature.key)))
 })
+
+test('audit values never resolve inherited object properties',()=>{
+  for (const value of ['constructor','__proto__','toString']) {
+    const rows=formatAuditPayloadEntries({custom_field:value})
+    assert.equal(rows.length,1)
+    assert.equal(rows[0].value,value)
+  }
+})

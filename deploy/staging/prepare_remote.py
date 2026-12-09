@@ -3,6 +3,10 @@
 Production containers, configuration files, image tags and existing database principals
 are never mutated. A new database/login shares the SQL engine, not application data.
 """
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import hashlib
 import json
 import os

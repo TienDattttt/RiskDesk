@@ -1,4 +1,8 @@
 """Make exactly the audited Preview URL public; never modify project-wide protection."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import json
 import os
 import re

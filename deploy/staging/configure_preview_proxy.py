@@ -1,4 +1,8 @@
 """Configure only the prebuilt Preview frontend, without touching backend/CORS."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import json
 import os
 from pathlib import Path

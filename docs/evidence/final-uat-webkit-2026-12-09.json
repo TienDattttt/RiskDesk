@@ -239,5 +239,7 @@
   "physicalIPhone": false,
   "workflow_run": 48164304605,
   "artifact_id": 16220512041,
-  "artifact_sha256": "86fa205ca73fb65541143d6057a4f7e64defd3d0e6180bdd77477e75b370ff6a"
+  "artifact_sha256": "86fa205ca73fb65541143d6057a4f7e64defd3d0e6180bdd77477e75b370ff6a",
+  "historical": true,
+  "release_authority": "Historical milestone only. Use docs/final-release-validation.md and exact-head CI/current release artifacts; do not reinterpret emulation as a physical device."
 }

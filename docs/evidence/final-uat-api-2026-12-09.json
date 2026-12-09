@@ -55,5 +55,7 @@
   "synthetic_accounts_deactivated": 3,
   "external_email_sent": false,
   "production_container_fingerprints_unchanged": true,
-  "raw_evidence_sha256": "7a8ea48d5bc8100a12e982274f050357784d61894146ef1c6ce28429782aee7a"
+  "raw_evidence_sha256": "7a8ea48d5bc8100a12e982274f050357784d61894146ef1c6ce28429782aee7a",
+  "historical": true,
+  "release_authority": "Historical milestone only. Use docs/final-release-validation.md and exact-head CI/current release artifacts; do not reinterpret emulation as a physical device."
 }

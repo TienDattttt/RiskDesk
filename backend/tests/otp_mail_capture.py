@@ -1,4 +1,8 @@
 """Private disposable-test mailbox reader. Never use for production mailboxes."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import json
 import os
 import re

@@ -287,7 +287,10 @@ def test_github_actions_production_deploy_workflow_is_valid_and_hardened():
     assert workflow["concurrency"]["cancel-in-progress"] is False
     job = workflow["jobs"]["release"]
     assert job["environment"] == "production"
-    assert "PRODUCTION_RELEASE_ENABLED" in job["if"]
+    assert "github.ref == 'refs/heads/main'" in job["if"]
+    assert "vars.PRODUCTION_RELEASE_ENABLED == 'true'" in job["if"]
+    assert "inputs.backup_restore_verified" in job["if"]
+    assert "inputs.writes_frozen_and_queue_drained" in job["if"]
     names = [step.get("name", "") for step in job["steps"]]
     assert names.index("Upgrade backend only after approval and successful preflight") < names.index("Deploy matching frontend after backend readiness")
     upgrade = (REPO_ROOT / "deploy/release/upgrade.sh").read_text(encoding="utf-8")

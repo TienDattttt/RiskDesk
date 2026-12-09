@@ -1,4 +1,8 @@
 """Real Staging mail capture regression; never contacts an external SMTP sender."""
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import email
 import json
 from pathlib import Path

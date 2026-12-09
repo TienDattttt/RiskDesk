@@ -6,6 +6,10 @@ fixed Preview origin. No credentials, codes, tokens or response bodies print.
 The only SQL writes create/deactivate this run's random synthetic fixtures.
 Redis TTL changes and cleanup address exact keys bound to those fixtures.
 """
+
+if not __debug__:
+    raise RuntimeError('Operational safety checks require Python without -O or PYTHONOPTIMIZE')
+
 import argparse
 import json
 import re
